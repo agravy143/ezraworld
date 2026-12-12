@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="EzraWorld">
+<meta name="application-name" content="EzraWorld">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#2e7d4f">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<title>Start Here - Ezra</title>
+<style>
+html,body{margin:0;min-height:100%;background:linear-gradient(#cdeeff,#eafff0);font-family:'Century Gothic','Avenir Next','Segoe UI',sans-serif;color:#3a3350}
+main{max-width:1000px;margin:0 auto;padding:84px 20px 60px;text-align:center}
+h1{font-size:46px;margin:0 0 4px;color:#2e7d4f}
+.sub{font-size:22px;margin:0 0 14px}
+#friends{display:flex;justify-content:center;gap:18px;align-items:flex-end;flex-wrap:wrap;margin:6px 0 16px}
+#friends figure{margin:0;cursor:pointer}
+#friends figcaption{font-weight:800;font-size:20px}
+.games{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.games a{display:flex;flex-direction:column;align-items:center;gap:8px;text-decoration:none;color:#3a3350;background:#fff;border-radius:28px;padding:20px 10px;box-shadow:0 6px 0 rgba(0,0,0,.08),0 8px 20px rgba(40,60,120,.1);font-size:24px;font-weight:800}
+.games a .em{font-size:64px;line-height:1}
+.games a small{font-size:16px;font-weight:600;opacity:.8}
+</style></head>
+<body>
+<main>
+<h1>🦖 Ezra's Dino Island 🏝️</h1>
+<p class="sub">Pick a game. Tap a friend to hear hello.</p>
+<div id="friends"></div>
+<div class="games">
+  <a href="ezra-dino-island.html" data-say="Dino Island. Explore, build and play with your friends."><span class="em">🏝️</span>Dino Island<small>explore and build</small></a>
+  <a href="ezra-letters.html" data-say="Letters. Learn letters and their sounds."><span class="em">🔤</span>Letters<small>letters and sounds</small></a>
+  <a href="ezra-typing.html" data-say="Typing. Find the letters on the keyboard."><span class="em">⌨️</span>Typing<small>find the keys</small></a>
+</div>
+</main>
+<script>/* ===== SHARED (Ezra's games): read words aloud with the browser's own built-in voice (speechSynthesis).
+   Works offline with the voices installed in Windows (for example Microsoft David or Zira).
+   If no voice is available, onFail runs so the game can show the word instead (offline-safe fallback). ===== */
+var Speech = (function () {
+  var ok = !!(window.speechSynthesis && window.SpeechSynthesisUtterance), voice = null, on = true, rate = .8, vol = .8, worked = false, failedOnce = false;
+  function pick() {
+    if (!ok) return; var v = []; try { v = window.speechSynthesis.getVoices() || []; } catch (e) { v = []; }
+    var en = v.filter(function (x) { return /^en/i.test(x.lang); });
+    voice = en.filter(function (x) { return x.localService && /US/i.test(x.lang); })[0] || en.filter(function (x) { return x.localService; })[0] || en[0] || null;
+  }
+  if (ok) { pick(); try { window.speechSynthesis.addEventListener("voiceschanged", pick); } catch (e) {} }
+  function speak(text, opts) {
+    opts = opts || {}; var done = false;
+    function fail() { if (done) return; done = true; failedOnce = true; if (opts.onFail) opts.onFail(); }
+    if (!ok || !on) { fail(); return false; }
+    try {
+      window.speechSynthesis.cancel();
+      var u = new window.SpeechSynthesisUtterance(text); if (voice) { u.voice = voice; u.lang = voice.lang; } else u.lang = "en-US";
+      u.rate = opts.slow ? Math.max(.5, rate - .3) : rate; u.pitch = opts.pitch || 1.05; u.volume = (typeof opts.volume === "number") ? opts.volume : vol;
+      u.onstart = function () { worked = true; done = true; };
+      u.onerror = function () { fail(); };
+      window.speechSynthesis.speak(u);
+      setTimeout(function () { if (!done && !worked) fail(); }, 1800);
+      return true;
+    } catch (e) { fail(); return false; }
+  }
+  return {
+    speak: speak, available: function () { return ok && on; }, worked: function () { return worked; }, failed: function () { return failedOnce && !worked; },
+    set: function (v) { on = !!v; if (!on && ok) try { window.speechSynthesis.cancel(); } catch (e) {} }, rate: function (r) { if (r) rate = r; return rate; }, volume: function (v) { if (typeof v === "number") vol = Math.max(0, Math.min(1, v)); return vol; },
+    voiceName: function () { return voice ? voice.name : (ok ? "default voice" : "none"); }, stop: function () { if (ok) try { window.speechSynthesis.cancel(); } catch (e) {} }
+  };
+})();
+
+/* ===== SHARED (all of Ezra's games): saving, coins, soft sounds, the Calm Corner, the Grown-ups lock and the plush friends.
+   Everything stays on this computer. Nothing uses the internet. Storage keys all start with "ezra" so they never touch anyone else's saves. ===== */
+/* ===== EZRA'S BEAR: change the name here (one spot). Grown-ups can also rename him on the Grown-ups screen. ===== */
+var EZRA_BEAR_NAME = "Mommy Bear";
+
+var EZ = (function () {
+  "use strict";
+  var KEY = "ezraStart.v1", BACKUP = "ezraStart.v1.backup";
+  function today() { var d = new Date(); return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
+  function fresh() {
+    return { app: "ezra", v: 1, coins: 0, coinsEarned: 0,
+      names: { bunny: "Bunny", bear: "", dino: "Chomper", elafee: "Elafee", spiny: "Spiny" }, /* bear "" = use EZRA_BEAR_NAME */
+      set: { vol: 0.5, voice: true, quiet: false, voiceRate: 0.8 },
+      games: {}, calmLog: [], day: { date: today(), done: {} }, created: Date.now() };
+  }
+  function valid(d) { return d && d.app === "ezra" && typeof d.coins === "number" && d.set && d.games; }
+  function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function put(k, v) { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } }
+  function parse(t) { try { var d = JSON.parse(t); return valid(d) ? d : null; } catch (e) { return null; } }
+  function fill(d) {
+    var f = fresh(); for (var k in f) if (d[k] === undefined) d[k] = f[k];
+    for (var s in f.set) if (d.set[s] === undefined) d.set[s] = f.set[s];
+    for (var n in f.names) if (!d.names[n]) d.names[n] = f.names[n];
+    if (d.names.bear === EZRA_BEAR_NAME) d.names.bear = "";
+    if (!d.day || d.day.date !== today()) d.day = { date: today(), done: {} };
+    return d;
+  }
+  function load() { var d = parse(get(KEY)) || parse(get(BACKUP)) || fresh(); return fill(d); }
+  function save(d) { d.savedAt = Date.now(); var t = JSON.stringify(d); put(KEY, t); put(BACKUP, t); }
+  /* update always reads the newest copy first, so two open games never undo each other */
+  function update(fn) { var d = load(); fn(d); save(d); S = d; refreshBar(); return d; }
+  var S = load();
+
+  /* ---------- soft sounds (made right here, never loud, never sudden) ---------- */
+  var ac = null, master = null;
+  function audio() {
+    if (ac) return ac;
+    try { ac = new (window.AudioContext || window.webkitAudioContext)(); master = ac.createGain(); master.connect(ac.destination); setVol(); } catch (e) { ac = null; }
+    return ac;
+  }
+  function setVol() { if (master) master.gain.value = S.set.quiet ? 0 : 0.22 * S.set.vol; try { Speech.volume(S.set.quiet ? 0.35 : 0.5 + 0.5 * S.set.vol); } catch (e) {} }
+  function tone(f, dur, when, type, v, glide) {
+    var a = audio(); if (!a) return; var t = a.currentTime + (when || 0);
+    var o = a.createOscillator(), g = a.createGain(); o.type = type || "sine"; o.frequency.setValueAtTime(f, t);
+    if (glide) o.frequency.linearRampToValueAtTime(glide, t + dur);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v || 0.5, t + 0.04); g.gain.linearRampToValueAtTime(0, t + dur);
+    o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + 0.05);
+  }
+  var SOUNDS = {
+    tap: function () { tone(660, 0.08, 0, "sine", 0.3); },
+    yes: function () { tone(523, 0.14, 0); tone(659, 0.14, 0.11); tone(784, 0.22, 0.22); },
+    no: function () { tone(392, 0.18, 0, "sine", 0.3); tone(349, 0.22, 0.16, "sine", 0.3); },
+    coin: function () { tone(988, 0.08, 0, "triangle", 0.35); tone(1319, 0.2, 0.08, "triangle", 0.35); },
+    whoosh: function () { tone(300, 0.35, 0, "sine", 0.25, 700); },
+    pop: function () { tone(500, 0.07, 0, "sine", 0.35, 900); },
+    build: function () { tone(740, 0.06, 0, "triangle", 0.3); tone(988, 0.1, 0.05, "triangle", 0.25); },
+    poof: function () { tone(180, 0.25, 0, "sine", 0.35, 110); },
+    done: function () { [523, 659, 784, 1047].forEach(function (f, i) { tone(f, 0.22, i * 0.13, "triangle", 0.35); }); },
+    hatch: function () { tone(600, 0.1, 0, "sine", 0.3, 800); tone(900, 0.25, 0.12, "triangle", 0.3); }
+  };
+  function sound(n) { if (S.set.quiet) return; try { audio(); if (ac && ac.state === "suspended") ac.resume(); (SOUNDS[n] || SOUNDS.tap)(); } catch (e) {} }
+  function say(text, opts) {
+    opts = opts || {}; if (!S.set.voice) { if (opts.onFail) opts.onFail(); return false; }
+    try { Speech.rate(S.set.voiceRate || 0.8); setVol(); return Speech.speak(text, opts); } catch (e) { return false; }
+  }
+
+  /* ---------- plush friends (soft stuffed-animal drawings) ---------- */
+  /* Ezra's own teddy: soft light-gray bear, pink inner ears, tan muzzle, pink round nose, pink stitched smile, black bead eyes,
+     pink satin bow, pink embroidered tummy heart that says #1 MOM with little hearts and flowers, pale pink paw pads. */
+  function bearSvg(px, mood) {
+    var h = Math.round(px * 1.2), g = "#cfd2d8", g2 = "#b9bdc5", pk = "#f6a9c4", pk2 = "#ffd3e2", tan = "#e9d3b4";
+    var mouth = mood === "calm" ? "<path d='M45 45 q5 3 10 0' stroke='#e0709a' stroke-width='1.8' fill='none' stroke-linecap='round'/>" :
+      "<path d='M43 44 q7 7 14 0' stroke='#e0709a' stroke-width='2' fill='none' stroke-linecap='round' stroke-dasharray='2.2 1.4'/>";
+    return "<svg viewBox='0 0 100 120' width='" + px + "' height='" + h + "' class='ezPlush ezBear' aria-hidden='true'>" +
+      "<defs><radialGradient id='bf' cx='40%' cy='35%' r='70%'><stop offset='0' stop-color='#e6e8ec'/><stop offset='1' stop-color='" + g + "'/></radialGradient></defs>" +
+      /* feet with pads */
+      "<ellipse cx='33' cy='108' rx='14' ry='10' fill='" + g2 + "'/><ellipse cx='67' cy='108' rx='14' ry='10' fill='" + g2 + "'/>" +
+      "<ellipse cx='33' cy='109' rx='8' ry='6' fill='" + pk2 + "'/><ellipse cx='67' cy='109' rx='8' ry='6' fill='" + pk2 + "'/>" +
+      /* body and arms */
+      "<ellipse cx='50' cy='84' rx='29' ry='26' fill='url(#bf)'/>" +
+      "<ellipse cx='20' cy='78' rx='9' ry='15' fill='" + g2 + "' transform='rotate(25 20 78)'/><ellipse cx='80' cy='78' rx='9' ry='15' fill='" + g2 + "' transform='rotate(-25 80 78)'/>" +
+      /* tummy heart #1 MOM */
+      "<path d='M50 100 C30 88 33 72 42 72 C46 72 49 75 50 78 C51 75 54 72 58 72 C67 72 70 88 50 100Z' fill='" + pk + "' stroke='#e886ab' stroke-width='1'/>" +
+      "<text x='50' y='84' text-anchor='middle' font-family='Arial Rounded MT Bold,Arial,sans-serif' font-weight='700' font-size='7' fill='#fff'>#1</text>" +
+      "<text x='50' y='91' text-anchor='middle' font-family='Arial Rounded MT Bold,Arial,sans-serif' font-weight='700' font-size='7' fill='#fff'>MOM</text>" +
+      "<path d='M36 70 c-1.5-2 -4-1 -3 1 l3 3 l3-3 c1-2 -1.5-3 -3-1z' fill='" + pk + "'/><path d='M65 70 c-1.5-2 -4-1 -3 1 l3 3 l3-3 c1-2 -1.5-3 -3-1z' fill='" + pk + "'/>" +
+      "<circle cx='39' cy='96' r='1.6' fill='#fff7a8'/><circle cx='37.5' cy='96' r='1.2' fill='" + pk2 + "'/><circle cx='40.5' cy='96' r='1.2' fill='" + pk2 + "'/><circle cx='39' cy='94.5' r='1.2' fill='" + pk2 + "'/><circle cx='39' cy='97.5' r='1.2' fill='" + pk2 + "'/>" +
+      "<circle cx='61' cy='96' r='1.6' fill='#fff7a8'/><circle cx='59.5' cy='96' r='1.2' fill='" + pk2 + "'/><circle cx='62.5' cy='96' r='1.2' fill='" + pk2 + "'/><circle cx='61' cy='94.5' r='1.2' fill='" + pk2 + "'/><circle cx='61' cy='97.5' r='1.2' fill='" + pk2 + "'/>" +
+      /* ears */
+      "<circle cx='24' cy='18' r='12' fill='" + g + "'/><circle cx='76' cy='18' r='12' fill='" + g + "'/><circle cx='24' cy='18' r='6.5' fill='" + pk2 + "'/><circle cx='76' cy='18' r='6.5' fill='" + pk2 + "'/>" +
+      /* head */
+      "<ellipse cx='50' cy='38' rx='29' ry='26' fill='url(#bf)'/>" +
+      "<ellipse cx='50' cy='45' rx='12' ry='9' fill='" + tan + "'/>" +
+      "<circle cx='39' cy='34' r='3.4' fill='#15121a'/><circle cx='61' cy='34' r='3.4' fill='#15121a'/><circle cx='40.2' cy='32.8' r='1.1' fill='#fff'/><circle cx='62.2' cy='32.8' r='1.1' fill='#fff'/>" +
+      "<circle cx='50' cy='40' r='4.2' fill='" + pk + "'/><circle cx='48.8' cy='38.8' r='1.2' fill='#fff' opacity='.7'/>" + mouth +
+      "<circle cx='31' cy='44' r='4' fill='" + pk2 + "' opacity='.7'/><circle cx='69' cy='44' r='4' fill='" + pk2 + "' opacity='.7'/>" +
+      /* pink satin bow at the neck */
+      "<path d='M50 62 L36 55 Q32 62 36 69 Z' fill='" + pk + "'/><path d='M50 62 L64 55 Q68 62 64 69 Z' fill='" + pk + "'/>" +
+      "<path d='M38 57 Q36 62 38 67' stroke='#fff' stroke-width='1.3' fill='none' opacity='.6'/><path d='M62 57 Q64 62 62 67' stroke='#fff' stroke-width='1.3' fill='none' opacity='.6'/>" +
+      "<circle cx='50' cy='62' r='4.5' fill='#f48fb4'/>" +
+      "</svg>";
+  }
+  /* Elafee, Ezra's elephant: round egg-shaped slate-gray velvet body, big round shiny silvery-gold eyes, long curled trunk,
+     floppy ears light gray inside, light-gray striped corduroy tummy patch, long dangly arms and legs with round feet. */
+  function elafeeSvg(px) {
+    var h = Math.round(px * 1.2), sl = "#6f7783", sl2 = "#5d6470", lt = "#c9ced6";
+    return "<svg viewBox='0 0 100 120' width='" + px + "' height='" + h + "' class='ezPlush ezElafee' aria-hidden='true'>" +
+      "<defs><radialGradient id='ev' cx='38%' cy='30%' r='75%'><stop offset='0' stop-color='#8d95a1'/><stop offset='1' stop-color='" + sl + "'/></radialGradient>" +
+      "<radialGradient id='ee' cx='35%' cy='30%' r='70%'><stop offset='0' stop-color='#fff8dc'/><stop offset='.45' stop-color='#d8c58f'/><stop offset='1' stop-color='#9c8f6a'/></radialGradient></defs>" +
+      /* dangly legs and round feet */
+      "<path d='M40 96 Q38 108 34 114' stroke='" + sl2 + "' stroke-width='8' fill='none' stroke-linecap='round'/><path d='M60 96 Q62 108 66 114' stroke='" + sl2 + "' stroke-width='8' fill='none' stroke-linecap='round'/>" +
+      "<circle cx='33' cy='114' r='6.5' fill='" + sl + "'/><circle cx='67' cy='114' r='6.5' fill='" + sl + "'/>" +
+      /* dangly arms */
+      "<path d='M26 66 Q14 80 12 96' stroke='" + sl2 + "' stroke-width='8' fill='none' stroke-linecap='round'/><path d='M74 66 Q86 80 88 96' stroke='" + sl2 + "' stroke-width='8' fill='none' stroke-linecap='round'/>" +
+      "<circle cx='12' cy='97' r='6' fill='" + sl + "'/><circle cx='88' cy='97' r='6' fill='" + sl + "'/>" +
+      /* floppy ears */
+      "<ellipse cx='17' cy='44' rx='16' ry='21' fill='" + sl + "' transform='rotate(-12 17 44)'/><ellipse cx='83' cy='44' rx='16' ry='21' fill='" + sl + "' transform='rotate(12 83 44)'/>" +
+      "<ellipse cx='19' cy='45' rx='10' ry='15' fill='" + lt + "' transform='rotate(-12 19 45)'/><ellipse cx='81' cy='45' rx='10' ry='15' fill='" + lt + "' transform='rotate(12 81 45)'/>" +
+      /* round egg body (head and body all one) */
+      "<ellipse cx='50' cy='62' rx='32' ry='40' fill='url(#ev)'/>" +
+      /* corduroy tummy patch */
+      "<ellipse cx='50' cy='82' rx='17' ry='15' fill='" + lt + "'/>" +
+      "<g stroke='#b3b9c3' stroke-width='1.6'><line x1='38' y1='76' x2='62' y2='76'/><line x1='35' y1='80' x2='65' y2='80'/><line x1='34' y1='84' x2='66' y2='84'/><line x1='35' y1='88' x2='65' y2='88'/><line x1='39' y1='92' x2='61' y2='92'/></g>" +
+      /* big shiny silvery-gold eyes */
+      "<circle cx='38' cy='44' r='8' fill='url(#ee)' stroke='#4a4f58' stroke-width='1.2'/><circle cx='62' cy='44' r='8' fill='url(#ee)' stroke='#4a4f58' stroke-width='1.2'/>" +
+      "<circle cx='35.5' cy='41' r='2.6' fill='#fff'/><circle cx='59.5' cy='41' r='2.6' fill='#fff'/>" +
+      /* long curled trunk */
+      "<path d='M50 50 Q50 66 46 72 Q42 78 47 80 Q52 81 52 76' stroke='" + sl2 + "' stroke-width='9' fill='none' stroke-linecap='round'/>" +
+      "<path d='M50 50 Q50 66 46 72 Q42 78 47 80 Q52 81 52 76' stroke='#868e9a' stroke-width='3' fill='none' stroke-linecap='round' opacity='.6'/>" +
+      "<path d='M40 58 q-3 3 -6 2' stroke='#4a4f58' stroke-width='1.6' fill='none' stroke-linecap='round'/><path d='M60 58 q3 3 6 2' stroke='#4a4f58' stroke-width='1.6' fill='none' stroke-linecap='round'/>" +
+      "</svg>";
+  }
+  /* Chomper: cream fuzzy upright T-rex plush, big rounded smiley snout with soft felt teeth, bright blue eyes, beige ribbed belly, short arms, big flat feet. */
+  function chomperSvg(px) {
+    var h = Math.round(px * 1.2), c = "#f3ead8", c2 = "#e2d5bb", b = "#e6d3ad";
+    return "<svg viewBox='0 0 100 120' width='" + px + "' height='" + h + "' class='ezPlush' aria-hidden='true'>" +
+      "<path d='M66 92 Q90 96 97 80' stroke='" + c2 + "' stroke-width='12' fill='none' stroke-linecap='round'/>" +
+      "<path d='M38 98 v12' stroke='" + c2 + "' stroke-width='12' stroke-linecap='round'/><path d='M62 98 v12' stroke='" + c2 + "' stroke-width='12' stroke-linecap='round'/>" +
+      "<ellipse cx='35' cy='114' rx='13' ry='5' fill='" + c2 + "'/><ellipse cx='65' cy='114' rx='13' ry='5' fill='" + c2 + "'/>" +
+      "<ellipse cx='50' cy='78' rx='24' ry='27' fill='" + c + "'/>" +
+      "<ellipse cx='50' cy='82' rx='13' ry='19' fill='" + b + "'/><g stroke='#d3bd92' stroke-width='1.6'><line x1='40' y1='72' x2='60' y2='72'/><line x1='38' y1='78' x2='62' y2='78'/><line x1='38' y1='84' x2='62' y2='84'/><line x1='39' y1='90' x2='61' y2='90'/><line x1='42' y1='96' x2='58' y2='96'/></g>" +
+      "<path d='M28 70 q-8 2 -9 8' stroke='" + c2 + "' stroke-width='6' fill='none' stroke-linecap='round'/><path d='M72 70 q8 2 9 8' stroke='" + c2 + "' stroke-width='6' fill='none' stroke-linecap='round'/>" +
+      "<ellipse cx='50' cy='34' rx='30' ry='24' fill='" + c + "'/><ellipse cx='54' cy='44' rx='30' ry='13' fill='" + c + "'/>" +
+      "<path d='M30 47 Q55 60 82 46' stroke='#b9a582' stroke-width='2' fill='#fff' />" +
+      "<path d='M34 49 l3 5 l3-4 l3 5 l3-4 l3 5 l3-4 l3 5 l3-4 l3 5 l3-4 l3 4 l3-5' fill='#fff' stroke='#e9e2d2' stroke-width='.8'/>" +
+      "<circle cx='40' cy='28' r='6' fill='#2f8fff'/><circle cx='62' cy='28' r='6' fill='#2f8fff'/><circle cx='40' cy='28' r='3' fill='#10233d'/><circle cx='62' cy='28' r='3' fill='#10233d'/><circle cx='38.5' cy='26' r='1.6' fill='#fff'/><circle cx='60.5' cy='26' r='1.6' fill='#fff'/>" +
+      "<circle cx='70' cy='38' r='1.4' fill='#b9a582'/><circle cx='75' cy='38' r='1.4' fill='#b9a582'/>" +
+      "</svg>";
+  }
+  /* Spiny: shiny iridescent green spinosaurus, big silver sail, silver-white belly, smiling open mouth with soft white zigzag teeth,
+     yellow-orange eye, long tail, and a red Santa hat (on in December by default; Grown-ups can turn it on or off). */
+  function spinySvg(px, hat) {
+    var h = Math.round(px * 1.2);
+    var s = "<svg viewBox='0 0 100 120' width='" + px + "' height='" + h + "' class='ezPlush' aria-hidden='true'>" +
+      "<defs><linearGradient id='spg' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='#4fd18b'/><stop offset='.35' stop-color='#7ee0d8'/><stop offset='.6' stop-color='#45c46b'/><stop offset='.85' stop-color='#c6e86a'/><stop offset='1' stop-color='#3fae6a'/></linearGradient>" +
+      "<linearGradient id='sps' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#ffffff'/><stop offset='.5' stop-color='#c9cfd8'/><stop offset='1' stop-color='#9aa4b2'/></linearGradient></defs>" +
+      "<path d='M28 60 Q34 22 50 24 Q66 22 74 60 Z' fill='url(#sps)' stroke='#aab3c0' stroke-width='1.5'/>" +
+      "<g stroke='#e8ecf2' stroke-width='1.5'><line x1='40' y1='58' x2='40' y2='32'/><line x1='50' y1='58' x2='50' y2='27'/><line x1='60' y1='58' x2='61' y2='32'/></g>" +
+      "<path d='M68 84 Q92 90 98 104' stroke='url(#spg)' stroke-width='11' fill='none' stroke-linecap='round'/>" +
+      "<path d='M40 98 v12' stroke='#45c46b' stroke-width='11' stroke-linecap='round'/><path d='M60 98 v12' stroke='#45c46b' stroke-width='11' stroke-linecap='round'/>" +
+      "<ellipse cx='37' cy='113' rx='11' ry='5' fill='#3fae6a'/><ellipse cx='63' cy='113' rx='11' ry='5' fill='#3fae6a'/>" +
+      "<ellipse cx='52' cy='80' rx='24' ry='25' fill='url(#spg)'/>" +
+      "<ellipse cx='50' cy='84' rx='13' ry='17' fill='#eef1f5'/>" +
+      "<path d='M30 74 q-7 3 -7 9' stroke='#45c46b' stroke-width='5' fill='none' stroke-linecap='round'/>" +
+      "<path d='M22 52 Q14 46 18 38 Q30 30 46 40 Q52 46 50 56 Q40 64 22 52 Z' fill='url(#spg)'/>" +
+      "<path d='M16 44 Q30 52 48 50 Q36 60 20 52 Z' fill='#e85c7a'/>" +
+      "<path d='M17 45 l3 3 l3-2 l3 3 l3-2 l3 3 l3-2 l3 3 l3-2 l3 2' fill='none' stroke='#fff' stroke-width='1.6'/>" +
+      "<circle cx='38' cy='38' r='4.5' fill='#ffb020'/><circle cx='38.5' cy='38' r='2.2' fill='#3b2208'/><circle cx='37' cy='36.5' r='1.2' fill='#fff'/>" +
+      "<g opacity='.55' fill='#fff'><circle cx='60' cy='72' r='1.2'/><circle cx='66' cy='86' r='1'/><circle cx='30' cy='45' r='1'/><circle cx='44' cy='70' r='.9'/></g>";
+    if (hat) s += "<path d='M24 36 Q30 10 52 16 Q44 22 46 34 Z' fill='#e0262f'/><circle cx='54' cy='14' r='5' fill='#fff'/><path d='M22 36 Q34 30 48 34' stroke='#fff' stroke-width='6' fill='none' stroke-linecap='round'/>";
+    return s + "</svg>";
+  }
+  function hatOn() { var m = (S && S.set && S.set.santaHat) || "auto"; return m === "on" || (m === "auto" && new Date().getMonth() === 11); }
+  function bearName() { return (S && S.names && S.names.bear) || EZRA_BEAR_NAME; }
+  function plush(kind, px, mood) {
+    px = px || 90;
+    if (kind === "bear") return bearSvg(px, mood);
+    if (kind === "elafee") return elafeeSvg(px);
+    if (kind === "chomper" || kind === "dino") return chomperSvg(px);
+    if (kind === "spiny") return spinySvg(px, hatOn());
+    var s = "<svg viewBox='0 0 100 100' width='" + px + "' height='" + px + "' class='ezPlush' aria-hidden='true'>";
+    if (kind === "bunny") s += "<ellipse cx='37' cy='22' rx='9' ry='22' fill='#f7c6d9'/><ellipse cx='63' cy='22' rx='9' ry='22' fill='#f7c6d9'/><ellipse cx='37' cy='24' rx='4' ry='15' fill='#fde4ee'/><ellipse cx='63' cy='24' rx='4' ry='15' fill='#fde4ee'/><circle cx='50' cy='56' r='26' fill='#f9d3e2'/><ellipse cx='50' cy='88' rx='22' ry='12' fill='#f7c6d9'/>";
+    else s += "<path d='M30 30 l6-12 l6 10 l6-12 l6 10 l6-12 l6 12' fill='#7fd17a'/><circle cx='50' cy='54' r='27' fill='#8fe08a'/><ellipse cx='50' cy='66' rx='13' ry='8' fill='#c9f2c2'/><ellipse cx='50' cy='90' rx='22' ry='11' fill='#7fd17a'/><path d='M74 86 q16 -2 20 -14' stroke='#7fd17a' stroke-width='8' fill='none' stroke-linecap='round'/>";
+    s += "<circle cx='41' cy='52' r='4' fill='#2b2230'/><circle cx='59' cy='52' r='4' fill='#2b2230'/><circle cx='42.5' cy='50.5' r='1.3' fill='#fff'/><circle cx='60.5' cy='50.5' r='1.3' fill='#fff'/>";
+    s += "<path d='M44 62 q6 5 12 0' stroke='#2b2230' stroke-width='2.4' fill='none' stroke-linecap='round'/><circle cx='34' cy='60' r='4' fill='#ff9db8' opacity='.6'/><circle cx='66' cy='60' r='4' fill='#ff9db8' opacity='.6'/></svg>";
+    return s;
+  }
+
+  /* ---------- styles shared by every page ---------- */
+  var CSS = "" +
+    ".ezBar{position:fixed;top:10px;left:10px;right:10px;display:flex;gap:10px;align-items:center;z-index:50;pointer-events:none}" +
+    ".ezBar>*{pointer-events:auto}.ezSp{flex:1}" +
+    ".ezBtn{font:700 22px var(--ezf);border:0;border-radius:22px;padding:12px 20px;background:#fff;color:#3a3350;box-shadow:0 4px 0 rgba(0,0,0,.12),0 6px 18px rgba(60,40,120,.12);cursor:pointer;display:inline-flex;align-items:center;gap:8px}" +
+    ".ezBtn:active{transform:translateY(2px)}.ezBtn.big{font-size:28px;padding:18px 26px;border-radius:28px}" +
+    ".ezBtn.green{background:#7ddc8c;color:#123d1f}.ezBtn.blue{background:#8fd3ff;color:#0e3550}.ezBtn.pink{background:#ffc2dc;color:#5a1636}.ezBtn.gold{background:#ffd76a;color:#4a3300}.ezBtn.calm{background:#c9b8ff;color:#2a1a5e}" +
+    ".ezCoins{font:800 24px var(--ezf);background:#fff6cf;color:#5a4200;border-radius:22px;padding:10px 18px;box-shadow:0 4px 0 rgba(0,0,0,.1)}" +
+    ".ezOv{position:fixed;inset:0;background:rgba(250,246,255,.96);z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;font-family:var(--ezf);color:#3a3350;text-align:center;overflow:auto;padding:20px}" +
+    ".ezOv h1{font-size:40px;margin:0}.ezOv p{font-size:24px;margin:0;max-width:760px}" +
+    ".ezGrid{display:grid;grid-template-columns:repeat(3,minmax(170px,220px));gap:16px}" +
+    ".ezTile{border:0;border-radius:26px;padding:16px 10px;font:700 22px var(--ezf);background:#fff;color:#3a3350;box-shadow:0 5px 0 rgba(0,0,0,.1);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px}" +
+    ".ezTile .em{font-size:56px;line-height:1}" +
+    ".ezBreath{width:220px;height:220px;border-radius:50%;background:radial-gradient(circle,#d9fbe0,#8fe08a);display:flex;align-items:center;justify-content:center;font:800 28px var(--ezf);color:#1d4a22;transition:transform 4s ease-in-out}" +
+    ".ezDots{font-size:34px;letter-spacing:8px}" +
+    ".ezSquish{transition:transform .25s ease}.ezSquish.on{transform:scale(1.15,.75)}" +
+    ".ezPillow{width:300px;height:190px;border-radius:70px;background:linear-gradient(#fff,#e7e0ff);box-shadow:inset 0 -12px 0 #d6cbff,0 8px 20px rgba(80,60,160,.2);cursor:pointer;transition:transform .15s;display:flex;align-items:center;justify-content:center;font:800 26px var(--ezf);color:#7a6bb8;user-select:none}" +
+    ".ezPillow.hit{transform:scale(1.12,.82)}" +
+    ".ezGrown{position:fixed;left:10px;bottom:10px;z-index:60;font:600 14px var(--ezf);border:0;border-radius:14px;padding:8px 12px;background:rgba(255,255,255,.75);color:#6a6380;cursor:pointer;user-select:none}" +
+    ".ezGrown .ring{display:inline-block;width:0;height:4px;background:#8a7fd0;vertical-align:middle;margin-left:6px;border-radius:2px}" +
+    ".ezPanel{background:#fff;border-radius:24px;padding:20px 24px;max-width:820px;width:100%;text-align:left;font-size:18px;box-shadow:0 8px 30px rgba(60,40,120,.15)}" +
+    ".ezPanel h2{margin:4px 0 10px;font-size:24px}.ezPanel label{display:block;margin:8px 0}.ezPanel input[type=text],.ezPanel input[type=number]{font-size:18px;padding:6px 10px;border-radius:10px;border:2px solid #ddd}" +
+    ".ezPanel table{border-collapse:collapse;width:100%}.ezPanel td,.ezPanel th{border-bottom:1px solid #eee;padding:6px;text-align:left}" +
+    ".ezQuiet *{animation-duration:3s!important}" +
+    ":root{--ezf:'Century Gothic','Avenir Next','Avenir','Segoe UI','Trebuchet MS',sans-serif}";
+  function css() { if (document.getElementById("ezCss")) return; var st = document.createElement("style"); st.id = "ezCss"; st.textContent = CSS; document.head.appendChild(st); }
+  function el(html) { var d = document.createElement("div"); d.innerHTML = html; return d.firstElementChild; }
+
+  /* ---------- top bar: Home, coins, Calm Corner ---------- */
+  var bar = null, cfg = {};
+  function refreshBar() { if (!bar) return; var c = bar.querySelector(".ezCoins"); if (c) c.textContent = "🪙 " + S.coins; document.body.classList.toggle("ezQuiet", !!S.set.quiet); setVol(); }
+  function initBar(o) {
+    cfg = o || {}; css();
+    bar = el("<div class='ezBar'>" + (cfg.home ? "<button class='ezBtn' id='ezHome'>🏠 " + (cfg.homeLabel || "Home") + "</button>" : "") +
+      "<span class='ezSp'></span><span class='ezCoins'>🪙 0</span><button class='ezBtn calm' id='ezCalmBtn'>🧸 Calm Corner</button></div>");
+    document.body.appendChild(bar);
+    if (cfg.home) bar.querySelector("#ezHome").onclick = function () { sound("tap"); cfg.home(); };
+    bar.querySelector("#ezCalmBtn").onclick = function () { calm(); };
+    grownButton();
+    refreshBar();
+    window.addEventListener("storage", function (e) { if (e.key === KEY) { S = load(); refreshBar(); } });
+  }
+
+  /* ---------- the Calm Corner ---------- */
+  var ov = null;
+  function close() { if (ov) { ov.remove(); ov = null; } try { Speech.stop(); } catch (e) {} if (cfg.onCalmClose) cfg.onCalmClose(); }
+  function overlay(html) { if (ov) ov.remove(); ov = el("<div class='ezOv' role='dialog'>" + html + "</div>"); document.body.appendChild(ov); return ov; }
+  function logCalm(what) { update(function (d) { d.calmLog.push({ t: Date.now(), what: what }); if (d.calmLog.length > 200) d.calmLog = d.calmLog.slice(-200); }); }
+  function calm() {
+    sound("tap"); if (cfg.onCalmOpen) cfg.onCalmOpen();
+    var o = overlay("<div>" + plush("chomper", 90) + plush("bear", 110) + plush("elafee", 100) + plush("spiny", 90) + "</div><h1>Calm Corner</h1><p>How do you feel? Tap a picture.</p>" +
+      "<div class='ezGrid'>" +
+      "<button class='ezTile' data-k='too'><span class='em'>🌀</span>Too much!</button>" +
+      "<button class='ezTile' data-k='mad'><span class='em'>😠</span>I'm mad</button>" +
+      "<button class='ezTile' data-k='sad'><span class='em'>😢</span>I'm sad</button>" +
+      "<button class='ezTile' data-k='breath'><span class='em'>🦕</span>Dino breath</button>" +
+      "<button class='ezTile' data-k='squeeze'><span class='em'>🧸</span>Squeeze my plush</button>" +
+      "<button class='ezTile' data-k='quiet'><span class='em'>🤫</span>Quiet mode: " + (S.set.quiet ? "ON" : "off") + "</button>" +
+      "</div><div><button class='ezBtn green big' data-k='better'>😊 I feel better</button></div>");
+    say("Calm Corner. How do you feel? Tap a picture.");
+    o.querySelectorAll("[data-k]").forEach(function (b) { b.onclick = function () { pickCalm(b.getAttribute("data-k")); }; });
+  }
+  function pickCalm(k) {
+    sound("tap");
+    if (k === "better") { logCalm("felt better"); say("Great job taking care of your feelings."); close(); return; }
+    if (k === "quiet") { update(function (d) { d.set.quiet = !d.set.quiet; }); logCalm(S.set.quiet ? "quiet mode on" : "quiet mode off"); calm(); return; }
+    if (k === "too") {
+      logCalm("too much"); update(function (d) { d.set.quiet = true; });
+      var o = overlay("<h1>Let's make it quiet</h1><p>It's okay to feel like it is too much. Quiet mode is on. You can say: <b>I need a break.</b></p>" + plush("bear", 140, "calm") +
+        "<div><button class='ezBtn green big' data-n='breath'>🦕 Dino breath</button> <button class='ezBtn pink big' data-n='squeeze'>🧸 Squeeze my plush</button></div><div><button class='ezBtn' data-n='back'>Back</button></div>");
+      say("It's okay. Quiet mode is on. You can tell a grown up, I need a break. Let's do dino breaths.");
+      wire(o); return;
+    }
+    if (k === "mad") {
+      logCalm("mad");
+      var o2 = overlay("<h1>Mad is okay</h1><p>Mad goes into the pillow, never into people or animals.</p>" +
+        "<div class='ezPillow' id='ezPil'>Punch the pillow!</div><div class='ezDots' id='ezPd'></div>" +
+        "<div><button class='ezBtn green big' data-n='breath'>🦕 Dino breath</button> <button class='ezBtn' data-n='back'>Back</button></div>");
+      say("Mad is okay. Mad goes into the pillow, never into people or animals. Punch the pillow ten times.");
+      var n = 0, pil = o2.querySelector("#ezPil"), pd = o2.querySelector("#ezPd");
+      function hit() { n++; sound("poof"); pil.classList.add("hit"); setTimeout(function () { pil.classList.remove("hit"); }, 150);
+        pd.textContent = "☁️".repeat(Math.min(n, 10)); if (n === 10) { say("Great job putting your mad into the pillow!"); pil.textContent = "Great job! 💜"; logCalm("punching pillow"); } }
+      pil.addEventListener("pointerdown", hit);
+      wire(o2); return;
+    }
+    if (k === "sad") {
+      logCalm("sad");
+      var o4 = overlay("<h1>Sad is okay</h1><p>Give " + esc(bearName()) + " a big hug. You can ask a grown-up for a hug too.</p>" + plush("bear", 160, "calm") +
+        "<div><button class='ezBtn pink big' data-n='squeeze'>🧸 Squeeze my plush</button> <button class='ezBtn green big' data-n='breath'>🦕 Dino breath</button></div><div><button class='ezBtn' data-n='back'>Back</button></div>");
+      say("Sad is okay. Give " + bearName() + " a big hug. You can ask a grown up for a hug too.");
+      wire(o4); return;
+    }
+    if (k === "breath") { breath(); return; }
+    if (k === "squeeze") { squeeze(); return; }
+  }
+  function wire(o) { o.querySelectorAll("[data-n]").forEach(function (b) { b.onclick = function () { var n = b.getAttribute("data-n"); if (n === "back") calm(); else pickCalm(n); }; }); }
+  function breath() {
+    logCalm("dino breath");
+    var o = overlay("<h1>Dino breath</h1><div>" + plush("chomper", 90) + plush("elafee", 90) + "</div><p id='ezBt'>Smell the flower... then blow out slow like a big dino. Chomper and Elafee breathe with you.</p><div class='ezBreath' id='ezB'>🌸</div><div class='ezDots' id='ezBd'>⚪⚪⚪⚪⚪</div>" +
+      "<div><button class='ezBtn' data-n='back'>Back</button> <button class='ezBtn green' data-n='squeeze'>🧸 Squeeze my plush</button></div>");
+    wire(o);
+    var b = o.querySelector("#ezB"), t = o.querySelector("#ezBt"), dots = o.querySelector("#ezBd"), i = 0, me = o;
+    function step() {
+      if (ov !== me) return;
+      if (i >= 5) { t.textContent = "Five big dino breaths. Great job!"; say("Five big dino breaths. Great job!"); b.textContent = "🦕"; return; }
+      b.style.transform = "scale(1.35)"; b.textContent = "🌸 in"; t.textContent = "Smell the flower..."; say("Smell the flower", { slow: true });
+      setTimeout(function () {
+        if (ov !== me) return; b.style.transform = "scale(.8)"; b.textContent = "🦕 out"; t.textContent = "Blow out slow, like a big dino..."; say("Blow out slow", { slow: true });
+        setTimeout(function () { if (ov !== me) return; i++; dots.textContent = "🟢".repeat(i) + "⚪".repeat(5 - i); step(); }, 4500);
+      }, 4000);
+    }
+    setTimeout(step, 600);
+  }
+  function squeeze() {
+    logCalm("squeeze plush");
+    var o = overlay("<h1>Squeeze " + esc(bearName()) + "</h1><p>Press and hold. Squeeze tight... then let go.</p><div class='ezSquish' id='ezSq' style='cursor:pointer'>" + plush("bear", 190, "calm") + "</div><div class='ezDots' id='ezSd'>⚪⚪⚪⚪⚪</div>" +
+      "<div><button class='ezBtn' data-n='back'>Back</button> <button class='ezBtn green' data-n='breath'>🦕 Dino breath</button></div>");
+    wire(o); say("Press and hold. Squeeze tight. Then let go.");
+    var sq = o.querySelector("#ezSq"), sd = o.querySelector("#ezSd"), n = 0, downAt = 0;
+    sq.addEventListener("pointerdown", function () { downAt = Date.now(); sq.classList.add("on"); });
+    function up() { if (!downAt) return; sq.classList.remove("on"); if (Date.now() - downAt > 400) { n++; sound("pop"); sd.textContent = "🟢".repeat(Math.min(n, 5)) + "⚪".repeat(Math.max(0, 5 - n)); if (n === 5) say("Five big squeezes. Your body is getting calm."); } downAt = 0; }
+    sq.addEventListener("pointerup", up); sq.addEventListener("pointerleave", up);
+  }
+
+  /* ---------- Grown-ups: hold the button 3 seconds, then answer a grown-up math question ---------- */
+  function grownButton() {
+    var b = el("<button class='ezGrown' title='Grown-ups: hold for 3 seconds'>Grown-ups<span class='ring'></span></button>"), ring = b.querySelector(".ring"), t0 = 0, raf = 0;
+    document.body.appendChild(b);
+    function tick() { var p = Math.min(1, (Date.now() - t0) / 3000); ring.style.width = (40 * p) + "px"; if (p >= 1) { stop(); gate(); } else raf = requestAnimationFrame(tick); }
+    function stop() { cancelAnimationFrame(raf); t0 = 0; ring.style.width = "0"; }
+    b.addEventListener("pointerdown", function () { t0 = Date.now(); tick(); });
+    b.addEventListener("pointerup", stop); b.addEventListener("pointerleave", stop);
+    var gDown = 0;
+    document.addEventListener("keydown", function (e) { if ((e.key === "g" || e.key === "G") && e.shiftKey && !gDown) { gDown = Date.now(); } if (gDown && Date.now() - gDown > 3000 && (e.key === "g" || e.key === "G")) { gDown = 0; gate(); } });
+    document.addEventListener("keyup", function (e) { if (e.key === "g" || e.key === "G") gDown = 0; });
+  }
+  function gate() {
+    var a = 6 + Math.floor(Math.random() * 7), c = 6 + Math.floor(Math.random() * 7);
+    var o = overlay("<h1>Grown-ups</h1><p>What is " + a + " × " + c + "?</p><div><input id='ezGa' type='number' style='font-size:28px;width:140px;padding:8px;border-radius:12px;border:2px solid #ccc'> <button class='ezBtn green' id='ezGok'>Open</button></div><div><button class='ezBtn' id='ezGx'>Close</button></div>");
+    var inp = o.querySelector("#ezGa"); inp.focus();
+    function go() { if (parseInt(inp.value, 10) === a * c) grown(); else { inp.value = ""; inp.placeholder = "try again"; } }
+    o.querySelector("#ezGok").onclick = go; inp.onkeydown = function (e) { if (e.key === "Enter") go(); };
+    o.querySelector("#ezGx").onclick = close;
+  }
+  function grown() {
+    S = load();
+    var rows = Object.keys(S.games).map(function (id) { var g = S.games[id]; return "<tr><td>" + (g.title || id) + "</td><td>" + (g.level || 1) + "</td><td>" + (g.rounds || 0) + "</td><td>" + (g.right || 0) + " / " + (g.asked || 0) + "</td><td>" + (g.last ? new Date(g.last).toLocaleDateString() : "") + "</td></tr>"; }).join("") || "<tr><td colspan=5>No school games played yet.</td></tr>";
+    var calmRows = S.calmLog.slice(-8).reverse().map(function (c) { return "<li>" + new Date(c.t).toLocaleString() + ": " + c.what + "</li>"; }).join("") || "<li>Not used yet.</li>";
+    var o = overlay("<div class='ezPanel'><h2>Grown-ups</h2>" +
+      "<label>Spiny's Santa hat <select id='gHat'><option value='auto'>December only</option><option value='on'>Always</option><option value='off'>Off</option></select></label><label>Sound volume <input type='range' id='gVol' min='0' max='1' step='0.05' value='" + S.set.vol + "'></label>" +
+      "<label><input type='checkbox' id='gVoice'" + (S.set.voice ? " checked" : "") + "> Read directions out loud (uses the computer's built-in voice)</label>" +
+      "<label>Voice speed <input type='range' id='gRate' min='0.6' max='1.1' step='0.05' value='" + (S.set.voiceRate || 0.8) + "'></label>" +
+      "<label><input type='checkbox' id='gQuiet'" + (S.set.quiet ? " checked" : "") + "> Quiet mode (no sound effects, softer voice)</label>" +
+      "<h2>Plush friends' names</h2><label>🧸 Ezra's bear <input type='text' id='nBear' maxlength='16' value='" + esc(bearName()) + "'> 🐘 <input type='text' id='nElafee' maxlength='16' value='" + esc(S.names.elafee) + "'> 🦖 <input type='text' id='nDino' maxlength='16' value='" + esc(S.names.dino) + "'></label>" +
+      "<h2>Coins</h2><p style='font-size:18px'>Coins now: " + S.coins + ". Earned in all: " + S.coinsEarned + ".</p>" +
+      "<h2>School games</h2><table><tr><th>Game</th><th>Level</th><th>Rounds</th><th>Right first try</th><th>Last played</th></tr>" + rows + "</table>" +
+      "<p style='font-size:16px'>Levels go up by themselves after strong rounds. Set a level here: <select id='gGame'>" + Object.keys(S.games).map(function (id) { return "<option value='" + id + "'>" + (S.games[id].title || id) + "</option>"; }).join("") + "</select> level <input type='number' id='gLvl' min='1' max='4' value='1' style='width:60px'> <button class='ezBtn' id='gSetLvl' style='font-size:16px;padding:6px 12px'>Set</button></p>" +
+      "<h2>Calm Corner (last 8)</h2><ul>" + calmRows + "</ul>" +
+      "<h2>Save</h2><p style='font-size:16px'>Progress saves by itself on this computer (main copy plus backup). <button class='ezBtn' id='gSave' style='font-size:16px;padding:6px 12px'>Save to file</button> <label style='display:inline'>Load from file <input type='file' id='gLoad' accept='.json'></label></p>" +
+      (cfg.grownExtra ? cfg.grownExtra() : "") +
+      "<p style='font-size:16px'><button class='ezBtn' id='gReset' style='font-size:16px;padding:6px 12px;background:#ffe1e1'>Start over…</button></p>" +
+      "<div style='text-align:right'><button class='ezBtn green' id='gDone'>Done</button></div></div>");
+    function q(id) { return o.querySelector("#" + id); }
+    q("gHat").value = S.set.santaHat || "auto"; q("gHat").onchange = function () { update(function (d) { d.set.santaHat = q("gHat").value; }); };
+    q("gVol").oninput = function () { update(function (d) { d.set.vol = parseFloat(q("gVol").value); }); sound("tap"); };
+    q("gVoice").onchange = function () { update(function (d) { d.set.voice = q("gVoice").checked; }); };
+    q("gRate").onchange = function () { update(function (d) { d.set.voiceRate = parseFloat(q("gRate").value); }); say("This is how fast I talk."); };
+    q("gQuiet").onchange = function () { update(function (d) { d.set.quiet = q("gQuiet").checked; }); };
+    ["Bear", "Dino", "Elafee"].forEach(function (n) { q("n" + n).onchange = function () { var v = q("n" + n).value.trim().slice(0, 16) || (n === "Bear" ? "" : n); update(function (d) { d.names[n.toLowerCase()] = v; }); }; });
+    if (q("gSetLvl")) q("gSetLvl").onclick = function () { var id = q("gGame").value, l = Math.max(1, Math.min(4, parseInt(q("gLvl").value, 10) || 1)); if (!id) return; update(function (d) { d.games[id].level = l; d.games[id].streak = 0; }); grown(); };
+    q("gSave").onclick = function () { var all = {}; for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k.indexOf("ezra") === 0) all[k] = localStorage.getItem(k); }
+      var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify({ app: "ezra-saves", savedAt: Date.now(), keys: all })], { type: "application/json" })); a.download = "Ezra-saves-" + today() + ".json"; a.click(); };
+    q("gLoad").onchange = function () { var f = q("gLoad").files[0]; if (!f) return; var r = new FileReader(); r.onload = function () { try { var d = JSON.parse(r.result); if (d.app !== "ezra-saves") throw 0; Object.keys(d.keys).forEach(function (k) { if (k.indexOf("ezra") === 0) localStorage.setItem(k, d.keys[k]); }); alert("Loaded. The page will reload."); location.reload(); } catch (e) { alert("That file is not an Ezra save file."); } }; r.readAsText(f); };
+    q("gReset").onclick = function () { if (!confirm("Start over? This erases coins, levels and the island on this computer. (A backup file is downloaded first.)")) return; q("gSave").click();
+      setTimeout(function () { var ks = []; for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k.indexOf("ezra") === 0) ks.push(k); } ks.forEach(function (k) { localStorage.removeItem(k); }); location.reload(); }, 800); };
+    q("gDone").onclick = close;
+  }
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+
+  /* ---------- coins and game progress ---------- */
+  function addCoins(n, why) { update(function (d) { d.coins += n; d.coinsEarned += n; }); sound("coin"); }
+  function spend(n) { var ok = false; update(function (d) { if (d.coins >= n) { d.coins -= n; ok = true; } }); return ok; }
+  function game(id, title) { return update(function (d) { if (!d.games[id]) d.games[id] = { title: title, level: 1, rounds: 0, right: 0, asked: 0, streak: 0 }; d.games[id].title = title; }).games[id]; }
+
+  return { load: function () { S = load(); return S; }, state: function () { return S; }, update: update, today: today, sound: sound, say: say, plush: plush, initBar: initBar, refresh: refreshBar,
+    calm: calm, close: close, overlay: overlay, addCoins: addCoins, spend: spend, game: game, css: css, esc: esc, names: function () { S = load(); var n = JSON.parse(JSON.stringify(S.names)); n.bear = bearName(); return n; }, bear: function () { return bearName(); } };
+})();
+
+</script>
+<script>
+(function () {
+  EZ.initBar({});
+  var N = EZ.names(), F = [["chomper", N.dino, "Hi Ezra! I'm Chomper. Rawr, hello!"], ["bear", N.bear, "Hi Ezra! I'm " + N.bear + ". I love you!"], ["elafee", N.elafee, "Hi Ezra! I'm Elafee. Toot toot!"], ["spiny", N.spiny, "Hi Ezra! I'm Spiny. Let's play!"]];
+  var box = document.getElementById("friends");
+  F.forEach(function (f) { var fig = document.createElement("figure"); fig.innerHTML = EZ.plush(f[0], f[0] === "bear" ? 130 : 110) + "<figcaption>" + EZ.esc(f[1]) + "</figcaption>"; fig.onclick = function () { EZ.sound("pop"); EZ.say(f[2]); }; box.appendChild(fig); });
+  document.querySelectorAll(".games a").forEach(function (a) { a.addEventListener("pointerenter", function () {}); a.addEventListener("click", function () { EZ.sound("tap"); }); });
+})();
+</script>
+<style id="ezMobileCss">
+html.ez-touch, html.ez-touch body { -webkit-tap-highlight-color: transparent; }
+main { padding-bottom: 96px !important; }
+.games a { touch-action: manipulation; }
+#friends figure { touch-action: manipulation; -webkit-user-select: none; user-select: none; }
+.ezGrown { touch-action: none !important; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+@media (max-width: 520px) {
+  main { padding: 76px 10px 96px !important; }
+  h1 { font-size: 34px !important; }
+  .sub { font-size: 18px !important; }
+  .games { gap: 10px !important; }
+  .games a { font-size: 19px !important; padding: 16px 4px !important; border-radius: 22px !important; }
+  .games a .em { font-size: 50px !important; }
+  .games a small { font-size: 13px !important; }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  main { padding-top: 64px !important; }
+  h1 { font-size: 32px !important; }
+  .sub { font-size: 17px !important; margin-bottom: 6px !important; }
+  #friends { margin: 2px 0 8px !important; }
+  #friends svg { max-height: 80px; width: auto; }
+  .games a { flex-direction: row !important; justify-content: center; flex-wrap: wrap; gap: 2px 10px !important; }
+  .games a small { width: 100%; }
+  .games a { padding: 12px 8px !important; }
+  .games a .em { font-size: 48px !important; }
+}
+</style>
+<script id="ezMobileJs">
+(function () {
+  function mm(q) { try { return matchMedia(q).matches; } catch (e) { return false; } }
+  var off = /[?&]touch=0/.test(location.search), touch = !off && (/[?&]touch=1/.test(location.search) || mm("(pointer: coarse)") || ((navigator.maxTouchPoints || 0) > 0 && !mm("(any-pointer: fine)")));
+  if (touch) document.documentElement.classList.add("ez-touch");
+  /* the 3-second Grown-ups hold: no long-press menu, and lifting the finger anywhere ends the hold */
+  function fix() {
+    var g = document.querySelector(".ezGrown"); if (!g || g.__ez) return; g.__ez = true;
+    g.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+    g.addEventListener("pointerdown", function (e) { try { g.setPointerCapture(e.pointerId); } catch (x) {} });
+    g.addEventListener("pointercancel", function () { try { g.dispatchEvent(new PointerEvent("pointerup")); } catch (x) {} });
+  }
+  fix(); setTimeout(fix, 500);
+  document.addEventListener("dblclick", function (e) { if (touch) e.preventDefault(); }, { passive: false });
+})();
+</script>
+</body></html>
