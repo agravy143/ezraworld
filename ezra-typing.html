@@ -215,7 +215,8 @@ ol.plan{margin:0;padding:6px 10px 6px 34px;border-radius:12px;background:#f3faea
     try { c.addEventListener("statechange", function () { if (c.state !== "running" && c.state !== "closed" && !document.hidden && unlocked) setTimeout(function () { resumeAll(); }, 50); }); } catch (e) {}
   }
   var unlocked = false, speechWoke = false, silentEl = null;
-  function session() { try { if (navigator.audioSession && navigator.audioSession.type !== "playback") navigator.audioSession.type = "playback"; } catch (e) {} }
+  var micMode = false;
+  function session() { try { if (navigator.audioSession) { var want = micMode ? "play-and-record" : "playback"; if (navigator.audioSession.type !== want) navigator.audioSession.type = want; } } catch (e) {} }
   function resumeAll() {
     for (var i = 0; i < made.length; i++) { var c = made[i]; try { if (c.state !== "running" && c.state !== "closed") { var p = c.resume(); if (p && p.catch) p.catch(function () {}); } } catch (e) {} }
   }
@@ -250,7 +251,7 @@ ol.plan{margin:0;padding:6px 10px 6px 34px;border-radius:12px;background:#f3faea
   document.addEventListener("visibilitychange", function () { if (!document.hidden && unlocked) { session(); resumeAll(); } });
   window.addEventListener("pageshow", function () { if (unlocked) resumeAll(); });
   window.addEventListener("focus", function () { if (unlocked) resumeAll(); });
-  window.EZ_AUDIO = { contexts: function () { return made.map(function (c) { return c.state; }); }, unlocked: function () { return unlocked; } };
+  window.EZ_AUDIO = { mic: function (on) { micMode = !!on; session(); if (!on) { resumeAll(); silentMedia(); } }, session: function () { try { return navigator.audioSession ? navigator.audioSession.type : null; } catch (e) { return null; } }, contexts: function () { return made.map(function (c) { return c.state; }); }, unlocked: function () { return unlocked; } };
 })();
 </script>
 </head>
@@ -9962,7 +9963,7 @@ html.ez-touch #ezTalk.near span { font-size: 17px; }
   };
   function whoFromName(s) {
     s = String(s || "").toLowerCase();
-    if (/chomper/.test(s)) return "chomper"; if (/elafee/.test(s)) return "elafee"; if (/mommy bear|mama bear/.test(s)) return "bear";
+    if (/chomper/.test(s)) return "chomper"; if (/elafee/.test(s)) return "elafee"; if (/mommy bear|mama bear|mamma bear|momma bear|mother bear|mom bear/.test(s)) return "bear";
     if (/spiny/.test(s)) return "spiny"; if (/benny/.test(s)) return "benny"; if (/flash/.test(s)) return "flash"; return null;
   }
 
@@ -10009,6 +10010,7 @@ html.ez-touch #ezTalk.near span { font-size: 17px; }
 
   /* ---------------- the one speech owner ---------------- */
   var Q = [], busy = null, lastCancelAt = 0, recent = {}, unlocked = false, held = [], lastPromptAt = 0, silentFails = 0, lastMain = "", lastWho = "chomper";
+  var lastStartAt = 0, lastReplyText = "";
   var spoken = [];     /* test hook: every line handed to the voice */
   var utterKeep = [];
   function voiceOn() { try { return A.voiceOn ? A.voiceOn() !== false : true; } catch (e) { return true; } }
@@ -10089,7 +10091,7 @@ html.ez-touch #ezTalk.near span { font-size: 17px; }
       if (!failed && it.ci < it.chunks.length) setTimeout(function () { speakChunk(it); }, 40);
       else { busy = null; setTimeout(pump, 90); }
     }
-    u.onstart = function () { started = true; silentFails = 0; clearTimeout(it.tm2); };
+    u.onstart = function () { started = true; lastStartAt = now(); silentFails = 0; clearTimeout(it.tm2); };
     u.onend = function () { finish(false); };
     u.onerror = function (e) {
       var er = e && e.error;
@@ -10101,7 +10103,7 @@ html.ez-touch #ezTalk.near span { font-size: 17px; }
     spoken.push(txt); if (spoken.length > 80) spoken.shift();
     it.tm = setTimeout(function () { try { synth.cancel(); lastCancelAt = now(); } catch (e) {} finish(false); }, estMs(txt, rate));
     it.tm2 = setTimeout(function () { if (!started && !(synth.speaking)) { try { synth.cancel(); lastCancelAt = now(); } catch (e) {} finish(true); } }, 2800);
-    try { if (synth.paused) synth.resume(); synth.speak(u); } catch (e) { finish(true); }
+    try { try { synth.resume(); } catch (e0) {} synth.speak(u); } catch (e) { finish(true); }
   }
   function isSpeaking() { return !!busy || Q.length > 0; }
   /* first real touch: let the held welcome speak unless he tapped a control (the game answers that tap itself) */
@@ -10209,7 +10211,7 @@ html.ez-touch #ezTalk.near span { font-size: 17px; }
   var FRIEND_RX = [
     ["chomper", /\b(chomper|chompa|chomp|champer|stomper|chumper|chomping)\b/],
     ["elafee", /\b(elafee|elefee|elephant|ellie|elafi|alafee|a la fee|el a fee|elaphie|elephants)\b/],
-    ["bear", /\b(mommy bear|mama bear|mom bear|mommy|mama|momma|mom|bear)\b/],
+    ["bear", /\b(mommy bear|mama bear|mamma bear|momma bear|mummy bear|mother bear|mom bear|mommy|mama|mamma|momma|mummy|mother|mom|bear|bare|bears)\b/],
     ["spiny", /\b(spiny|spinny|spiney)\b/],
     ["benny", /\b(benny|bennie|benji)\b/],
     ["flash", /\bflash\b/]
@@ -10301,7 +10303,9 @@ html.ez-touch #ezTalk.near span { font-size: 17px; }
     setBubble(res.who, res.text);
     if (uiSheet && !uiSheet.classList.contains("open")) openSheet();
     clearTimeout(sheetTimer); sheetTimer = setTimeout(closeSheet, 20000);
+    var t0 = now(); lastReplyText = res.text;
     say(res.text, { kind: "reply", who: res.who, append: !!opts.append, force: true });
+    if (TTS_OK) setTimeout(function () { if (lastStartAt < t0 && lastReplyText === res.text && uiBubble) { uiBubble.innerHTML += " <button type='button' tabindex='-1' class='ezVTap' style='display:block;margin:8px auto 0;font:900 20px system-ui,Arial;padding:12px 22px;border-radius:30px;border:3px solid #fff;background:#22c55e;color:#fff;box-shadow:0 4px 0 #15803d'>\u{1F50A} Tap to hear!</button>"; openSheet(); } }, 1100);
     try { if (A.act) A.act(res); } catch (e) {}
     fitSheet();
   }
@@ -10346,19 +10350,21 @@ html.ez-touch #ezTalk.near span { font-size: 17px; }
   function ding2() { /* tiny tap sound is the game's own; nothing needed here */ }
 
   /* ---------------- listening ---------------- */
+  var lastResultAt = 0, forceEnd = 0;
+  function stopRec() { try { rec.stop(); } catch (e) {} clearTimeout(forceEnd); forceEnd = setTimeout(function () { if (listening) endListening(); }, 1800); }
   var rec = null, listening = false, micBlocked = false, heardFinal = null, heardInterim = "", recTimers = [], recStartedAt = 0, micWhy = "";
   function getRec() {
     if (rec || !SR) return rec;
     try { rec = new SR(); } catch (e) { rec = null; return null; }
     rec.lang = "en-US"; rec.interimResults = true; rec.continuous = false; rec.maxAlternatives = 5;
     rec.onresult = function (ev) {
-      var alts = [], fin = false;
+      var alts = [], fin = false; lastResultAt = now();
       for (var i = ev.resultIndex; i < ev.results.length; i++) {
         var r = ev.results[i]; if (r.isFinal) fin = true;
         if (i === ev.results.length - 1) { for (var j = 0; j < r.length; j++) alts.push(r[j].transcript); }
       }
       if (!alts.length) return;
-      if (fin) heardFinal = alts; else heardInterim = alts[0];
+      if (fin) { heardFinal = alts; setTimeout(function () { if (listening) stopRec(); }, 150); } else heardInterim = alts[0];
       if (uiBubble) uiBubble.innerHTML = "<i>\u{1F442} " + escapeHtml(alts[0]) + "</i>";
     };
     rec.onerror = function (ev) {
@@ -10378,8 +10384,10 @@ html.ez-touch #ezTalk.near span { font-size: 17px; }
     else if (!SR || micBlocked) { ic.textContent = "\u{1F4AC}"; lb.textContent = "Pick one!"; }
     else { ic.textContent = "\u{1F3A4}"; lb.textContent = "Talk!"; }
   }
+  var downAt = 0, holdMode = false, lastDownAt = 0;
+  function micMode(on) { try { if (window.EZ_AUDIO && EZ_AUDIO.mic) EZ_AUDIO.mic(on); else if (navigator.audioSession) navigator.audioSession.type = on ? "play-and-record" : "playback"; } catch (e) {} }
   function onTalk() {
-    if (listening) { try { rec.stop(); } catch (e) {} return; }
+    if (listening) { stopRec(); return; }
     stopSpeech();
     var who = (A.speaker && A.speaker()) || lastWho;
     if (!SR || micBlocked || !getRec()) {
@@ -10388,22 +10396,28 @@ html.ez-touch #ezTalk.near span { font-size: 17px; }
       return;
     }
     heardFinal = null; heardInterim = ""; micWhy = "";
-    duck(true); ding();
+    duck(true); micMode(true);
     openSheet("<i>\u{1F3A4} I'm listening, Ezra!</i>");
     listening = true; recStartedAt = now(); markTalk();
-    setTimeout(function () {
-      try { rec.start(); } catch (e) { if (!(e && /already/i.test(String(e.message || e)))) { listening = false; micBlocked = micBlocked || false; micWhy = "start-failed"; endListening(true); return; } }
-      recTimers.push(setTimeout(function () { if (listening && !heardFinal && !heardInterim) { try { rec.stop(); } catch (e) {} } }, 6500));
-      recTimers.push(setTimeout(function () { if (listening) { try { rec.stop(); } catch (e) {} } }, 12000));
-      recTimers.push(setTimeout(function () { if (listening) endListening(); }, 14000));
-    }, 150);
+    try { rec.start(); } catch (e) { if (!(e && /already/i.test(String(e.message || e)))) { listening = false; micWhy = "start-failed"; endListening(true); return; } }
+    recTimers.push(setTimeout(function () { if (listening && !heardFinal && !heardInterim && !holdMode) stopRec(); }, 7000));
+    recTimers.push(setTimeout(function () { if (listening) stopRec(); }, 12000));
+    recTimers.push(setTimeout(function () { if (listening) endListening(); }, 14000));
+  }
+  /* press-and-hold OR tap: hold = talk while holding, let go = done. quick tap = listen until he stops talking */
+  function talkDown() { lastDownAt = now(); if (listening) { downAt = 0; holdMode = false; stopRec(); return; } downAt = now(); holdMode = false; onTalk(); }
+  function talkUp() {
+    lastDownAt = now(); if (!downAt) return; var held = now() - downAt; downAt = 0;
+    if (held > 650 && listening) { holdMode = true; setTimeout(function () { if (listening) stopRec(); }, 350); }
   }
   function endListening(forced) {
     if (!listening && !forced) return;
-    listening = false; clearRecTimers(); duck(false); markTalk();
+    listening = false; clearRecTimers(); clearTimeout(forceEnd); duck(false); micMode(false); markTalk();
+    try { if (synth) synth.resume(); } catch (e) {}
     var alts = heardFinal || (heardInterim ? [heardInterim] : null);
     var why = micWhy;
     setTimeout(function () {
+      micMode(false);
       if (alts) handleHeard(alts);
       else if (micBlocked) { var who = (A.speaker && A.speaker()) || lastWho; reply({ who: who, text: "Let's use the picture buttons! Tap one.", intent: "blocked" }); openSheet(); }
       else if (why === "network") { var w2 = (A.speaker && A.speaker()) || lastWho; reply({ who: w2, text: "I can't hear well without the internet. Tap a picture!", intent: "net" }); openSheet(); }
@@ -10420,7 +10434,14 @@ html.ez-touch #ezTalk.near span { font-size: 17px; }
       "<button type='button' tabindex='-1' class='ezVBtn pics' id='ezVPics' aria-label='Picture buttons'><span class='ic'>\u{1F4AC}</span><span class='lb'>Pictures</span></button>";
     uiRow = row; uiHear = row.querySelector("#ezVHear"); uiTalk = row.querySelector("#ezVTalk");
     function tap(el, fn) { el.addEventListener("click", function (e) { e.preventDefault(); e.stopPropagation(); try { el.blur(); } catch (x) {} fn(); }); el.addEventListener("pointerdown", function (e) { e.stopPropagation(); }); el.addEventListener("contextmenu", function (e) { e.preventDefault(); }); }
-    tap(uiHear, hearAgain); tap(uiTalk, onTalk);
+    tap(uiHear, hearAgain);
+    /* Talk: pointer events start/stop it (tap or hold); a bare click (keyboard / no pointer) toggles */
+    uiTalk.addEventListener("pointerdown", function (e) { e.preventDefault(); e.stopPropagation(); talkDown(); });
+    uiTalk.addEventListener("pointerup", function (e) { e.stopPropagation(); talkUp(); });
+    uiTalk.addEventListener("pointercancel", function () { talkUp(); });
+    uiTalk.addEventListener("click", function (e) { e.preventDefault(); e.stopPropagation(); if (now() - lastDownAt > 900) onTalk(); });
+    uiTalk.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+    uiTalk.style.touchAction = "none";
     tap(row.querySelector("#ezVPics"), function () { if (uiSheet.classList.contains("open")) closeSheet(); else { setBubble((A.speaker && A.speaker()) || lastWho, "Tap a picture to talk to me!"); openSheet(); } });
     markTalk();
     return row;
@@ -10434,6 +10455,7 @@ html.ez-touch #ezTalk.near span { font-size: 17px; }
     s.addEventListener("click", function (e) {
       e.stopPropagation();
       var b = e.target.closest && e.target.closest(".ezVQ"); if (b) { try { b.blur(); } catch (x) {} quick(QUICK[+b.getAttribute("data-q")]); clearTimeout(sheetTimer); sheetTimer = setTimeout(closeSheet, 20000); return; }
+      if (e.target.closest && e.target.closest(".ezVTap")) { var tb = e.target.closest(".ezVTap"); try { tb.remove(); } catch (x) {} stopSpeech(); unlocked = true; say(lastReplyText, { kind: "reply", force: true, who: lastWho }); return; }
       if (e.target.closest && e.target.closest(".ezVClose")) closeSheet();
     });
     return s;

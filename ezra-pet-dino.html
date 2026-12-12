@@ -136,7 +136,8 @@ a{touch-action:manipulation}
     try { c.addEventListener("statechange", function () { if (c.state !== "running" && c.state !== "closed" && !document.hidden && unlocked) setTimeout(function () { resumeAll(); }, 50); }); } catch (e) {}
   }
   var unlocked = false, speechWoke = false, silentEl = null;
-  function session() { try { if (navigator.audioSession && navigator.audioSession.type !== "playback") navigator.audioSession.type = "playback"; } catch (e) {} }
+  var micMode = false;
+  function session() { try { if (navigator.audioSession) { var want = micMode ? "play-and-record" : "playback"; if (navigator.audioSession.type !== want) navigator.audioSession.type = want; } } catch (e) {} }
   function resumeAll() {
     for (var i = 0; i < made.length; i++) { var c = made[i]; try { if (c.state !== "running" && c.state !== "closed") { var p = c.resume(); if (p && p.catch) p.catch(function () {}); } } catch (e) {} }
   }
@@ -171,7 +172,7 @@ a{touch-action:manipulation}
   document.addEventListener("visibilitychange", function () { if (!document.hidden && unlocked) { session(); resumeAll(); } });
   window.addEventListener("pageshow", function () { if (unlocked) resumeAll(); });
   window.addEventListener("focus", function () { if (unlocked) resumeAll(); });
-  window.EZ_AUDIO = { contexts: function () { return made.map(function (c) { return c.state; }); }, unlocked: function () { return unlocked; } };
+  window.EZ_AUDIO = { mic: function (on) { micMode = !!on; session(); if (!on) { resumeAll(); silentMedia(); } }, session: function () { try { return navigator.audioSession ? navigator.audioSession.type : null; } catch (e) { return null; } }, contexts: function () { return made.map(function (c) { return c.state; }); }, unlocked: function () { return unlocked; } };
 })();
 </script>
 </head>
