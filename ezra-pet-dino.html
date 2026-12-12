@@ -141,6 +141,23 @@ a{touch-action:manipulation}
   .ezRAb { width: 54px; } .ezRAe { width: 40px; height: 40px; font-size: 25px; } .ezRAn { font-size: 9px; }
   .ezRAt { --ezRAfs: clamp(16px, 3.4vw, 20px); max-height: 3.2em; line-height: 1.6; } .ezRAs { width: 32px; height: 32px; font-size: 16px; }
 }
+/* in-page bar (Start page): sits between the title and the Hear again / Talk buttons, never over them */
+.ezRA.ezRA-flow { position: relative; left: auto; top: auto; transform: none; width: min(100%, 620px); margin: 6px auto 4px; box-shadow: 0 0 0 3px #f0b46a, 0 4px 12px rgba(90,50,10,.22); }
+.ezRA.ezRA-flow.on { display: flex; transform: none; }
+.ezRA.ezRA-flow.pop { animation: none; }
+.ezRA.ezRA-flow.on.idle { opacity: 1; pointer-events: auto; }
+.ezRA.ezRA-flow .ezRAt { --ezRAfs: clamp(17px, 4.6vw, 23px); max-height: 4.8em; }
+html.ez-ra-flow .sub { display: none !important; }
+.ezStartTop { display: flex; flex-direction: column; align-items: stretch; gap: 6px; max-width: 640px; margin: 4px auto 6px; }
+.ezStartTop > .ezVRow.ezv-flow { margin: 0 auto; }
+.ezStartTop > .ezRA.ezRA-flow { margin: 0 auto; }
+@media (orientation: portrait) and (max-height: 700px) { .ezRA.ezRA-flow .ezRAt { max-height: 3.2em; } .ezRA.ezRA-flow { padding-top: 5px; padding-bottom: 5px; } }
+@media (orientation: landscape) and (max-height: 520px) {
+  .ezStartTop { flex-direction: row-reverse; align-items: center; justify-content: center; gap: 12px; max-width: 900px; margin: 0 auto 4px; }
+  .ezStartTop > .ezVRow.ezv-flow { margin: 0 !important; flex: 0 0 auto; }
+  .ezStartTop > .ezRA.ezRA-flow { flex: 1 1 auto; width: auto; max-width: 560px; }
+}
+@media (orientation: landscape) and (max-height: 520px) { .ezRA.ezRA-flow { width: min(100%, 560px); margin: 2px auto 2px; } .ezRA.ezRA-flow .ezRAt { max-height: 3.2em; } }
 @media (prefers-reduced-motion: reduce) { .ezRA, .ezW { transition: none; } .ezRA.waiting, .ezRA.pop { animation: none; } }
 </style>
 <script id="ezRaJs">/* EzraWorld Mommy Bear read-along (Dec 12, 2026): a big, warm reading bar. While a line is spoken aloud every word lights up in turn,
@@ -228,9 +245,29 @@ a{touch-action:manipulation}
       raf = requestAnimationFrame(tick);
     })();
   }
+  /* recorded clips: exact start/end time (ms) of every word on screen, and a clock giving ms since the clip began */
+  function timeline(times, clock) {
+    if (!bar || !words.length || !times) return;
+    stopLoop(); bar.classList.remove("waiting");
+    var c = cfg = { tl: times, clock: clock, exact: true, hit: true, base: 0, n: words.length };
+    /* a light timer as well, in case the phone slows animation frames (low power mode) */
+    var iv = setInterval(function () { if (cfg !== c) { clearInterval(iv); return; } step(); }, 60);
+    function step() {
+      var el = 0; try { el = clock(); } catch (e) {}
+      var i = -1; for (var k = 0; k < times.length && k < words.length; k++) { if (times[k][0] <= el + 15) i = k; else break; }
+      if (i >= 0 && i !== act) paint(i);
+    }
+    (function tick() {
+      if (cfg !== c) return;
+      var el = 0; try { el = clock(); } catch (e) {}
+      var i = -1; for (var k = 0; k < times.length && k < words.length; k++) { if (times[k][0] <= el + 15) i = k; else break; }
+      if (i >= 0 && i !== act) paint(i);
+      raf = requestAnimationFrame(tick);
+    })();
+  }
   /* the voice told us exactly which word it is on */
   function boundary(ci) {
-    if (!cfg || !words.length) return;
+    if (!cfg || !words.length || cfg.exact) return;
     cfg.hit = true;
     var i = 0; for (var k = 0; k < cfg.n; k++) { if (cfg.starts[k] <= ci) i = k; else break; }
     if (cfg.base + i !== act) paint(cfg.base + i);
@@ -243,11 +280,155 @@ a{touch-action:manipulation}
     clearTimeout(hideT); hideT = setTimeout(function () { if (bar) bar.classList.add("idle"); }, 14000);
   }
   function hide() { stopLoop(); cfg = null; clearTimeout(hideT); if (bar) bar.classList.remove("on", "waiting"); }
+  /* put the bar inside the page (in the normal flow) instead of floating over it */
+  function place(parent, before) {
+    if (!mount() || !parent) return;
+    bar.classList.add("ezRA-flow"); document.documentElement.classList.add("ez-ra-flow");
+    try { parent.insertBefore(bar, before || null); } catch (e) {}
+  }
   window.EZReadAlong = {
-    begin: begin, chunk: chunk, boundary: boundary, endChunk: endChunk, pause: pause, done: done, hide: hide, enable: function (on) { enabled = on !== false; if (!enabled) hide(); },
-    state: function () { return { on: !!(bar && bar.classList.contains("on")), text: text, who: curWho, words: words.length, active: act, hit: !!(cfg && cfg.hit), waiting: !!(bar && bar.classList.contains("waiting")), done: !!(bar && bar.classList.contains("done")) }; },
+    place: place, el: function () { mount(); return bar; },
+    begin: begin, timeline: timeline, chunk: chunk, boundary: boundary, endChunk: endChunk, pause: pause, done: done, hide: hide, enable: function (on) { enabled = on !== false; if (!enabled) hide(); },
+    state: function () { return { on: !!(bar && bar.classList.contains("on")), text: text, who: curWho, words: words.length, active: act, hit: !!(cfg && cfg.hit), exact: !!(cfg && cfg.exact), waiting: !!(bar && bar.classList.contains("waiting")), done: !!(bar && bar.classList.contains("done")) }; },
     tap: function () { if (bar) bar.click(); }
   };
+})();
+</script>
+<script id="ezClipsJs">/* EzraWorld Mommy Bear voice clips (Dec 12, 2026).
+   iPhone Safari often stays silent with the browser's speech voice, but the music always plays. So the reading voice is now real recorded
+   Mommy Bear clips (audio/voice/*.mp3, natural neural voice) played through Web Audio, the same sound path the music uses
+   (this AudioContext is made through audio.js, so the same taps that start the music unlock it too).
+   Each clip comes with the exact time of every word, which drives the read-along highlighting.
+   Lines are matched by whole sentences/phrases first, then by single words; the browser voice is only a last resort. */
+(function () {
+  if (window.EZClips) return;
+  var BASE = "audio/voice/";
+  var AC = window.AudioContext || window.webkitAudioContext;
+  var ctx = null, M = null, waiters = [], bufs = {}, loading = {}, order = [], maxLen = 2, seq = 0, cur = null, stats = { played: 0, fails: 0, last: null };
+  function getCtx() { if (!ctx && AC) { try { ctx = new AC(); } catch (e) { ctx = null; } } return ctx; }
+  getCtx();
+  function norm(s) {
+    s = String(s || "").toLowerCase().replace(/[\u2018\u2019]/g, "'");
+    s = s.replace(/[^a-z0-9' ]+/g, " ").replace(/(^| )'+|'+( |$)/g, " ");
+    return s.replace(/\s+/g, " ").trim();
+  }
+  function ready(cb) { if (M) cb(); else waiters.push(cb); }
+  function setManifest(j) {
+    M = j && j.s ? j : { s: {}, w: {} };
+    for (var k in M.s) { var n = k.split(" ").length; if (n > maxLen) maxLen = n; }
+    var w = waiters.splice(0); w.forEach(function (f) { try { f(); } catch (e) {} });
+  }
+  try {
+    fetch(BASE + "manifest.json", { cache: "no-cache" }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(setManifest, function () { setManifest(null); });
+  } catch (e) { setManifest(null); }
+  function decode(ab) {
+    return new Promise(function (res, rej) {
+      var c = getCtx(); if (!c) { rej(new Error("no audio")); return; }
+      try { var p = c.decodeAudioData(ab, res, rej); if (p && p.then) p.then(res, rej); } catch (e) { rej(e); }
+    });
+  }
+  function fetchBuf(f) {
+    if (bufs[f]) return Promise.resolve(bufs[f]);
+    if (loading[f]) return loading[f];
+    loading[f] = fetch(BASE + f).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.arrayBuffer(); }).then(decode).then(function (b) {
+      bufs[f] = b; delete loading[f]; order.push(f);
+      if (order.length > 160) { var old = order.shift(); if (!cur || !cur.files || cur.files.indexOf(old) < 0) delete bufs[old]; }
+      return b;
+    }, function (e) { delete loading[f]; throw e; });
+    return loading[f];
+  }
+  /* text -> phrase/word segments */
+  function plan(text) {
+    var disp = String(text || "").match(/\S+/g) || [], toks = [], tokWord = [];
+    disp.forEach(function (w, i) { norm(w).split(" ").forEach(function (t) { if (t) { toks.push(t); tokWord.push(i); } }); });
+    var segs = [], i = 0, covered = 0;
+    while (i < toks.length) {
+      var hit = null;
+      for (var L = Math.min(maxLen, toks.length - i); L >= 2; L--) { var k = toks.slice(i, i + L).join(" "), e = M.s[k]; if (e) { hit = { L: L, e: e }; break; } }
+      if (hit) {
+        var fl = hit.e[2], tw = []; for (var q = 0; q + 1 < fl.length; q += 2) tw.push([fl[q], fl[q + 1]]);
+        segs.push({ f: hit.e[0], d: hit.e[1], w: tw, t0: i, L: hit.L }); covered += hit.L; i += hit.L; continue;
+      }
+      var we = M.w[toks[i]];
+      if (we) { segs.push({ f: we[0], d: we[1], w: [[0, we[1]]], t0: i, L: 1, word: true }); covered++; }
+      else segs.push({ gap: 260, t0: i, L: 1 });
+      i++;
+    }
+    return { disp: disp, toks: toks, tokWord: tokWord, segs: segs, covered: covered };
+  }
+  function files(P) { var o = []; P.segs.forEach(function (s) { if (s.f && o.indexOf(s.f) < 0) o.push(s.f); }); return o; }
+  function prefetch(text) { ready(function () { try { var P = plan(text); if (P.covered) files(P).forEach(function (f) { fetchBuf(f).catch(function () {}); }); } catch (e) {} }); }
+  function canPlay(text) { if (!M || !getCtx()) return false; var P = plan(text); return P.covered > 0; }
+  function stop() {
+    seq++;
+    if (cur) { (cur.srcs || []).forEach(function (s) { try { s.onended = null; s.stop(); } catch (e) {} }); clearTimeout(cur.tm); clearInterval(cur.iv); if (cur.duck) { try { cur.duck(false); } catch (e) {} } cur = null; }
+  }
+  function unlockNow() {
+    var c = getCtx(); if (!c) return;
+    try { if (c.state !== "running") { var p = c.resume(); if (p && p.catch) p.catch(function () {}); } } catch (e) {}
+    try { var s = c.createBufferSource(); s.buffer = c.createBuffer(1, 1, 22050); s.connect(c.destination); s.start(0); } catch (e) {}
+  }
+  /* o: { onend(ok), onstart(), duck(on), ra: true } -> true when the clips will play it */
+  function play(text, o) {
+    o = o || {};
+    if (!M || !getCtx()) return false;
+    var P = plan(text);
+    try { if (window.__ezMiss) window.__ezMiss({ text: text, toks: P.toks.length, covered: P.covered, words: P.segs.filter(function (s) { return s.word || s.gap; }).length }); } catch (e) {}
+    if (!P.covered) return false;
+    stop(); var my = seq, c = getCtx();
+    unlockNow();   /* inside the tap when called from one: wakes the same audio path as the music */
+    var fl = files(P), h = { srcs: [], files: fl, duck: o.duck, tm: 0, iv: 0 }; cur = h;
+    var done = false;
+    function end(ok) {
+      if (done) return; done = true; clearTimeout(h.tm); clearInterval(h.iv);
+      if (cur === h) { cur = null; if (h.duck) { try { h.duck(false); } catch (e) {} } }
+      if (ok) { stats.played++; try { if (window.EZReadAlong) EZReadAlong.done(); } catch (e) {} } else stats.fails++;
+      if (o.onend) { try { o.onend(ok); } catch (e) {} }
+    }
+    h.fail = function () { end(false); };
+    Promise.all(fl.map(fetchBuf)).then(function () {
+      if (my !== seq) return;
+      var start = c.currentTime + 0.06, t = start, tok = new Array(P.toks.length), last = null;
+      P.segs.forEach(function (s) {
+        var off = (t - start) * 1000;
+        if (s.gap) { tok[s.t0] = [off, off + s.gap]; t += s.gap / 1000; return; }
+        var b = bufs[s.f], src = c.createBufferSource(); src.buffer = b; src.connect(c.destination);
+        try { src.start(t); } catch (e) { src.start(0); }
+        h.srcs.push(src); last = src;
+        var bd = b.duration * 1000;
+        for (var k = 0; k < s.L; k++) {
+          var wt = s.w.length === s.L ? s.w[k] : [bd * k / s.L, bd * (k + 1) / s.L];
+          tok[s.t0 + k] = [off + wt[0], off + wt[1]];
+        }
+        t += b.duration + (s.word ? 0.03 : 0.07);
+      });
+      var endAt = t;
+      /* each word on screen gets the time span of its sounds */
+      var wt = new Array(P.disp.length);
+      for (var i = 0; i < tok.length; i++) { var di = P.tokWord[i], x = tok[i]; if (!x) continue; wt[di] = wt[di] ? [Math.min(wt[di][0], x[0]), Math.max(wt[di][1], x[1])] : [x[0], x[1]]; }
+      for (i = 0; i < wt.length; i++) if (!wt[i]) wt[i] = i > 0 && wt[i - 1] ? [wt[i - 1][1], wt[i - 1][1]] : [0, 0];
+      h.wordTimes = wt; h.start = start;
+      if (o.ra !== false && window.EZReadAlong) { try { EZReadAlong.timeline(wt, function () { return (c.currentTime - start) * 1000; }); } catch (e) {} }
+      if (o.duck) { try { o.duck(true); } catch (e) {} }
+      if (o.onstart) { try { o.onstart(); } catch (e) {} }
+      stats.last = { text: text, files: fl.length, covered: P.covered, toks: P.toks.length, ms: Math.round((endAt - start) * 1000) };
+      if (last) last.onended = function () { if (my === seq) end(true); };
+      /* safety: the sound clock never started (audio still locked) or onended was lost */
+      var t0 = Date.now(), c0 = c.currentTime;
+      h.iv = setInterval(function () {
+        if (my !== seq) { clearInterval(h.iv); return; }
+        if (c.currentTime >= endAt + 0.25) end(true);
+        else if (Date.now() - t0 > 3500 && c.currentTime - c0 < 0.05) end(false);
+      }, 250);
+    }, function (e) { if (my === seq) { stats.err = String(e && e.message || e); end(false); } });
+    return true;
+  }
+  window.EZClips = {
+    play: play, stop: stop, prefetch: prefetch, canPlay: canPlay, plan: function (t) { return M ? plan(t) : null; }, ready: function () { return !!M; }, whenReady: ready, unlock: unlockNow,
+    ctx: function () { return getCtx(); }, norm: norm, stats: function () { return JSON.parse(JSON.stringify(stats)); }, playing: function () { return !!cur; }, current: function () { return cur; }
+  };
+  /* every real tap also wakes this audio path (audio.js does it too when it made this context) */
+  ["touchend", "click", "keydown"].forEach(function (n) { document.addEventListener(n, function (e) { if (e.isTrusted !== false) { var c = getCtx(); if (c && c.state !== "running") unlockNow(); } }, { capture: true, passive: true }); });
 })();
 </script>
 <script id="ezAudioJs">
@@ -416,11 +597,12 @@ function stopSpeak() {
   sid++; speaking = false; clearTimeout(finT);
   try { if (typeof window.ezVoiceStop === "function") window.ezVoiceStop(); } catch (e) {}
   try { if (RAx()) RAx().pause(); } catch (e) {}
+  try { if (window.EZClips) EZClips.stop(); } catch (e) {}
   /* cancel() only when something is really being said (cancel + speak in one tick wedges iPhone speech) */
   try { if (synth && (synth.speaking || synth.pending)) { lastCancelAt = Date.now(); synth.cancel(); } } catch (e) {}
 }
 /* before his first tap the phone may not talk: show Mommy Bear's line, glowing, and read it on his first tap */
-function showWaiting(text) { try { if (RAx() && text) { RAx().begin({ text: text, who: "bear", waiting: true, replay: function () { speak(text, { keep: true }); } }); placeRA(); } } catch (e) {} }
+function showWaiting(text) { try { if (window.EZClips) EZClips.prefetch(text); } catch (e) {} try { if (RAx() && text) { RAx().begin({ text: text, who: "bear", waiting: true, replay: function () { speak(text, { keep: true }); } }); placeRA(); } } catch (e) {} }
 function speak(text, opts) {
   opts = opts || {}; var my = ++sid, done = false; spokeN++; speaking = true; lastAct = Date.now(); clearTimeout(finT);
   if (!opts.keep) lastSpoken = text;
@@ -429,7 +611,20 @@ function speak(text, opts) {
   var est = 700 + text.length * 80;
   if (!S.voice) { finT = setTimeout(fin, Math.min(est, 1400)); return; }
   var used = false;
-  if (typeof window.ezVoiceSpeak === "function") {
+  /* Mommy Bear's recorded voice clips first (Web Audio: the same sound path as the music, which works on iPhone) */
+  if (window.EZClips) {
+    try {
+      var RA0 = RAx(); if (RA0) { RA0.begin({ text: text, who: "bear", replay: function () { speak(text, { keep: true }); } }); placeRA(); }
+      used = EZClips.play(text, { onend: function (ok) {
+        if (my !== sid) return;
+        if (ok) { fin(); return; }
+        /* clip failed: browser voice as the backup */
+        try { var u = new SpeechSynthesisUtterance(text); u.lang = "en-US"; u.rate = .85; u.pitch = 1.1; u.volume = 1; u.onend = fin; u.onerror = fin; window.__ezUtterances.push(u); synth.resume(); synth.speak(u); finT = setTimeout(fin, est * 1.3 + 2000); } catch (e) { fin(); }
+      } });
+      if (used) finT = setTimeout(fin, est * 2 + 6000);
+    } catch (e) { used = false; }
+  }
+  if (!used && typeof window.ezVoiceSpeak === "function") {
     try { var r = window.ezVoiceSpeak(text, { interrupt: true, rate: .85, onend: fin }); used = true; if (r && typeof r.then === "function") r.then(fin, fin); finT = setTimeout(fin, est + 1500); } catch (e) { used = false; }
   }
   if (!used && synth && window.SpeechSynthesisUtterance) {
@@ -765,7 +960,7 @@ function idleTick() {
 setInterval(idleTick, 1000);
 
 /* ---------- Hear again, First/Then, grown-ups ---------- */
-$("ez-pet-hear").onclick = function () { wake(); endCel(); snd("ding"); speak(screenPrompt()); };
+$("ez-pet-hear").onclick = function () { try { if (window.EZClips) EZClips.unlock(); } catch (e) {} wake(); endCel(); snd("ding"); speak(screenPrompt()); };
 $("ft").onclick = function () { wake(); speak(ftText()); };
 var holdT = 0, holdR = 0, holdS = 0;
 (function () {
@@ -798,6 +993,7 @@ $("gpReset").onclick = function () {
 function firstTap(e) {
   lastAct = Date.now();
   try { if (synth) synth.resume(); } catch (x) {}
+  try { if (window.EZClips) EZClips.unlock(); } catch (x) {}
   if (gestured) return; gestured = true; A();
   var t = e && e.target, ctl = false; try { ctl = !!(t && t.closest && t.closest("button,a,#ft,.sin *,#stage *")); } catch (x) {}
   if (!ctl && !listening) speak(view === "care" ? "Welcome back, Ezra! " + screenPrompt() : screenPrompt());
