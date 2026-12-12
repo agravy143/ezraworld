@@ -12893,6 +12893,7 @@ var MHMotion = (function () {
     var cands = interact.slice();
     if (npc.chomper && LS().stage !== "charged") cands.push({ id: "chomper", pos: npc.chomper.position, r: 2.2, label: kdChomperLabel(ui.begging && S.treats > 0 ? "Give Chomper cookies and cream" : "Say hi to Chomper"), act: function () { chomperAct(); } });
     giftObjs.forEach(function (g) { cands.push({ id: "gift", pos: g.o.position, r: 2.3, label: "Open the gift box", act: function () { openGift(g.g); } }); });
+    if (LV().home && window.EZ_palInteracts) { try { window.EZ_palInteracts().forEach(function (c) { cands.push(c); }); } catch (e) {} }
     cands.forEach(function (c) {
       var d = Math.hypot(c.pos.x - player.pos.x, c.pos.z - player.pos.z), dy = Math.abs(c.pos.y - player.pos.y);
       if (d > c.r || dy > 2.5 || (c.when && !c.when())) return;
@@ -13173,7 +13174,7 @@ var MHMotion = (function () {
     dims: function () { return { W: W, H: H, D: D }; }, SECTIONS: SECTIONS, ZIPS: WORLD_ZIPS, LIFTS: WORLD_LIFTS, SWIRLS: WORLD_SWIRLS, BOUNCES: WORLD_BOUNCES, COINS: function () { return WORLD_COINS; }, BLOCKS: BLOCKS, B: B,
     crouchInfo: function () { return { crouch: player.crouch, PH: PH, EYE: EYE, ride: player.ride ? player.ride.kind : null }; }, startZip: startZip, goSection: teleportToSection, sectionAt: sectionAt, startLift: startLift, collides: collides, interactList: function () { return interact; }, coinObjCount: function () { return coinObjs.length; }, sectionId: function () { return ui.secId; },
     extras: function () { return extrasApi(); }, S2: function () { return S; }, germ: function () { return germApi(); }, finishLevel: finishLevel,
-    cam: function () { return camera.position.y; },
+    cam: function () { return camera.position.y; }, camera: function () { return camera; }, scene: function () { return scene; }, home: function () { return !!LV().home; },
     testSetBlock: function (x, y, z, id) { var pm = placedHere(); if (id) pm[key3(x, y, z)] = id; else delete pm[key3(x, y, z)]; setPlacedCell(x, y, z, id); rebuildAt(x, z); },
     money: function () { return { M: MONEY, speed: toolSpeed(), jump: toolJump(), reach: toolReach(), lantern: toolLantern(), hotbar: HOTBAR.slice(), base: BASE_HOTBAR, workshop: !!workshopObj }; }, refreshTools: refreshTools, openMoney: openMoney, applyFile: applyFile, active: active,
     runInfo: function () { return { on: RUN.on, mul: RUN.mul, glow: !!(RUN.glow && RUN.glow.classList.contains("on")), puffs: RUN.pool.filter(function (p) { return p.t >= 0; }).length }; },
@@ -13312,6 +13313,65 @@ html.ez-fc-show #ezFCFx { display: block; }
 #ezTalk.ezFCpulse { animation: ezFCtalk .8s ease-in-out infinite; box-shadow: 0 6px 0 #a82a68, 0 0 0 7px rgba(255,226,122,.95), 0 0 28px #ffe27a; }
 @keyframes ezFCtalk { 50% { transform: scale(1.14); } }
 @media (prefers-reduced-motion: reduce) { #ezFC, #ezFC.on, #ezFCArrow { animation: none; } }
+/* EzraWorld Dino Island pals cards (Dec 12, 2026): preschool, big buttons, always below Mommy Bear's read-along bar */
+#ezPal { position: fixed; inset: 0; z-index: 152; display: none; background: rgba(8, 30, 40, .18); font-family: 'Century Gothic', 'Avenir Next', 'Trebuchet MS', 'Segoe UI', system-ui, Arial, sans-serif; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+#ezPal.open { display: block; }
+html.ezPalOpen .ezRA { z-index: 160; }
+html.ezPalOpen #prompt, html.ezPalOpen #bhvPath, html.ezPalOpen #bhvQM, html.ezPalOpen #ezFC, html.ezPalOpen #ezFCArrow { display: none !important; }
+.ezPalCard { position: absolute; left: 10px; right: 10px; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); max-width: 540px; margin: 0 auto; box-sizing: border-box; padding: 12px 14px 14px; border-radius: 28px;
+  background: linear-gradient(180deg, #fffaf0, #ffe9c9); border: 4px solid #fff; box-shadow: 0 0 0 3px #f0b46a, 0 10px 28px rgba(60, 30, 0, .4); color: #4a2c12; overflow: hidden; animation: ezPalIn .3s ease-out; }
+@keyframes ezPalIn { from { transform: translateY(30px) scale(.94); opacity: 0; } to { transform: none; opacity: 1; } }
+.ezPalHead { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; min-height: 56px; }
+.ezPalEmo { flex: 0 0 auto; width: 58px; height: 58px; display: flex; align-items: center; justify-content: center; font-size: 46px; line-height: 1; }
+.ezPalEmo svg { width: 58px; height: 58px; }
+.ezPalEmo.ezHop { animation: ezPalHop .7s ease-out; }
+@keyframes ezPalHop { 0%, 100% { transform: none; } 30% { transform: translateY(-16px) scale(1.12) rotate(-6deg); } 60% { transform: translateY(0) scale(.95); } 80% { transform: translateY(-6px) rotate(4deg); } }
+.ezPalName { flex: 1 1 auto; min-width: 0; font-size: 22px; overflow-wrap: anywhere; font-weight: 900; line-height: 1.1; }
+.ezPalHearts { flex: 0 0 auto; font-size: 22px; animation: ezPalBeat 1.4s ease-in-out infinite; }
+@keyframes ezPalBeat { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.15); } }
+.ezPalBtns { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.ezPalBtn { min-height: 76px; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 6px 10px; border: 4px solid #fff; border-radius: 24px; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+  font: 900 24px/1.05 'Century Gothic', 'Avenir Next', 'Trebuchet MS', system-ui, Arial, sans-serif; color: #fff; text-shadow: 0 2px 0 rgba(0,0,0,.25); }
+.ezPalBtn .ezPalI { font-size: 34px; line-height: 1; text-shadow: none; }
+.ezPalBtn.p1 { background: linear-gradient(180deg, #ff9ccc, #ff4f9a); box-shadow: 0 6px 0 #c22f72; }
+.ezPalBtn.p2 { background: linear-gradient(180deg, #ffb066, #ff6a2b); box-shadow: 0 6px 0 #c44a14; }
+.ezPalBtn.p3 { background: linear-gradient(180deg, #7cc8ff, #2f8fff); box-shadow: 0 6px 0 #1d5fb8; }
+.ezPalBtn.p4 { background: linear-gradient(180deg, #8be28b, #33b552); box-shadow: 0 6px 0 #1f7a35; }
+.ezPalBtn:active, .ezPalBtn.ezPress { transform: translateY(3px); }
+.ezPalFx { position: absolute; bottom: 30%; font-size: 34px; pointer-events: none; animation: ezPalFx 1.5s ease-out forwards; }
+@keyframes ezPalFx { 0% { transform: translateY(0) scale(.6); opacity: 0; } 15% { opacity: 1; transform: translateY(-20px) scale(1.1); } 100% { transform: translateY(-170px) scale(.9); opacity: 0; } }
+/* Letter Bow & Arrow */
+.ezPal-bow .ezPalHead { margin-bottom: 8px; }
+.ezBowStars { flex: 0 0 auto; font-size: 24px; font-weight: 900; padding: 4px 12px; border-radius: 18px; background: #fff3c4; box-shadow: 0 2px 0 #e6c25a; }
+.ezBowDone { flex: 0 0 auto; min-height: 60px; min-width: 100px; font-size: 21px; padding: 4px 10px; }
+.ezBowDone .ezPalI { font-size: 26px; }
+.ezBowTargets { display: flex; justify-content: space-around; gap: 10px; padding: 4px 0; }
+.ezBowT { width: 108px; height: 108px; border-radius: 50%; border: 4px solid #fff; padding: 0; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+  background: radial-gradient(circle, #fff 0 34%, #ff4d6d 35% 52%, #fff 53% 66%, #3fa9ff 67% 82%, #ffd23a 83%); box-shadow: 0 6px 0 #b9821b, 0 8px 16px rgba(0,0,0,.25); display: flex; align-items: center; justify-content: center; transition: opacity .3s; }
+.ezBowT b { font: 900 52px/1 'Century Gothic', 'Avenir Next', 'Trebuchet MS', system-ui, Arial, sans-serif; color: #2b1a66; }
+.ezBowT.ezDim { opacity: .55; }
+.ezBowT.ezMiss { animation: ezPalShake .5s; }
+.ezBowT.ezHit { animation: ezPalPop .6s ease-out; box-shadow: 0 0 0 6px #ffd23a, 0 0 28px #ffe27a, 0 6px 0 #b9821b; }
+@keyframes ezPalShake { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-10px) translateY(-4px); } 40% { transform: translateX(10px); } 60% { transform: translateX(-6px); } 80% { transform: translateX(6px); } }
+@keyframes ezPalPop { 0% { transform: scale(1); } 40% { transform: scale(1.18); } 100% { transform: scale(1); } }
+.ezBowLane { position: relative; height: 74px; display: flex; align-items: flex-end; justify-content: center; }
+.ezBowBow { font-size: 58px; line-height: 1; display: inline-block; transform: rotate(-45deg); }
+.ezBowBow.ezDraw { animation: ezBowDraw .45s ease-out; }
+@keyframes ezBowDraw { 0% { transform: rotate(-45deg) scale(1); } 35% { transform: rotate(-45deg) scale(.82, 1.15); } 60% { transform: rotate(-45deg) scale(1.12); } 100% { transform: rotate(-45deg) scale(1); } }
+.ezBowArrow { position: absolute; left: 0; top: 0; width: 60px; height: 14px; display: none; pointer-events: none; z-index: 3; }
+.ezBowArrow::before { content: ""; position: absolute; left: 0; top: 4px; width: 46px; height: 7px; border-radius: 4px; background: linear-gradient(90deg, #ff4d6d, #ffa53a, #ffd23a, #5ee07a, #3fa9ff, #a66bff); box-shadow: 0 0 8px rgba(255, 220, 90, .9); }
+.ezBowArrow::after { content: "\2B50"; position: absolute; right: -6px; top: -9px; font-size: 26px; line-height: 1; }
+#ezTalk.ezPalNear span { font-size: 15px; line-height: 1.1; }
+@media (orientation: landscape) and (max-height: 520px) {
+  .ezPalCard { left: auto; right: calc(10px + env(safe-area-inset-right, 0px)); top: 98px; bottom: auto; width: min(410px, 50vw); max-height: calc(100vh - 104px); padding: 8px 12px 10px; }
+  .ezPalHead { min-height: 46px; margin-bottom: 6px; } .ezPalEmo, .ezPalEmo svg { width: 46px; height: 46px; font-size: 36px; } .ezPalName { font-size: 20px; }
+  .ezPalBtns { gap: 10px; } .ezPalBtn { min-height: 66px; font-size: 21px; } .ezPalBtn .ezPalI { font-size: 28px; }
+  .ezPalCard.ezPal-bow { left: 0; right: 0; margin: 0 auto; width: min(720px, calc(100vw - 24px)); }
+  .ezPal-bow .ezPalHead { margin-bottom: 4px; } .ezBowDone { min-height: 60px; }
+  .ezBowT { width: 92px; height: 92px; } .ezBowT b { font-size: 46px; }
+  .ezBowLane { height: 60px; } .ezBowBow { font-size: 46px; }
+}
+.ezPal-ptera .ezPalName, .ezPal-bow .ezPalName { font-size: 19px; }
 </style>
 <script id="ezMobileJs">
 /* EzraWorld phone helpers (Dec 11, 2026): touch detection, Home link, grown-up press-and-hold, no double-tap zoom. Keyboard and mouse keep working exactly as before. */
@@ -13802,6 +13862,361 @@ html.ez-fc-show #ezFCFx { display: block; }
   window.addEventListener("pagehide", function () { hold(false); });
   document.addEventListener("visibilitychange", function () { if (document.hidden && ST.on) stop("cancel"); });
   window.EZ_FC = { state: ST, place: place, found: function () { var c = chomper(); if (c) found(c); } };
+})();
+
+/* EzraWorld Dino Island pals (Dec 12, 2026, Amanda and Ezra on a call). Preschool level, everything tap-only:
+     1. Baby Dino: a little green pet dinosaur by Chomper's bed. Pet / Feed / Play / Bye card.
+     2. The Dino Bell: a shiny gold bell on a wooden post. Tap it (or walk up + pink RING) -> real bell sound, it swings, notes float up,
+        Chomper and Baby Dino hop.
+     3. Letter Bow & Arrow: a bow stand + bullseye. Mommy Bear says a letter, Ezra taps 1 of 3 big bullseye letter targets, the bow shoots a
+        rainbow star arrow. Right = bullseye stars + a star; wrong = soft bounce + gentle hint, shoot again (never closes, never punishes).
+     4. Baby Pteranodactyl: a little purple flyer on a nest rock. Flap & Fly / Chirp / Pet / Bye card.
+   Walk up -> the pink button says PET / RING / SHOOT / FLY (wired through the game's own interact list via EZ_palInteracts), or tap the pal
+   right on the screen. Every line is a recorded Mommy Bear clip (tts/preschool_lines.json via pals.py) read with the word-by-word bar.
+   Sounds are made on the game's Web Audio context (made through audio.js, the same path as the music). */
+(function () {
+  var DW = window.__DW; if (!DW || window.EZPals || typeof THREE === "undefined") return;
+  var LINES = {"dino_open": ["Baby Dino says hi! Tap a big button!"], "dino_pet": ["Aww, Baby Dino loves gentle pets!", "Soft pets! Baby Dino is so happy!"], "dino_feed": ["Yum! Baby Dino loves berries!", "Crunch crunch! Yummy berries!"], "dino_play": ["Rawr! Baby Dino wants to play!", "Hop hop! Baby Dino loves to play!"], "dino_done": ["Bye bye, Baby Dino!"], "bell_ring": ["Ding dong! You rang the dino bell!", "Ring a ding! Chomper hears the bell!", "Ding dong! What a happy sound!", "Ring ring! Ring it again!"], "bow_ask": ["Shoot the letter A!", "Shoot the letter B!", "Shoot the letter C!", "Shoot the letter D!", "Shoot the letter E!", "Shoot the letter F!", "Shoot the letter G!", "Shoot the letter H!", "Shoot the letter I!", "Shoot the letter J!", "Shoot the letter K!", "Shoot the letter L!", "Shoot the letter M!", "Shoot the letter N!", "Shoot the letter O!", "Shoot the letter P!", "Shoot the letter Q!", "Shoot the letter R!", "Shoot the letter S!", "Shoot the letter T!", "Shoot the letter U!", "Shoot the letter V!", "Shoot the letter W!", "Shoot the letter X!", "Shoot the letter Y!", "Shoot the letter Z!"], "bow_hit": ["Bullseye! You hit the letter A!", "Bullseye! You hit the letter B!", "Bullseye! You hit the letter C!", "Bullseye! You hit the letter D!", "Bullseye! You hit the letter E!", "Bullseye! You hit the letter F!", "Bullseye! You hit the letter G!", "Bullseye! You hit the letter H!", "Bullseye! You hit the letter I!", "Bullseye! You hit the letter J!", "Bullseye! You hit the letter K!", "Bullseye! You hit the letter L!", "Bullseye! You hit the letter M!", "Bullseye! You hit the letter N!", "Bullseye! You hit the letter O!", "Bullseye! You hit the letter P!", "Bullseye! You hit the letter Q!", "Bullseye! You hit the letter R!", "Bullseye! You hit the letter S!", "Bullseye! You hit the letter T!", "Bullseye! You hit the letter U!", "Bullseye! You hit the letter V!", "Bullseye! You hit the letter W!", "Bullseye! You hit the letter X!", "Bullseye! You hit the letter Y!", "Bullseye! You hit the letter Z!"], "bow_miss": ["Almost! Try shooting the letter A!", "Almost! Try shooting the letter B!", "Almost! Try shooting the letter C!", "Almost! Try shooting the letter D!", "Almost! Try shooting the letter E!", "Almost! Try shooting the letter F!", "Almost! Try shooting the letter G!", "Almost! Try shooting the letter H!", "Almost! Try shooting the letter I!", "Almost! Try shooting the letter J!", "Almost! Try shooting the letter K!", "Almost! Try shooting the letter L!", "Almost! Try shooting the letter M!", "Almost! Try shooting the letter N!", "Almost! Try shooting the letter O!", "Almost! Try shooting the letter P!", "Almost! Try shooting the letter Q!", "Almost! Try shooting the letter R!", "Almost! Try shooting the letter S!", "Almost! Try shooting the letter T!", "Almost! Try shooting the letter U!", "Almost! Try shooting the letter V!", "Almost! Try shooting the letter W!", "Almost! Try shooting the letter X!", "Almost! Try shooting the letter Y!", "Almost! Try shooting the letter Z!"], "bow_yay": ["Great shot, Ezra!", "Whoosh! Great shot, Ezra!"], "bow_done": ["Great shooting, Ezra!"], "ptera_open": ["Baby Pteranodactyl says hi! Tap a big button!"], "ptera_fly": ["Whee! Look at Baby Pteranodactyl fly!", "Flap flap! Up, up, up!"], "ptera_chirp": ["Chirp chirp! Baby Pteranodactyl flaps her wings!", "Tweet tweet! What a happy song!"], "ptera_pet": ["Aww, Baby Pteranodactyl loves gentle pets!"], "ptera_done": ["Bye bye, Baby Pteranodactyl!"], "prompt": ["Pet Baby Dino!", "Tap the pink Pet button, or tap here.", "Ring the dino bell!", "Tap the pink Ring button, or tap here.", "Letter bow and arrow!", "Tap the pink Shoot button, or tap here.", "Fly with Baby Pteranodactyl!", "Tap the pink Fly button, or tap here."]};
+  var T3 = THREE, player = DW.player, npc = DW.npc, ui = DW.ui, root = document.documentElement, TAU = Math.PI * 2;
+  var $ = function (id) { return document.getElementById(id); };
+  var ST = { open: null, rings: 0, taps3d: 0, acts: [], bowStars: 0, bow: null, said: [], err: null };
+  function now() { return performance.now() / 1000; }
+  function home() { try { return DW.home ? !!DW.home() : true; } catch (e) { return false; } }
+  function playing() { var ok = false; try { ok = !!(ui.started && DW.active() && home()); } catch (e) {} return ok; }
+  var cyc = {};
+  function line(k, i) { var a = LINES[k]; if (i != null) return a[i]; cyc[k] = ((cyc[k] == null ? -1 : cyc[k]) + 1) % a.length; return a[cyc[k]]; }
+  function say(t) { ST.said.push(t); if (ST.said.length > 20) ST.said.shift(); try { if (window.EZVoice) window.EZVoice.say(t, { who: "bear", kind: "reply", force: true }); } catch (e) {} }
+  function talking() { try { return !!((window.EZClips && EZClips.playing()) || (window.EZVoice && EZVoice.isSpeaking())); } catch (e) { return false; } }
+
+  /* ---------------- sounds (Web Audio, synthesized) ---------------- */
+  function ac() { var c = null; try { c = DW.actx(); } catch (e) {} if (!c && window.EZClips) { try { c = EZClips.ctx(); } catch (e) {} } if (c && c.state === "suspended") { try { c.resume(); } catch (e) {} } return c; }
+  var noiseBuf = null;
+  function noise(c) { if (noiseBuf && noiseBuf.sampleRate === c.sampleRate) return noiseBuf; var n = c.sampleRate, b = c.createBuffer(1, n, n), d = b.getChannelData(0); for (var i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; return (noiseBuf = b); }
+  function osc(c, type, f0, f1, t, dur, vol, dest) {
+    var o = c.createOscillator(), g = c.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); if (f1 && f1 !== f0) o.frequency.exponentialRampToValueAtTime(f1, t + dur * 0.8);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(dest || c.destination); o.start(t); o.stop(t + dur + 0.05); return o;
+  }
+  function nz(c, t, dur, vol, type, f0, f1, q) {
+    var s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); s.buffer = noise(c); f.type = type || "bandpass"; f.Q.value = q || 1;
+    f.frequency.setValueAtTime(f0, t); if (f1) f.frequency.exponentialRampToValueAtTime(f1, t + dur); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + dur * 0.25); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    s.connect(f); f.connect(g); g.connect(c.destination); s.start(t, Math.random() * 0.5); s.stop(t + dur + 0.05);
+  }
+  var SND = {
+    bell: function () { var c = ac(); if (!c) return; var t = c.currentTime + 0.01;
+      /* a real-sounding bell: inharmonic partials (1, 2, 2.76, 5.4, 8.9) with long, slightly different decays, a bright strike, then a lower "dong" */
+      [[1568, 0], [1175, 0.42]].forEach(function (b, k) { var f = b[0], tt = t + b[1];
+        [[1, 0.2, 2.4], [2, 0.11, 1.6], [2.76, 0.085, 1.2], [5.4, 0.045, 0.7], [8.93, 0.025, 0.4], [0.5, 0.06, 2.8]].forEach(function (p) { osc(c, "sine", f * p[0] / 2, 0, tt, p[2] * (k ? 1.15 : 1), p[1]); });
+        nz(c, tt, 0.05, 0.12, "highpass", 5000, 0, 0.7); }); },
+    twang: function () { var c = ac(); if (!c) return; var t = c.currentTime + 0.01, f = c.createBiquadFilter(); f.type = "lowpass"; f.frequency.setValueAtTime(2400, t); f.frequency.exponentialRampToValueAtTime(380, t + 0.35); f.connect(c.destination);
+      osc(c, "sawtooth", 220, 165, t, 0.38, 0.16, f); osc(c, "triangle", 440, 330, t, 0.25, 0.08); nz(c, t + 0.05, 0.38, 0.22, "bandpass", 500, 2600, 1.4); },
+    ding: function () { var c = ac(); if (!c) return; var t = c.currentTime + 0.01; osc(c, "sine", 1319, 0, t, 0.7, 0.16); osc(c, "sine", 1976, 0, t + 0.09, 0.6, 0.12); osc(c, "triangle", 2637, 0, t + 0.18, 0.5, 0.06); },
+    boing: function () { var c = ac(); if (!c) return; var t = c.currentTime + 0.01; osc(c, "sine", 330, 200, t, 0.35, 0.14); osc(c, "sine", 260, 360, t + 0.12, 0.3, 0.08); },
+    chime: function () { var c = ac(); if (!c) return; var t = c.currentTime + 0.01; [784, 988, 1175, 1568].forEach(function (f, i) { osc(c, i > 1 ? "triangle" : "sine", f, 0, t + i * 0.09, 0.5, 0.12); }); },
+    purr: function () { var c = ac(); if (!c) return; var t = c.currentTime + 0.01, o = c.createOscillator(), g = c.createGain(), l = c.createOscillator(), lg = c.createGain();
+      o.type = "triangle"; o.frequency.value = 120; l.frequency.value = 24; lg.gain.value = 0.07; l.connect(lg); lg.connect(g.gain); g.gain.setValueAtTime(0.08, t); g.gain.linearRampToValueAtTime(0.0001, t + 0.8);
+      o.connect(g); g.connect(c.destination); o.start(t); l.start(t); o.stop(t + 0.85); l.stop(t + 0.85); osc(c, "sine", 1568, 0, t + 0.1, 0.5, 0.06); osc(c, "sine", 2093, 0, t + 0.22, 0.5, 0.05); },
+    crunch: function () { var c = ac(); if (!c) return; var t = c.currentTime + 0.01; for (var i = 0; i < 3; i++) nz(c, t + i * 0.13, 0.08, 0.3, "lowpass", 1600, 500, 0.8); osc(c, "sine", 988, 1319, t + 0.42, 0.3, 0.08); },
+    roar: function () { var c = ac(); if (!c) return; var t = c.currentTime + 0.01, f = c.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = 1100; f.connect(c.destination);
+      osc(c, "sawtooth", 300, 170, t, 0.5, 0.12, f); osc(c, "square", 150, 95, t, 0.45, 0.03, f); osc(c, "sine", 300, 700, t + 0.5, 0.25, 0.1); },
+    chirp: function () { var c = ac(); if (!c) return; var t = c.currentTime + 0.01; [0, 0.16, 0.42, 0.58].forEach(function (d, i) { osc(c, "sine", i % 2 ? 2000 : 1500, i % 2 ? 2900 : 2500, t + d, 0.12, 0.12); }); osc(c, "triangle", 1760, 2350, t + 0.8, 0.2, 0.06); },
+    flap: function () { var c = ac(); if (!c) return; var t = c.currentTime + 0.01; for (var i = 0; i < 5; i++) nz(c, t + i * 0.15, 0.11, 0.25, "lowpass", 700, 250, 0.7); osc(c, "sine", 520, 1040, t + 0.75, 0.4, 0.08); }
+  };
+  function snd(n) { try { SND[n](); } catch (e) {} }
+
+  /* ---------------- 3D pals ---------------- */
+  var PL = {   /* inside the stump house, right in front of where Ezra starts (24.5, 23.5 looking toward the cross) */
+    baby: { x: 24.0, z: 21.0, r: 1.9, h: 0.95, label: "Pet Baby Dino", act: function () { openCard("baby"); } },
+    bell: { x: 25.4, z: 20.0, r: 1.9, h: 1.9, label: "Ring the dino bell", act: function () { ring(); } },
+    ptera: { x: 22.2, z: 19.6, r: 2.0, h: 1.25, label: "Fly with Baby Pteranodactyl", act: function () { ptTap(); } },
+    bow: { x: 27.4, z: 20.6, r: 2.0, h: 1.4, label: "Letter bow and arrow", act: function () { openCard("bow"); } }
+  };
+  var TARGET3 = { x: 28.0, z: 18.5 };
+  var scene = null, G = null, M = {}, FX = [], texCache = {};
+  function lam(c, e) { return new T3.MeshLambertMaterial({ color: c, emissive: e != null ? e : 0x000000 }); }
+  function mesh(g, geo, mat, x, y, z) { var m = new T3.Mesh(geo, mat); m.position.set(x || 0, y || 0, z || 0); g.add(m); return m; }
+  function sph(g, r, mat, x, y, z, sx, sy, sz) { var m = mesh(g, new T3.SphereGeometry(r, 16, 12), mat, x, y, z); if (sx) m.scale.set(sx, sy, sz); return m; }
+  function cyl(g, r0, r1, h, mat, x, y, z, seg) { return mesh(g, new T3.CylinderGeometry(r0, r1, h, seg || 16), mat, x, y, z); }
+  function box(g, w, h, d, mat, x, y, z) { return mesh(g, new T3.BoxGeometry(w, h, d), mat, x, y, z); }
+  function eyes(g, y, z, dx, r) { var W = lam(0xffffff, 0x333333), K = lam(0x1b1b1b); [-1, 1].forEach(function (s) { sph(g, r, W, s * dx, y, z); sph(g, r * 0.62, K, s * dx, y + r * 0.08, z + r * 0.55); sph(g, r * 0.22, W, s * dx + r * 0.18, y + r * 0.3, z + r * 0.95); }); }
+  function mkBaby() {
+    var g = new T3.Group(), body = new T3.Group(); g.add(body);
+    var GR = lam(0x6fdc5a, 0x1a3a12), BE = lam(0xfff2b0, 0x302a10), OR = lam(0xffa53a, 0x3a2000), PK = lam(0xff9fc4, 0x3a1020);
+    sph(body, 0.3, GR, 0, 0.38, 0, 1.05, 0.95, 1.3); sph(body, 0.22, BE, 0, 0.33, 0.14, 1, 0.9, 1);
+    var head = new T3.Group(); head.position.set(0, 0.7, 0.3); body.add(head);
+    sph(head, 0.25, GR, 0, 0, 0, 1, 0.95, 1.05); sph(head, 0.15, GR, 0, -0.06, 0.2, 1.1, 0.8, 1); eyes(head, 0.06, 0.17, 0.11, 0.065);
+    sph(head, 0.045, PK, -0.17, -0.04, 0.16); sph(head, 0.045, PK, 0.17, -0.04, 0.16);
+    [[0, 0.24, -0.02], [0, 0.18, -0.16]].forEach(function (p) { var s = cyl(head, 0, 0.06, 0.12, OR, p[0], p[1], p[2], 6); });
+    [0.62, 0.5, 0.36].forEach(function (y, i) { cyl(body, 0, 0.07 - i * 0.008, 0.13, OR, 0, y, -0.1 - i * 0.15, 6); });
+    var tail = new T3.Group(); tail.position.set(0, 0.32, -0.32); body.add(tail);
+    var tm = cyl(tail, 0.02, 0.13, 0.5, GR, 0, 0, -0.22); tm.rotation.x = -Math.PI / 2 - 0.35;
+    [[-0.15, 0.15], [0.15, 0.15], [-0.15, -0.15], [0.15, -0.15]].forEach(function (p) { var l = cyl(body, 0.07, 0.08, 0.2, GR, p[0], 0.1, p[1]); });
+    g.userData = { body: body, head: head, tail: tail }; return g;
+  }
+  function mkPtera() {
+    var g = new T3.Group(), RK = lam(0x9a9a9a, 0x202020), NE = lam(0xb07a3a, 0x2a1500), PU = lam(0xb07cff, 0x2a1050), OR = lam(0xffa53a, 0x3a2000), WI = lam(0xd9b8ff, 0x302050), PK = lam(0xff9fc4, 0x3a1020);
+    sph(g, 0.42, RK, 0, 0.2, 0, 1.2, 0.6, 1.1);                  /* rock */
+    cyl(g, 0.38, 0.3, 0.16, NE, 0, 0.5, 0, 20); [0, 1, 2, 3, 4, 5].forEach(function (i) { var t = cyl(g, 0.03, 0.03, 0.6, NE, Math.cos(i) * 0.3, 0.58, Math.sin(i) * 0.3); t.rotation.z = 1.4; t.rotation.y = i; });
+    var bird = new T3.Group(); bird.position.set(0, 0.62, 0); g.add(bird);
+    sph(bird, 0.2, PU, 0, 0.18, 0, 0.9, 1.1, 1.15); sph(bird, 0.14, PK, 0, 0.14, 0.1, 0.9, 1, 0.8);
+    var head = new T3.Group(); head.position.set(0, 0.46, 0.08); bird.add(head);
+    sph(head, 0.17, PU); eyes(head, 0.04, 0.12, 0.08, 0.05);
+    var bk = cyl(head, 0, 0.07, 0.3, OR, 0, -0.03, 0.25, 8); bk.rotation.x = Math.PI / 2;
+    var cr = cyl(head, 0, 0.08, 0.34, OR, 0, 0.1, -0.2, 8); cr.rotation.x = -Math.PI / 2 - 0.5;
+    var wl = new T3.Group(), wr = new T3.Group(); wl.position.set(-0.14, 0.26, 0); wr.position.set(0.14, 0.26, 0); bird.add(wl); bird.add(wr);
+    box(wl, 0.62, 0.04, 0.34, WI, -0.31, 0, 0); box(wr, 0.62, 0.04, 0.34, WI, 0.31, 0, 0);
+    box(wl, 0.2, 0.05, 0.2, PU, -0.62, 0, 0.05); box(wr, 0.2, 0.05, 0.2, PU, 0.62, 0, 0.05);
+    [-0.08, 0.08].forEach(function (x) { cyl(bird, 0.025, 0.03, 0.14, OR, x, 0.0, 0.02); });
+    g.userData = { bird: bird, wl: wl, wr: wr, head: head }; return g;
+  }
+  function mkBell() {
+    var g = new T3.Group(), WD = lam(0x9a5f2c, 0x241200), DK = lam(0x6e3f19, 0x1a0c00), GD = lam(0xffc61a, 0x6a4800), GL = lam(0xfff07a, 0x8a7000);
+    box(g, 0.6, 0.12, 0.6, DK, 0, 0.06, 0); box(g, 0.14, 1.9, 0.14, WD, -0.26, 0.95, 0); box(g, 0.14, 1.9, 0.14, WD, 0.26, 0.95, 0); box(g, 0.76, 0.14, 0.2, DK, 0, 1.9, 0);
+    var piv = new T3.Group(); piv.position.set(0, 1.82, 0); g.add(piv);
+    cyl(piv, 0.03, 0.03, 0.12, DK, 0, -0.06, 0); cyl(piv, 0.12, 0.2, 0.18, GD, 0, -0.2, 0, 24); cyl(piv, 0.2, 0.34, 0.36, GD, 0, -0.45, 0, 24);
+    sph(piv, 0.12, GD, 0, -0.12, 0); cyl(piv, 0.36, 0.36, 0.05, GL, 0, -0.64, 0, 24);
+    var cl = new T3.Group(); cl.position.set(0, -0.3, 0); piv.add(cl); cyl(cl, 0.015, 0.015, 0.36, DK, 0, -0.18, 0); sph(cl, 0.07, GL, 0, -0.38, 0);
+    g.userData = { piv: piv, cl: cl, swing: 0, t0: -9 }; return g;
+  }
+  function mkBow() {
+    var g = new T3.Group(), WD = lam(0xb5773a, 0x2a1500), RD = lam(0xff5a7a, 0x3a0a14), ST = lam(0xffffff, 0x555555), YE = lam(0xffd23a, 0x5a4000), BL = lam(0x48a8ff, 0x0a2a50);
+    box(g, 0.12, 1.1, 0.12, WD, 0, 0.55, 0); box(g, 0.6, 0.1, 0.4, WD, 0, 0.05, 0);
+    var bow = new T3.Group(); bow.position.set(0, 1.15, 0.05); g.add(bow);
+    for (var i = 0; i < 9; i++) { var a = -1.0 + i * 0.25, s = cyl(bow, 0.035, 0.035, 0.2, i % 2 ? RD : BL, Math.sin(a) * 0.08 - 0.08 + Math.cos(a) * 0.0, Math.sin(a) * 0.45, Math.cos(a) * 0.08 * 0); s.rotation.z = -a * 0.25; s.position.x = (1 - Math.cos(a)) * -0.22; }
+    var str = cyl(bow, 0.008, 0.008, 0.82, ST, 0.02, 0, 0, 4);
+    var ar = new T3.Group(); ar.position.set(0.0, 0.0, 0); bow.add(ar); var sh = cyl(ar, 0.02, 0.02, 0.6, YE, 0.25, 0, 0, 6); sh.rotation.z = Math.PI / 2; sph(ar, 0.07, YE, 0.57, 0, 0);
+    g.userData = { bow: bow, ar: ar };
+    /* the bullseye target on two little legs */
+    var tg = new T3.Group(), cols = [0xffffff, 0xff4d6d, 0xffffff, 0x3fa9ff, 0xffd23a], rs = [0.62, 0.5, 0.38, 0.26, 0.13];
+    rs.forEach(function (r, i) { var d = cyl(tg, r, r, 0.05 + i * 0.012, lam(cols[i], i === 4 ? 0x5a4000 : 0x222222), 0, 0, 0.0 + i * 0.006, 28); d.rotation.x = Math.PI / 2; });
+    box(tg, 0.08, 1.1, 0.08, WD, -0.35, -0.6, -0.08); box(tg, 0.08, 1.1, 0.08, WD, 0.35, -0.6, -0.08);
+    g.userData.target = tg; return g;
+  }
+  function texFor(kind) {
+    if (texCache[kind]) return texCache[kind];
+    var cv = document.createElement("canvas"); cv.width = cv.height = 64; var x = cv.getContext("2d");
+    x.translate(32, 32); x.lineWidth = 4; x.strokeStyle = "#fff";
+    if (kind === "heart") { x.fillStyle = "#ff5a9d"; x.beginPath(); x.moveTo(0, 22); x.bezierCurveTo(-34, 0, -20, -28, 0, -10); x.bezierCurveTo(20, -28, 34, 0, 0, 22); x.fill(); x.stroke(); }
+    else if (kind === "star") { x.fillStyle = "#ffd23a"; x.beginPath(); for (var i = 0; i < 10; i++) { var r = i % 2 ? 11 : 26, a = i * Math.PI / 5 - Math.PI / 2; x.lineTo(Math.cos(a) * r, Math.sin(a) * r); } x.closePath(); x.fill(); x.stroke(); }
+    else if (kind === "note") { x.fillStyle = "#7a4dff"; x.beginPath(); x.ellipse(-6, 14, 11, 8, -0.4, 0, TAU); x.fill(); x.fillRect(3, -22, 5, 36); x.beginPath(); x.moveTo(8, -22); x.quadraticCurveTo(24, -14, 18, 0); x.lineTo(14, -2); x.quadraticCurveTo(18, -12, 8, -14); x.fill(); }
+    else { x.fillStyle = "#e0245e"; x.beginPath(); x.arc(0, 0, 18, 0, TAU); x.fill(); x.fillStyle = "#fff"; x.beginPath(); x.arc(-6, -6, 5, 0, TAU); x.fill(); }
+    var t = new T3.CanvasTexture(cv); return (texCache[kind] = t);
+  }
+  function burst(kind, x, y, z, n, up) {
+    if (!G) return;
+    for (var i = 0; i < n; i++) {
+      var s = new T3.Sprite(new T3.SpriteMaterial({ map: texFor(kind), transparent: true, depthTest: false, depthWrite: false })); s.renderOrder = 998;
+      var a = Math.random() * TAU, sp = 0.6 + Math.random() * 0.9; s.position.set(x, y, z); s.scale.set(0.26, 0.26, 0.26); G.add(s);
+      FX.push({ s: s, vx: Math.cos(a) * sp * (up ? 0.25 : 1), vy: (up ? 1.1 : 1.6) + Math.random() * 0.8, vz: Math.sin(a) * sp * (up ? 0.25 : 1), life: 1.3 + Math.random() * 0.5, age: 0, g: up ? -0.2 : -2.2 });
+    }
+  }
+  function build() {
+    if (G) return true;
+    try { scene = DW.scene ? DW.scene() : null; } catch (e) {}
+    if (!scene && npc.chomper) { var o = npc.chomper; while (o.parent) o = o.parent; if (o.isScene) scene = o; }
+    if (!scene) return false;
+    G = new T3.Group(); G.name = "ezPals"; scene.add(G);
+    M.baby = mkBaby(); M.ptera = mkPtera(); M.bell = mkBell(); M.bow = mkBow();
+    for (var k in M) { G.add(M[k]); M[k].userData.id = k; }
+    G.add(M.bow.userData.target);
+    place(); return true;
+  }
+  function gy(x, z) { try { var y = DW.groundY(Math.floor(x), Math.floor(z), 6.5); return typeof y === "number" && isFinite(y) ? y : 4; } catch (e) { return 4; } }
+  function place() {
+    for (var k in PL) { var p = PL[k]; p.y = gy(p.x, p.z); M[k].position.set(p.x, p.y, p.z); p.pos = new T3.Vector3(p.x, p.y, p.z); }
+    var t = M.bow.userData.target; t.position.set(TARGET3.x, gy(TARGET3.x, TARGET3.z) + 1.15, TARGET3.z);
+    t.lookAt(PL.bow.x, t.position.y, PL.bow.z);
+    M.bow.rotation.y = Math.atan2(TARGET3.x - PL.bow.x, TARGET3.z - PL.bow.z) - Math.PI / 2;  /* arrow (+x) points at the target */
+    M.bell.rotation.y = Math.atan2(24.5 - PL.bell.x, 23.5 - PL.bell.z);
+  }
+  /* the game asks for these in nearestInteract() (build.py hook), so walking up shows the pink button + "E" prompt */
+  window.EZ_palInteracts = function () {
+    if (!G) return [];
+    /* while a card is open, a quiet stand-in wins the walk-up check, so no other prompt (or its spoken tip) pops up behind the card */
+    if (ST.open) return [{ id: "pal_open", pos: player.pos, r: 9, label: "", act: function () {} }];
+    return Object.keys(PL).map(function (k) { var p = PL[k]; return { id: "pal_" + k, pos: p.pos, r: p.r, label: p.label, act: function () { if (!ST.open) p.act(); } }; });
+  };
+
+  /* ---------------- per-frame animation ---------------- */
+  var A = { baby: { hop: -9, spin: -9, wig: 0, feed: -9 }, ptera: { flap: -9, fly: -9, pet: -9 }, chomp: -9, berry: null, arrow: null };
+  var lastT = now();
+  function faceY(o, x, z, k) { var want = Math.atan2(x - o.position.x, z - o.position.z), d = want - o.rotation.y; while (d > Math.PI) d -= TAU; while (d < -Math.PI) d += TAU; o.rotation.y += d * k; }
+  function frame() {
+    requestAnimationFrame(frame);
+    try { frame0(); } catch (e) { if (!ST.err) { ST.err = String(e && e.message || e); try { console.warn("pals", ST.err); } catch (x) {} } }
+  }
+  function frame0() {
+    var t = now(), dt = Math.min(0.05, t - lastT); lastT = t;
+    if (!G && !build()) return;
+    var on = home(); G.visible = on; if (!on) return;
+    if (scene && G.parent !== scene) scene.add(G);
+    var px = player.pos.x, pz = player.pos.z, dP = Math.hypot(px - PL.baby.x, pz - PL.baby.z);
+    /* Baby Dino: bobs, wiggles its tail, turns to look at Ezra and bounces happily when he is close */
+    var B = M.baby.userData, b = A.baby, near = dP < 3.2;
+    faceY(M.baby, px, pz, 0.06);
+    var hop = 0, th = t - b.hop; if (th < 0.9) hop = Math.abs(Math.sin(th / 0.9 * Math.PI * 2)) * 0.35; else if (near) hop = Math.abs(Math.sin(t * 5)) * 0.08;
+    B.body.position.y = hop + Math.sin(t * 2.2) * 0.015;
+    var ts = t - b.spin; B.body.rotation.y = ts < 1 ? ts * TAU : 0;
+    B.tail.rotation.y = Math.sin(t * (near || ts < 1.5 || th < 1.5 ? 14 : 4)) * (near ? 0.55 : 0.3);
+    B.head.rotation.x = (t - b.feed < 1.2) ? Math.sin((t - b.feed) * 14) * 0.25 : Math.sin(t * 1.3) * 0.06;
+    if (A.berry) { var bf = t - b.feed; if (bf > 1.1) { B.head.remove(A.berry); A.berry = null; } else { var s = Math.max(0.01, 1 - bf / 1.1); A.berry.scale.set(s, s, s); } }
+    /* Baby Pteranodactyl: little wing flutters, a big flap, and a happy swoop around the nest */
+    var P = M.ptera.userData, pa = A.ptera, tf = t - pa.flap, tfly = t - pa.fly;
+    var flapAmp = tf < 1.4 || tfly < 2.6 ? 0.9 : 0.12, flapSp = tf < 1.4 || tfly < 2.6 ? 18 : 3;
+    var w = Math.sin(t * flapSp) * flapAmp; P.wl.rotation.z = w + 0.15; P.wr.rotation.z = -w - 0.15;
+    if (tfly < 2.6) { var a = tfly / 2.6 * TAU; P.bird.position.set(Math.sin(a) * 1.3, 0.62 + Math.sin(a / 2) * 1.5, (1 - Math.cos(a)) * 0.7); P.bird.rotation.y = a; }
+    else { P.bird.position.set(0, 0.62 + (tf < 1.4 ? Math.abs(Math.sin(tf * 7)) * 0.2 : 0) + (t - pa.pet < 1 ? Math.abs(Math.sin((t - pa.pet) * 9)) * 0.08 : 0), 0); P.bird.rotation.y = 0; faceY(M.ptera, px, pz, 0.05); }
+    P.head.rotation.z = t - pa.pet < 1.2 ? Math.sin((t - pa.pet) * 10) * 0.3 : 0;
+    /* the bell swings back and forth after a ring (damped) */
+    var L = M.bell.userData, tb = t - L.t0; L.piv.rotation.z = tb < 3 ? Math.sin(tb * 9) * 0.55 * Math.exp(-tb * 1.2) : 0; L.cl.rotation.z = tb < 3 ? Math.sin(tb * 9 - 0.8) * 0.4 * Math.exp(-tb * 1.2) : 0;
+    /* bell bonus: Chomper does a happy hop (squash and stretch, the game owns his position) */
+    var ch = npc.chomper, tc = t - A.chomp;
+    if (ch && ch.scale) { if (!ch.userData.__ezS) ch.userData.__ezS = ch.scale.y || 1; var s0 = ch.userData.__ezS; if (tc < 1) { var q = Math.sin(tc * Math.PI * 3); ch.scale.set(s0 * (1 - q * 0.08), s0 * (1 + Math.abs(q) * 0.22), s0 * (1 - q * 0.08)); } else if (tc < 1.2) ch.scale.set(s0, s0, s0); }
+    /* the 3D star arrow flies from the bow into the bullseye */
+    var ar = A.arrow; if (ar) { var k2 = Math.min(1, (t - ar.t0) / 0.4); ar.o.position.lerpVectors(ar.a, ar.b, k2); ar.o.position.y += Math.sin(k2 * Math.PI) * 0.15; if (k2 >= 1 && !ar.hit) { ar.hit = true; burst("star", ar.b.x, ar.b.y, ar.b.z, 10); } if (t - ar.t0 > 2.2) { G.remove(ar.o); A.arrow = null; } }
+    for (var i = FX.length - 1; i >= 0; i--) { var f = FX[i]; f.age += dt; f.vy += f.g * dt; f.s.position.x += f.vx * dt; f.s.position.y += f.vy * dt; f.s.position.z += f.vz * dt; f.s.material.opacity = Math.max(0, 1 - f.age / f.life); if (f.age >= f.life) { G.remove(f.s); f.s.material.dispose(); FX.splice(i, 1); } }
+  }
+  requestAnimationFrame(frame);
+
+  /* ---------------- tap a pal right on the screen ---------------- */
+  function screenPos(k) {
+    var cam = null; try { cam = DW.camera(); } catch (e) {} if (!cam || !PL[k].pos) return null;
+    var p = PL[k], v = new T3.Vector3(p.x, p.y + p.h * 0.55, p.z), d = v.distanceTo(cam.position); v.project(cam);
+    if (v.z > 1 || v.z < -1 || Math.abs(v.x) > 1.05 || Math.abs(v.y) > 1.05) return null;
+    return { x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight, d: d, rad: Math.max(48, Math.min(170, 300 / Math.max(0.5, d) * (p.h > 1.2 ? 0.75 : 0.6))) };
+  }
+  function tapAt(x, y) {
+    if (!playing() || ST.open) return null;
+    var best = null, bs = 1;
+    for (var k in PL) { var s = screenPos(k); if (!s || s.d > 14) continue; var q = Math.hypot(s.x - x, s.y - y) / s.rad; if (q < bs) { bs = q; best = k; } }
+    if (best) { ST.taps3d++; PL[best].act(); }
+    return best;
+  }
+  var tp = null;
+  function tappable(t) { return t && (t.id === "ezLook" || t.tagName === "CANVAS" || t.id === "ezStickZone" || (t.closest && t.closest("#ezStickZone"))); }
+  document.addEventListener("pointerdown", function (e) { if (ST.open || !tappable(e.target)) { tp = null; return; } tp = { x: e.clientX, y: e.clientY, t: performance.now(), id: e.pointerId }; }, true);
+  document.addEventListener("pointerup", function (e) { if (!tp || e.pointerId !== tp.id) return; var d = Math.hypot(e.clientX - tp.x, e.clientY - tp.y), dt = performance.now() - tp.t, x = e.clientX, y = e.clientY; tp = null; if (d < 16 && dt < 500) tapAt(x, y); }, true);
+
+  /* ---------------- actions ---------------- */
+  function act(n) { ST.acts.push(n); if (ST.acts.length > 30) ST.acts.shift(); }
+  function ring() {
+    ST.rings++; act("ring"); snd("bell"); var t = now(); M.bell.userData.t0 = t; A.chomp = t + 0.15; A.baby.hop = t + 0.1;
+    var p = PL.bell; burst("note", p.x, p.y + 1.6, p.z, 5, true); burst("star", p.x, p.y + 1.4, p.z, 6, true);
+    say(line("bell_ring"));
+  }
+  function ptTap() { var t = now(); A.ptera.flap = t; snd("chirp"); burst("note", PL.ptera.x, PL.ptera.y + 1.2, PL.ptera.z, 3, true); openCard("ptera"); }
+  var DO = {
+    babyPet: function () { var t = now(); A.baby.hop = t; snd("purr"); burst("heart", PL.baby.x, PL.baby.y + 1, PL.baby.z, 8, true); say(line("dino_pet")); fx2d("\uD83D\uDC96", 7); },
+    babyFeed: function () { var t = now(); A.baby.feed = t; snd("crunch"); if (A.berry) M.baby.userData.head.remove(A.berry); A.berry = sph(M.baby.userData.head, 0.08, lam(0xd81b60, 0x400010), 0, -0.08, 0.38); burst("star", PL.baby.x, PL.baby.y + 0.9, PL.baby.z, 4, true); say(line("dino_feed")); fx2d("\uD83C\uDF53", 6); },
+    babyPlay: function () { var t = now(); A.baby.hop = t; A.baby.spin = t; snd("roar"); burst("star", PL.baby.x, PL.baby.y + 0.8, PL.baby.z, 8); say(line("dino_play")); fx2d("\u2B50", 7); },
+    pteraFly: function () { var t = now(); A.ptera.fly = t; snd("flap"); burst("star", PL.ptera.x, PL.ptera.y + 1.4, PL.ptera.z, 6, true); say(line("ptera_fly")); fx2d("\u2601\uFE0F", 6); },
+    pteraChirp: function () { var t = now(); A.ptera.flap = t; snd("chirp"); burst("note", PL.ptera.x, PL.ptera.y + 1.3, PL.ptera.z, 6, true); say(line("ptera_chirp")); fx2d("\uD83C\uDFB5", 6); },
+    pteraPet: function () { var t = now(); A.ptera.pet = t; snd("purr"); burst("heart", PL.ptera.x, PL.ptera.y + 1.3, PL.ptera.z, 8, true); say(line("ptera_pet")); fx2d("\uD83D\uDC96", 7); }
+  };
+
+  /* ---------------- the preschool cards ---------------- */
+  var PT_SVG = "<svg viewBox='0 0 100 100' aria-hidden='true'><path d='M50 52L6 30l10 26 34 6z' fill='#d9b8ff' stroke='#8a5cd6' stroke-width='3' stroke-linejoin='round'/><path d='M50 52l44-22-10 26-34 6z' fill='#d9b8ff' stroke='#8a5cd6' stroke-width='3' stroke-linejoin='round'/>" +
+    "<ellipse cx='50' cy='62' rx='15' ry='20' fill='#b07cff'/><ellipse cx='50' cy='68' rx='9' ry='12' fill='#ffc2dc'/><circle cx='50' cy='36' r='15' fill='#b07cff'/><path d='M38 30L18 18l22 4z' fill='#ffa53a'/>" +
+    "<path d='M58 38l26 4-26 6z' fill='#ffa53a'/><circle cx='47' cy='33' r='5' fill='#fff'/><circle cx='48' cy='33' r='3' fill='#222'/><circle cx='49' cy='32' r='1' fill='#fff'/><circle cx='42' cy='42' r='3' fill='#ff9fc4'/></svg>";
+  var CARDS = {
+    baby: { emo: "\uD83E\uDD95", name: "Baby Dino", open: "dino_open", done: "dino_done", btns: [["babyPet", "\uD83D\uDC96", "Pet", "p1"], ["babyFeed", "\uD83C\uDF53", "Feed", "p2"], ["babyPlay", "\u26BD", "Play", "p3"]] },
+    ptera: { emo: PT_SVG, name: "Baby Pteranodactyl", open: "ptera_open", done: "ptera_done", btns: [["pteraFly", "\u2601\uFE0F", "Flap & Fly", "p3"], ["pteraChirp", "\uD83C\uDFB5", "Chirp", "p2"], ["pteraPet", "\uD83D\uDC96", "Pet", "p1"]] }
+  };
+  var ov = document.createElement("div"); ov.id = "ezPal"; ov.setAttribute("data-ez-avoid", ""); document.body.appendChild(ov);
+  ov.addEventListener("pointerdown", function (e) { e.stopPropagation(); });
+  function fx2d(emo, n) {
+    var c = ov.querySelector(".ezPalCard"); if (!c) return;
+    for (var i = 0; i < n; i++) { var s = document.createElement("span"); s.className = "ezPalFx"; s.textContent = emo; s.style.left = (15 + Math.random() * 70) + "%"; s.style.animationDelay = (i * 0.06) + "s"; c.appendChild(s); setTimeout(function (x) { return function () { x.remove(); }; }(s), 1700); }
+    var e = ov.querySelector(".ezPalEmo"); if (e) { e.classList.remove("ezHop"); void e.offsetWidth; e.classList.add("ezHop"); }
+  }
+  function lookAt(k) {   /* gently turn Ezra toward the pal so he sees it react (landscape: keep it left of the card) */
+    var p = PL[k]; if (!p) return; var dx = (k === "bow" ? TARGET3.x : p.x) - player.pos.x, dz = (k === "bow" ? TARGET3.z : p.z) - player.pos.z;
+    var land = innerWidth > innerHeight; player.yaw = Math.atan2(-dx, -dz) + (land ? -0.35 : 0); player.pitch = -Math.min(0.75, Math.atan2(k === "bell" ? 0.2 : 1.0, Math.max(0.6, Math.hypot(dx, dz))));
+  }
+  function openCard(k) {
+    if (ST.open) return; ST.open = k; ST.openAt = Date.now(); act("open:" + k); root.classList.add("ezPalOpen");
+    try { lookAt(k); } catch (e) {}
+    if (k === "bow") { openBow(); return; }
+    var C = CARDS[k], h = "<div class='ezPalCard ezPal-" + k + "'><div class='ezPalHead'><span class='ezPalEmo'>" + C.emo + "</span><b class='ezPalName'>" + C.name + "</b><span class='ezPalHearts'>\uD83D\uDC96\u2B50\uD83D\uDC96</span></div><div class='ezPalBtns'>";
+    C.btns.forEach(function (b) { h += "<button type='button' class='ezPalBtn " + b[3] + "' data-do='" + b[0] + "'><span class='ezPalI'>" + b[1] + "</span><span class='ezPalL'>" + b[2] + "</span></button>"; });
+    h += "<button type='button' class='ezPalBtn p4' data-do='close'><span class='ezPalI'>\uD83D\uDC4B</span><span class='ezPalL'>Bye!</span></button></div></div>";
+    ov.innerHTML = h; ov.classList.add("open");
+    say(line(C.open));
+  }
+  function closeCard(silent) {
+    var k = ST.open; if (!k) return; ST.open = null; ST.bow = null; ov.classList.remove("open"); ov.innerHTML = ""; root.classList.remove("ezPalOpen"); act("close:" + k);
+    if (!silent) say(line(k === "bow" ? "bow_done" : CARDS[k].done));
+  }
+  ov.addEventListener("click", function (e) {
+    var b = e.target.closest("[data-do]"); if (!b || Date.now() - (ST.openAt || 0) < 500) return; var d = b.getAttribute("data-do");
+    b.classList.remove("ezPress"); void b.offsetWidth; b.classList.add("ezPress");
+    if (d === "close") { snd("chime"); closeCard(); return; }
+    if (DO[d]) { act(d); DO[d](); }
+  });
+  ov.addEventListener("click", function (e) { var t = e.target.closest("[data-li]"); if (t && Date.now() - (ST.openAt || 0) >= 500) shoot(+t.getAttribute("data-li"), t); });
+
+  /* ---------------- Letter Bow & Arrow ---------------- */
+  var AZ = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
+  var LOOK = ["BDPQR", "MNW", "ILJT", "EF", "UVY", "OQCG", "KX", "SZ", "AH", "VW"];   /* never put look-alike letters together */
+  function alike(a, b) { return LOOK.some(function (g) { return g.indexOf(a) >= 0 && g.indexOf(b) >= 0; }); }
+  function shuffle(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  var bag = [];
+  function newRound() {
+    if (!bag.length) bag = shuffle(AZ);
+    var ans = bag.shift(), opts = [ans];
+    shuffle(AZ).forEach(function (c) { if (opts.length < 3 && opts.indexOf(c) < 0 && !opts.some(function (o) { return alike(o, c); })) opts.push(c); });
+    opts = shuffle(opts);
+    ST.bow = { ans: ans, opts: opts, busy: false, tries: 0, round: (ST.bow ? ST.bow.round : 0) + 1 };
+    var row = ov.querySelector(".ezBowTargets"); if (!row) return;
+    row.innerHTML = opts.map(function (c, i) { return "<button type='button' class='ezBowT' data-li='" + i + "' aria-label='" + c + "'><b>" + c + "</b></button>"; }).join("");
+    say(line("bow_ask", AZ.indexOf(ans)));
+  }
+  function openBow() {
+    ov.innerHTML = "<div class='ezPalCard ezPal-bow'><div class='ezPalHead'><span class='ezPalEmo'>\uD83C\uDFF9</span><b class='ezPalName'>Bow &amp; Arrow</b><span class='ezBowStars'>\u2B50 <b>" + ST.bowStars + "</b></span>" +
+      "<button type='button' class='ezPalBtn p4 ezBowDone' data-do='close'><span class='ezPalI'>\uD83D\uDC4B</span><span class='ezPalL'>Done</span></button></div>" +
+      "<div class='ezBowTargets'></div><div class='ezBowLane'><span class='ezBowBow'>\uD83C\uDFF9</span><span class='ezBowArrow'></span></div></div>";
+    ov.classList.add("open"); ST.bow = null; newRound();
+  }
+  function shoot(i, el) {
+    var B = ST.bow; if (!B || B.busy || ST.open !== "bow") return; B.busy = true; act("shoot:" + B.opts[i]);
+    var card = ov.querySelector(".ezPalCard"), bowEl = ov.querySelector(".ezBowBow"), arw = ov.querySelector(".ezBowArrow");
+    var cr = card.getBoundingClientRect(), br = bowEl.getBoundingClientRect(), tr = el.getBoundingClientRect();
+    var x0 = br.left + br.width / 2 - cr.left, y0 = br.top - cr.top + 6, x1 = tr.left + tr.width / 2 - cr.left, y1 = tr.top + tr.height / 2 - cr.top;
+    var ang = Math.atan2(y1 - y0, x1 - x0) * 180 / Math.PI;
+    bowEl.classList.remove("ezDraw"); void bowEl.offsetWidth; bowEl.classList.add("ezDraw");
+    snd("twang");
+    arw.style.display = "block";
+    var tf = function (x, y) { return "translate(" + (x - 30) + "px," + (y - 7) + "px) rotate(" + ang + "deg)"; };
+    var dur = 360;
+    try { arw.animate([{ transform: tf(x0, y0) }, { transform: tf(x1, y1) }], { duration: dur, easing: "ease-in", fill: "forwards" }); } catch (e) { arw.style.transform = tf(x1, y1); }
+    setTimeout(function () {
+      if (ST.bow !== B) return;
+      var right = B.opts[i] === B.ans;
+      if (right) {
+        snd("ding"); ST.bowStars++; var sb = ov.querySelector(".ezBowStars b"); if (sb) sb.textContent = ST.bowStars;
+        el.classList.add("ezHit"); fx2d("\u2B50", 8); fire3d();
+        say(B.round % 3 === 0 ? line("bow_yay") : line("bow_hit", AZ.indexOf(B.ans)));
+        waitQuiet(1200, 4500, function () { if (ST.bow === B) { arw.style.display = "none"; newRound(); } });
+      } else {
+        snd("boing"); el.classList.remove("ezMiss"); void el.offsetWidth; el.classList.add("ezMiss", "ezDim"); B.tries++;
+        say(line("bow_miss", AZ.indexOf(B.ans)));
+        setTimeout(function () { if (ST.bow === B) { arw.style.display = "none"; B.busy = false; } }, 500);
+      }
+    }, dur + 20);
+  }
+  function waitQuiet(min, max, cb) { var t0 = Date.now(); (function poll() { var el = Date.now() - t0; if (el >= max || (el >= min && !talking())) cb(); else setTimeout(poll, 150); })(); }
+  function fire3d() {
+    if (!G) return; var bw = M.bow, a = new T3.Vector3(bw.position.x, bw.position.y + 1.15, bw.position.z), tg = bw.userData.target.position, b = new T3.Vector3(tg.x, tg.y, tg.z);
+    if (A.arrow) G.remove(A.arrow.o);
+    var o = new T3.Group(), YE = lam(0xffd23a, 0x5a4000); var sh = cyl(o, 0.025, 0.025, 0.6, lam(0xff6fb5, 0x3a1020), 0, 0, -0.3, 6); sh.rotation.x = Math.PI / 2; sph(o, 0.08, YE, 0, 0, 0);
+    o.position.copy(a); o.lookAt(b); G.add(o); A.arrow = { o: o, a: a, b: b, t0: now(), hit: false };
+  }
+
+  window.EZPals = {
+    state: function () { return { built: !!G, visible: !!(G && G.visible), open: ST.open, rings: ST.rings, taps3d: ST.taps3d, acts: ST.acts.slice(), stars: ST.bowStars, bow: ST.bow ? { ans: ST.bow.ans, opts: ST.bow.opts.slice(), busy: ST.bow.busy, round: ST.bow.round } : null, said: ST.said.slice(), err: ST.err,
+      pos: Object.keys(PL).reduce(function (o, k) { o[k] = PL[k].pos ? { x: PL[k].x, y: PL[k].y, z: PL[k].z } : null; return o; }, {}), swing: M.bell ? M.bell.userData.piv.rotation.z : 0 }; },
+    screenPos: screenPos, tapAt: tapAt, open: openCard, close: closeCard, ring: ring, lines: LINES, alike: alike
+  };
 })();
 </script>
 <style id="ezRaCss">/* EzraWorld Mommy Bear read-along bar (Dec 12, 2026) */
@@ -14844,6 +15259,11 @@ html.ez-touch #ezTalk.near span { font-size: 17px; }
   function pinkFor(label) {
     var l = (label || "").toLowerCase();
     if (!l) return ["\u{1F917}", "HUG<br>TALK", "Hug Talk"];
+    /* Dino Island pals (src/pals.js, Dec 12, 2026) */
+    if (/baby dino/.test(l)) return ["\u{1F995}", "PET", "Pet"];
+    if (/dino bell/.test(l)) return ["\u{1F514}", "RING", "Ring"];
+    if (/bow and arrow/.test(l)) return ["\u{1F3F9}", "SHOOT", "Shoot"];
+    if (/pteranodactyl/.test(l)) return ["\u{1FABD}", "FLY", "Fly"];
     if (/gift|present|box|chest|open|door|portal|code/.test(l)) return ["\u{1F381}", "OPEN", "Open"];
     if (/hug/.test(l)) return ["\u{1F917}", "HUG", "Hug"];
     if (/campfire|sit by/.test(l)) return ["\u{1F525}", "SIT", "Sit"];
