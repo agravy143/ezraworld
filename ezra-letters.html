@@ -142,6 +142,64 @@ h3{margin:4px 0;font-size:16px;color:#135a94}
 .verse{font-family:Georgia,serif;font-size:21px;line-height:1.45;padding:10px 14px;border-radius:14px;background:linear-gradient(180deg,#fffdf2,#fff3cf);border:2px solid #ffd36a;color:#3a2300}
 .verse b{display:inline-block;min-width:70px;border-bottom:3px solid #f0a81c;text-align:center}
 </style>
+<script id="ezAudioJs">
+/* EzraWorld phone sound fix (Dec 12, 2026): unlock sound, music and the reading voice on phones and tablets.
+   Phones only let sound start from a real touch. iPhone Safari does not always count "pointerdown", and it mutes
+   Web Audio (sound effects and music) when the Ring/Silent switch is on silent, unless the page says it is playback.
+   On every real touch we: mark the page as playback (iOS 17+), resume every AudioContext the games made,
+   play one silent sample, and wake the reading voice once. Desktop keyboard/mouse play is unchanged. */
+(function () {
+  var AC = window.AudioContext || window.webkitAudioContext;
+  var made = [];
+  if (AC && !AC.__ezWrapped) {
+    var W = function (o) { var c = o === undefined ? new AC() : new AC(o); made.push(c); hookState(c); return c; };
+    W.prototype = AC.prototype; try { Object.setPrototypeOf(W, AC); } catch (e) {}
+    W.__ezWrapped = true;
+    try { window.AudioContext = W; } catch (e) {}
+    try { if (window.webkitAudioContext) window.webkitAudioContext = W; } catch (e) {}
+  }
+  function hookState(c) {
+    try { c.addEventListener("statechange", function () { if (c.state !== "running" && c.state !== "closed" && !document.hidden && unlocked) setTimeout(function () { resumeAll(); }, 50); }); } catch (e) {}
+  }
+  var unlocked = false, speechWoke = false, silentEl = null;
+  function session() { try { if (navigator.audioSession && navigator.audioSession.type !== "playback") navigator.audioSession.type = "playback"; } catch (e) {} }
+  function resumeAll() {
+    for (var i = 0; i < made.length; i++) { var c = made[i]; try { if (c.state !== "running" && c.state !== "closed") { var p = c.resume(); if (p && p.catch) p.catch(function () {}); } } catch (e) {} }
+  }
+  function silentBuffer() {
+    for (var i = 0; i < made.length; i++) { var c = made[i]; try { var s = c.createBufferSource(); s.buffer = c.createBuffer(1, 1, 22050); s.connect(c.destination); s.start(0); } catch (e) {} }
+  }
+  /* a tiny silent sound file: on iPhone this also moves page audio onto the media channel, which plays with the silent switch on */
+  var SILENT_WAV = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAAB9AAACABAAZGF0YQAAAAAA";
+  function silentMedia() {
+    try {
+      if (!silentEl) { silentEl = new Audio(SILENT_WAV); silentEl.setAttribute("playsinline", ""); silentEl.preload = "auto"; }
+      var p = silentEl.play(); if (p && p.catch) p.catch(function () {});
+    } catch (e) {}
+  }
+  function wakeSpeech() {
+    if (speechWoke) return; speechWoke = true;
+    try {
+      if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) return;
+      var u = new SpeechSynthesisUtterance(" "); u.volume = 0; u.rate = 2;
+      window.speechSynthesis.speak(u);
+    } catch (e) {}
+  }
+  function unlock(e) {
+    if (e && e.isTrusted === false) return;
+    session(); resumeAll(); silentBuffer(); silentMedia(); wakeSpeech();
+    unlocked = true;
+  }
+  session();
+  ["touchstart", "touchend", "pointerdown", "pointerup", "mousedown", "click", "keydown"].forEach(function (n) {
+    document.addEventListener(n, unlock, { capture: true, passive: true });
+  });
+  document.addEventListener("visibilitychange", function () { if (!document.hidden && unlocked) { session(); resumeAll(); } });
+  window.addEventListener("pageshow", function () { if (unlocked) resumeAll(); });
+  window.addEventListener("focus", function () { if (unlocked) resumeAll(); });
+  window.EZ_AUDIO = { contexts: function () { return made.map(function (c) { return c.state; }); }, unlocked: function () { return unlocked; } };
+})();
+</script>
 </head>
 <body>
 <canvas id="gl" tabindex="-1"></canvas>
