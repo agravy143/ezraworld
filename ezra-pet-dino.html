@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="en" data-ez-own-voice="true"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="EzraWorld">
+<meta name="application-name" content="EzraWorld">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#2e7d4f">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+
+<title>Ezra's Pet Dinosaur</title>
+<style>
+:root{--ink:#3a3350;--green:#2e7d4f;--sh:0 6px 0 rgba(0,0,0,.09),0 8px 18px rgba(40,60,120,.12)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:linear-gradient(#cdeeff,#eafff0);font-family:'Century Gothic','Avenir Next','Segoe UI',system-ui,sans-serif;color:var(--ink);overscroll-behavior:none}
+body{position:fixed;inset:0}
+button:focus{outline:none}button:focus-visible{outline:4px solid #ffd23f}button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;border:0}
+a{touch-action:manipulation}
+#app{position:absolute;inset:0;display:grid;gap:8px;padding:max(8px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));
+ grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto;grid-template-areas:"top" "ft" "stage" "panel"}
+@media (orientation:landscape){#app{grid-template-columns:minmax(0,1fr) 400px;grid-template-rows:auto minmax(0,1fr);grid-template-areas:"top ft" "stage panel"}}
+#top{grid-area:top;display:flex;gap:6px;align-items:center;min-width:0}
+.pill{display:inline-flex;align-items:center;justify-content:center;gap:4px;min-height:48px;padding:6px 12px;border-radius:16px;background:linear-gradient(180deg,#fff,#e8f3ff);box-shadow:0 4px 0 #a9c9e8;font-weight:800;font-size:15px;color:#1a4d80;text-decoration:none;white-space:nowrap}
+#ez-pet-hear{background:linear-gradient(180deg,#fff7d1,#ffe083);box-shadow:0 4px 0 #d9a91c;color:#6b4a00;flex:1 1 auto}
+#grown{position:relative;overflow:hidden;background:rgba(255,255,255,.8);box-shadow:0 3px 0 #c9c4de;color:#6a6380;font-size:13px;font-weight:700;padding:6px 10px}
+#grown i{position:absolute;left:0;bottom:0;height:5px;width:0;background:#8a7fd0}
+#ft{grid-area:ft;display:flex;align-items:stretch;gap:6px;min-width:0;cursor:pointer}
+.ftBox{flex:1 1 0;min-width:0;border-radius:16px;background:#fff;box-shadow:var(--sh);padding:5px 9px 6px;display:flex;flex-direction:column;justify-content:center;gap:1px;transition:transform .3s,background .3s}
+.ftBox b{align-self:flex-start;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#fff;border-radius:8px;padding:1px 8px}
+.ftBox.first b{background:#2e9d62}.ftBox.then b{background:#f08a24}
+.ftBox span{font-size:14px;line-height:1.12;font-weight:800;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.ftBox.done{background:#e3ffe9}.ftBox.glow{background:#fff3c4;transform:scale(1.04)}
+.ftArrow{align-self:center;font-size:22px;font-weight:900;color:#f08a24}
+#stage{grid-area:stage;position:relative;border-radius:30px;overflow:hidden;min-height:0;background:radial-gradient(ellipse 85% 30% at 50% 100%,#a7e39a 0 98%,transparent 100%),linear-gradient(#dff4ff,#f3ffe6);box-shadow:inset 0 0 0 3px rgba(255,255,255,.7),var(--sh)}
+#stage:before{content:"☁️";position:absolute;left:8%;top:5%;font-size:34px;opacity:.7}
+#stage:after{content:"🌴";position:absolute;right:5%;bottom:3%;font-size:42px;opacity:.9;pointer-events:none}
+.sin{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:10px 8px 14px}
+#bigEgg{height:96%;max-width:100%;background:none;padding:0;position:relative;z-index:2}
+#bigEgg svg{height:100%;width:auto;max-width:100%;display:block;filter:drop-shadow(0 8px 6px rgba(0,0,0,.15))}
+@keyframes wob{0%,100%{transform:rotate(0)}15%{transform:rotate(-9deg)}40%{transform:rotate(8deg)}60%{transform:rotate(-6deg)}80%{transform:rotate(4deg)}}
+#bigEgg.wob{animation:wob .55s ease-in-out}
+@keyframes eggIdle{0%,100%{transform:rotate(-1.5deg)}50%{transform:rotate(1.5deg)}}
+#bigEgg{animation:eggIdle 2.4s ease-in-out infinite;transform-origin:50% 95%}
+#dinoBox{position:relative;height:100%;width:100%;display:flex;align-items:center;justify-content:center}
+#dinoBtn{height:94%;max-width:100%;aspect-ratio:240/230;background:none;padding:0;transform-origin:50% 95%;animation:breathe 3.2s ease-in-out infinite;z-index:2}
+#dinoBtn svg{width:100%;height:100%;display:block;overflow:visible}
+#nameTag{position:absolute;left:4px;bottom:4px;z-index:5;max-width:62%;min-height:44px;padding:6px 14px;border-radius:22px;background:#fff;box-shadow:0 4px 0 rgba(0,0,0,.1);font-size:20px;font-weight:900;color:#7a4fc0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.zzz{display:none;position:absolute;right:16%;top:10%;font-weight:900;color:#5a6fd0;font-size:34px;z-index:4;pointer-events:none}
+.zzz span{display:inline-block;animation:zz 2s infinite}.zzz span:nth-child(2){animation-delay:.5s;font-size:.8em}.zzz span:nth-child(3){animation-delay:1s;font-size:.6em}
+@keyframes zz{0%{opacity:0;transform:translateY(8px)}50%{opacity:1}100%{opacity:0;transform:translateY(-18px)}}
+.sleepy .zzz{display:block}
+@keyframes breathe{0%,100%{transform:scale(1,1)}50%{transform:scale(1.015,.985)}}
+@keyframes bounce{0%,100%{transform:translateY(0) scale(1,1)}20%{transform:scale(1.08,.9)}45%{transform:translateY(-12%) scale(.95,1.06)}70%{transform:scale(1.06,.93)}}
+@keyframes jump{0%,100%{transform:translateY(0) rotate(0)}25%{transform:translateY(-18%) rotate(-7deg)}50%{transform:translateY(0) rotate(0) scale(1.05,.93)}75%{transform:translateY(-18%) rotate(7deg)}}
+@keyframes roar{0%{transform:scale(1)}30%{transform:scale(1.12) rotate(-3deg)}60%{transform:scale(1.1) rotate(3deg)}100%{transform:scale(1)}}
+@keyframes popIn{0%{transform:scale(.1) translateY(30%)}55%{transform:scale(1.18)}80%{transform:scale(.95)}100%{transform:scale(1)}}
+@keyframes munch{0%,100%{transform:scale(1,1)}50%{transform:scale(1.05,.9)}}
+@keyframes wag{0%,100%{transform:rotate(-7deg)}50%{transform:rotate(9deg)}}
+@keyframes tilt{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(6deg)}}
+@keyframes blink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.08)}}
+.bounce #dinoBtn{animation:bounce .75s ease-in-out 2}.jump #dinoBtn{animation:jump .8s ease-in-out 3}.roar #dinoBtn{animation:roar .9s ease-in-out}.popin #dinoBtn{animation:popIn .9s cubic-bezier(.3,1.4,.5,1)}
+.headA{transform-box:fill-box;transform-origin:50% 100%}.munch .headA{animation:munch .3s ease-in-out 6}.listen .headA{animation:tilt 1.2s ease-in-out infinite}
+.tailA{transform-box:view-box;transform-origin:165px 150px;animation:wag 1.7s ease-in-out infinite}
+.wag .tailA,.bounce .tailA,.jump .tailA,.roar .tailA{animation-duration:.28s}
+.eye{transform-box:fill-box;transform-origin:50% 50%;animation:blink 4.6s infinite}
+.eyeClosed,.mOpen{display:none}.sleepy .eyeClosed,.open .mOpen{display:inline}.sleepy .eyeOpen,.open .mSmile{display:none}
+#fx{position:absolute;inset:0;pointer-events:none;z-index:20;overflow:hidden}
+.fxp{position:absolute;font-size:30px;line-height:1;will-change:transform,opacity}
+.conf{position:absolute;top:-20px;width:10px;height:14px;border-radius:2px;will-change:transform}
+#celeb{position:absolute;left:50%;top:2%;transform:translateX(-50%);z-index:25;pointer-events:none;text-align:center;animation:celeb .6s cubic-bezier(.3,1.5,.5,1)}
+#celeb div{display:none}#celeb p{margin:0;white-space:nowrap;font-weight:900;font-size:22px;color:#b8590a;background:#fff3c4;border-radius:18px;padding:4px 14px;box-shadow:0 4px 0 #e5b63a}
+@keyframes celeb{0%{transform:translateX(-50%) scale(.2);opacity:0}100%{transform:translateX(-50%) scale(1);opacity:1}}
+.shell{position:absolute;z-index:6;height:70%;aspect-ratio:200/250;pointer-events:none}.shell svg{height:100%;width:100%}
+.shell.t{clip-path:polygon(0 0,100% 0,100% 52%,85% 60%,70% 46%,55% 60%,40% 46%,25% 60%,10% 46%,0 54%);animation:shT 1.2s ease-in forwards}
+.shell.b{clip-path:polygon(0 54%,10% 46%,25% 60%,40% 46%,55% 60%,70% 46%,85% 60%,100% 52%,100% 100%,0 100%);animation:shB 1.6s ease-in .2s forwards}
+@keyframes shT{0%{transform:translateY(0) rotate(0)}100%{transform:translateY(-120%) rotate(35deg);opacity:0}}
+@keyframes shB{0%{opacity:1}70%{opacity:1}100%{opacity:0}}
+#panel{grid-area:panel;display:flex;flex-direction:column;gap:8px;justify-content:center;min-width:0}
+.row{display:grid;gap:8px}
+.eggRow{grid-template-columns:repeat(4,1fr)}
+@media (orientation:landscape){.eggRow{grid-template-columns:repeat(2,1fr)}.eggRow .eggB{min-height:110px}}
+.eggB{min-height:84px;border-radius:20px;background:#fff;box-shadow:var(--sh);padding:4px 2px 6px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;font-size:12px;font-weight:800}
+.eggB svg{height:54px;width:auto}.eggB.sel{outline:5px solid #ffd23f;background:#fffbe3}
+@media (orientation:landscape){.eggB svg{height:70px}.eggB{font-size:14px}}
+#mic{min-height:104px;border-radius:30px;background:linear-gradient(180deg,#ff8aa8,#ff4f7b);box-shadow:0 7px 0 #c02f55;color:#fff;font-size:30px;font-weight:900;display:flex;align-items:center;justify-content:center;gap:10px;animation:pulse 1.4s ease-in-out infinite}
+#mic .em{font-size:50px}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.045)}}
+#mic.listening,#ez-pet-talk.listening{background:linear-gradient(180deg,#ffd23f,#ffa91d);box-shadow:0 7px 0 #c47f00;animation:pulse .6s ease-in-out infinite}
+#heard{min-height:20px;text-align:center;font-weight:700;font-size:14px;opacity:.8}
+.chips{grid-template-columns:1fr 1fr}
+.chip{min-height:58px;border-radius:20px;background:#fff;box-shadow:var(--sh);font-size:22px;font-weight:900;color:#2e7d4f}
+.chip.keep{grid-column:1/-1;background:#e3ffe9}
+#tokens{display:flex;justify-content:center;gap:8px;align-items:center}
+.tk{font-size:40px;line-height:1;filter:grayscale(1) opacity(.35);transition:filter .3s,transform .3s}
+.tk.on{filter:none;transform:scale(1.08);text-shadow:0 0 14px #ffd23f}
+@keyframes starPop{0%{transform:scale(.4)}60%{transform:scale(1.5)}100%{transform:scale(1.08)}}
+.tk.pop{animation:starPop .5s ease-out}
+#shelf{display:flex;justify-content:center;gap:6px}
+.stk{width:46px;height:46px;border-radius:14px;background:#fff;box-shadow:0 3px 0 rgba(0,0,0,.1);font-size:26px;padding:0;line-height:1}
+.stk.locked{opacity:.4;filter:grayscale(1)}.stk.wear{outline:4px solid #ffd23f}
+.care{grid-template-columns:repeat(4,1fr)}
+@media (orientation:landscape){.care{grid-template-columns:1fr 1fr}}
+.cb{min-height:84px;border-radius:24px;box-shadow:var(--sh);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;font-size:15px;font-weight:900;padding:4px 2px}
+.cb .em{font-size:38px;line-height:1.05}
+@media (orientation:landscape){.cb{min-height:76px;flex-direction:row;gap:8px;font-size:19px}.cb .em{font-size:36px}}
+#cb-feed{background:linear-gradient(#fff0e2,#ffd3b0)}#cb-pet{background:linear-gradient(#ffeaf3,#ffc2dc)}#cb-play{background:linear-gradient(#e6f6ff,#b8e2ff)}#ez-pet-talk{background:linear-gradient(#f0e8ff,#d4c2ff)}
+@keyframes glow{from{box-shadow:0 0 0 4px #ffd23f,0 0 14px #ffd23f}to{box-shadow:0 0 0 8px #ffd23f,0 0 30px #ffb400}}
+.hint{animation:glow .7s ease-in-out infinite alternate!important;position:relative;z-index:3}
+.ov{position:fixed;inset:0;z-index:100;background:rgba(40,30,80,.55);display:flex;align-items:center;justify-content:center;padding:10px}
+.ov[hidden]{display:none}
+.card{background:#fff;border-radius:26px;padding:16px;width:min(420px,100%);max-height:100%;overflow:auto;display:flex;flex-direction:column;gap:8px}
+.card h2{margin:0;font-size:22px;color:var(--green)}
+.card button{min-height:50px;border-radius:16px;background:#eef4ff;box-shadow:0 3px 0 #b9c9e8;font-weight:800;font-size:16px;padding:6px 12px;display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:left}
+.card button b{border-radius:10px;padding:2px 10px;background:#2e9d62;color:#fff;font-size:14px}.card button b.off{background:#999}
+.card button[hidden]{display:none}.card .note{margin:0;font-size:13px;opacity:.7}
+</style><script id="ezAudioJs">
+/* EzraWorld phone sound fix (Dec 12, 2026): unlock sound, music and the reading voice on phones and tablets.
+   Phones only let sound start from a real touch. iPhone Safari does not always count "pointerdown", and it mutes
+   Web Audio (sound effects and music) when the Ring/Silent switch is on silent, unless the page says it is playback.
+   On every real touch we: mark the page as playback (iOS 17+), resume every AudioContext the games made,
+   play one silent sample, and wake the reading voice once. Desktop keyboard/mouse play is unchanged. */
+(function () {
+  var AC = window.AudioContext || window.webkitAudioContext;
+  var made = [];
+  if (AC && !AC.__ezWrapped) {
+    var W = function (o) { var c = o === undefined ? new AC() : new AC(o); made.push(c); hookState(c); return c; };
+    W.prototype = AC.prototype; try { Object.setPrototypeOf(W, AC); } catch (e) {}
+    W.__ezWrapped = true;
+    try { window.AudioContext = W; } catch (e) {}
+    try { if (window.webkitAudioContext) window.webkitAudioContext = W; } catch (e) {}
+  }
+  function hookState(c) {
+    try { c.addEventListener("statechange", function () { if (c.state !== "running" && c.state !== "closed" && !document.hidden && unlocked) setTimeout(function () { resumeAll(); }, 50); }); } catch (e) {}
+  }
+  var unlocked = false, speechWoke = false, silentEl = null;
+  function session() { try { if (navigator.audioSession && navigator.audioSession.type !== "playback") navigator.audioSession.type = "playback"; } catch (e) {} }
+  function resumeAll() {
+    for (var i = 0; i < made.length; i++) { var c = made[i]; try { if (c.state !== "running" && c.state !== "closed") { var p = c.resume(); if (p && p.catch) p.catch(function () {}); } } catch (e) {} }
+  }
+  function silentBuffer() {
+    for (var i = 0; i < made.length; i++) { var c = made[i]; try { var s = c.createBufferSource(); s.buffer = c.createBuffer(1, 1, 22050); s.connect(c.destination); s.start(0); } catch (e) {} }
+  }
+  /* a tiny silent sound file: on iPhone this also moves page audio onto the media channel, which plays with the silent switch on */
+  var SILENT_WAV = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAAB9AAACABAAZGF0YQAAAAAA";
+  function silentMedia() {
+    try {
+      if (!silentEl) { silentEl = new Audio(SILENT_WAV); silentEl.setAttribute("playsinline", ""); silentEl.preload = "auto"; }
+      var p = silentEl.play(); if (p && p.catch) p.catch(function () {});
+    } catch (e) {}
+  }
+  function wakeSpeech() {
+    if (speechWoke) return; speechWoke = true;
+    try {
+      if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) return;
+      var u = new SpeechSynthesisUtterance(" "); u.volume = 0; u.rate = 2;
+      window.speechSynthesis.speak(u);
+    } catch (e) {}
+  }
+  function unlock(e) {
+    if (e && e.isTrusted === false) return;
+    session(); resumeAll(); silentBuffer(); silentMedia(); wakeSpeech();
+    unlocked = true;
+  }
+  session();
+  ["touchstart", "touchend", "pointerdown", "pointerup", "mousedown", "click", "keydown"].forEach(function (n) {
+    document.addEventListener(n, unlock, { capture: true, passive: true });
+  });
+  document.addEventListener("visibilitychange", function () { if (!document.hidden && unlocked) { session(); resumeAll(); } });
+  window.addEventListener("pageshow", function () { if (unlocked) resumeAll(); });
+  window.addEventListener("focus", function () { if (unlocked) resumeAll(); });
+  window.EZ_AUDIO = { contexts: function () { return made.map(function (c) { return c.state; }); }, unlocked: function () { return unlocked; } };
+})();
+</script>
+</head>
+<body data-ez-own-voice="true">
+<div id="app">
+  <div id="top">
+    <a class="pill" id="homeLink" href="index.html" title="Back to the EzraWorld start page">&#127968; All games</a>
+    <button class="pill" id="ez-pet-hear" data-ez-own-voice="true" aria-label="Hear again">&#128266; Hear again</button>
+    <button id="grown" class="pill" aria-label="Grown-ups: hold for 3 seconds">Grown-ups<i></i></button>
+  </div>
+  <div id="ft" role="button" aria-label="First, then"></div>
+  <main id="stage"></main>
+  <section id="panel"></section>
+</div>
+<div class="ov" id="gp" hidden><div class="card">
+  <h2>Grown-ups</h2>
+  <button class="sw" data-k="hints">Gentle hints <b>ON</b></button>
+  <button class="sw" data-k="sfx">Sound effects <b>ON</b></button>
+  <button class="sw" data-k="voice">Read-aloud voice <b>ON</b></button>
+  <button id="gpRename">&#9999;&#65039; Rename pet</button>
+  <button id="gpEgg">&#129370; Hatch another egg (swap pet)</button>
+  <button id="gpKeep" hidden>&#8617;&#65039; Keep my current pet</button>
+  <button id="gpReset">&#129529; Reset pet and stickers</button>
+  <button id="gpClose">Close</button>
+  <p class="note">Everything is saved only on this device. Stickers stay when you hatch another egg.</p>
+</div></div>
+<script>
+(function () {
+"use strict";
+var KEY = "ezraPetDino.v1";
+var SP = {
+  trex:   { short: "T-Rex", full: "Green T-Rex", egg: "Green T-Rex egg!", color: "#5cc46b", dark: "#3fa653", belly: "#d9f6bd", eggA: "#9be8a6", eggB: "#4fb862", head: { x: 112, y: 92, sc: 1 } },
+  trike:  { short: "Triceratops", full: "Blue Triceratops", egg: "Blue Triceratops egg!", color: "#5aa9e6", dark: "#3b86c4", belly: "#dcf0ff", eggA: "#a8d6ff", eggB: "#4a93d6", head: { x: 112, y: 92, sc: 1 } },
+  stego:  { short: "Stegosaurus", full: "Golden Stegosaurus", egg: "Golden Stegosaurus egg!", color: "#f2b632", dark: "#d99a12", belly: "#fff1bd", eggA: "#ffe083", eggB: "#eaa514", head: { x: 112, y: 92, sc: 1 } },
+  brachio:{ short: "Brachiosaurus", full: "Purple Brachiosaurus", egg: "Purple Brachiosaurus egg!", color: "#a98be0", dark: "#8466c4", belly: "#ece2ff", eggA: "#d2bdff", eggB: "#8d68d0", head: { x: 134, y: 64, sc: .74 } }
+};
+var ORDER = ["trex", "trike", "stego", "brachio"];
+var STICKERS = [
+  { id: "crown", em: "\uD83D\uDC51", name: "Golden Crown" }, { id: "hat", em: "\uD83C\uDF89", name: "Party Hat" },
+  { id: "shades", em: "\uD83D\uDD76\uFE0F", name: "Star Shades" }, { id: "wings", em: "\uD83C\uDF08", name: "Rainbow Wings" },
+  { id: "bow", em: "\uD83C\uDF80", name: "Dino Bow" }, { id: "trophy", em: "\uD83C\uDFC6", name: "Trophy" }
+];
+var NAMES = ["Roary", "Spike", "Rexy", "Chompy"];
+function $(id) { return document.getElementById(id); }
+function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+
+/* ---------- saved pet ---------- */
+function fresh() { return { v: 1, species: "trex", hatched: false, name: "", tokens: 0, stickers: [], wear: "", total: 0, hints: true, sfx: true, voice: true }; }
+function load() { try { var d = JSON.parse(localStorage.getItem(KEY)); if (d && d.v === 1) { var f = fresh(); for (var k in f) if (d[k] === undefined) d[k] = f[k]; if (!SP[d.species]) d.species = "trex"; return d; } } catch (e) {} return fresh(); }
+var S = load();
+function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+var view = !S.hatched ? "egg" : (!S.name ? "name" : "care");
+var eggSel = "trex", eggTaps = 0, busy = false, renaming = false, celebrating = false, gpOpen = false, hintIdx = 0;
+var listening = false, micBlocked = false, rec = null, lid = 0;
+var lastAct = Date.now(), lastTap = Date.now(), napping = false, gestured = false;
+var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+var nm = function () { return S.name || "your dino"; };
+
+/* ---------- sounds (Web Audio, soft) ---------- */
+var ac = null, master = null, soundLog = [];
+function A() {
+  if (!S.sfx) return null;
+  try {
+    if (!ac) { var C = window.AudioContext || window.webkitAudioContext; if (!C) return null; ac = new C(); master = ac.createGain(); master.gain.value = .3; master.connect(ac.destination); }
+    if (ac.state === "suspended") { var p = ac.resume(); if (p && p.catch) p.catch(function () {}); }
+  } catch (e) { return null; }
+  return ac;
+}
+function tone(f, dur, when, type, vol, glide) {
+  var a = A(); if (!a) return; var t = a.currentTime + (when || 0), o = a.createOscillator(), g = a.createGain();
+  o.type = type || "sine"; o.frequency.setValueAtTime(f, t); if (glide) o.frequency.linearRampToValueAtTime(glide, t + dur);
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol || .4, t + .03); g.gain.linearRampToValueAtTime(0, t + dur);
+  o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + .05);
+}
+function noise(dur, when, vol, freq) {
+  var a = A(); if (!a) return; var t = a.currentTime + (when || 0), n = Math.floor(a.sampleRate * dur), b = a.createBuffer(1, n, a.sampleRate), d = b.getChannelData(0);
+  for (var i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
+  var s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(); s.buffer = b; f.type = "bandpass"; f.frequency.value = freq || 1800; f.Q.value = 1.2;
+  g.gain.value = vol || .5; s.connect(f); f.connect(g); g.connect(master); s.start(t);
+}
+var SND = {
+  ding: function () { tone(880, .18, 0, "sine", .3); tone(1320, .3, .1, "sine", .25); },
+  crack: function () { noise(.12, 0, .7, 2400); tone(220, .08, 0, "square", .12, 150); tone(784, .12, .1, "triangle", .2); },
+  pop: function () { tone(400, .12, 0, "sine", .45, 1100); noise(.2, 0, .5, 3000); tone(1047, .3, .12, "triangle", .3); },
+  roar: function () { tone(240, .6, 0, "sawtooth", .16, 130); tone(160, .6, 0, "triangle", .3, 100); tone(330, .5, .05, "sine", .1, 180); },
+  chirp: function () { tone(700, .12, 0, "sine", .3, 1300); tone(900, .14, .16, "sine", .3, 1500); },
+  crunch: function () { noise(.07, 0, .8, 1500); noise(.07, .14, .8, 1300); noise(.07, .28, .8, 1600); },
+  purr: function () { tone(110, .7, 0, "sine", .4, 125); tone(220, .7, 0, "triangle", .12, 240); },
+  sparkle: function () { [1047, 1319, 1568, 2093].forEach(function (f, i) { tone(f, .2, i * .07, "triangle", .22); }); },
+  fanfare: function () { [523, 659, 784, 1047, 784, 1047, 1319].forEach(function (f, i) { tone(f, .24, i * .13, "triangle", .32); }); },
+  boing: function () { tone(300, .25, 0, "sine", .35, 700); }
+};
+function snd(n) { soundLog.push(n); if (soundLog.length > 60) soundLog.shift(); if (!S.sfx) return; try { SND[n](); } catch (e) {} }
+
+/* ---------- read-aloud (window.ezVoiceSpeak from voice.js when present, otherwise the browser voice) ---------- */
+var synth = window.speechSynthesis || null, vpick = null, sid = 0, speaking = false, spokeN = 0, lastSpoken = "", finT = 0, spoken = [];
+function pickVoice() { try { var v = synth.getVoices() || [], en = v.filter(function (x) { return /^en/i.test(x.lang); }); vpick = en.filter(function (x) { return x.localService && /US/i.test(x.lang); })[0] || en[0] || null; } catch (e) {} }
+if (synth) { pickVoice(); try { synth.addEventListener("voiceschanged", pickVoice); } catch (e) {} }
+function stopSpeak() {
+  sid++; speaking = false; clearTimeout(finT);
+  try { if (typeof window.ezVoiceStop === "function") window.ezVoiceStop(); } catch (e) {}
+  try { if (synth) synth.cancel(); } catch (e) {}
+}
+function speak(text, opts) {
+  opts = opts || {}; var my = ++sid, done = false; spokeN++; speaking = true; lastAct = Date.now(); clearTimeout(finT);
+  if (!opts.keep) lastSpoken = text;
+  spoken.push(text); if (spoken.length > 80) spoken.shift();
+  function fin() { if (done || my !== sid) return; done = true; speaking = false; lastAct = Date.now(); if (opts.then) opts.then(); }
+  var est = 700 + text.length * 80;
+  if (!S.voice) { finT = setTimeout(fin, Math.min(est, 1400)); return; }
+  var used = false;
+  if (typeof window.ezVoiceSpeak === "function") {
+    try { var r = window.ezVoiceSpeak(text, { interrupt: true, rate: .85, onend: fin }); used = true; if (r && typeof r.then === "function") r.then(fin, fin); finT = setTimeout(fin, est + 1500); } catch (e) { used = false; }
+  }
+  if (!used && synth && window.SpeechSynthesisUtterance) {
+    try {
+      synth.cancel();
+      var u = new SpeechSynthesisUtterance(text); if (vpick) { u.voice = vpick; u.lang = vpick.lang; } else u.lang = "en-US";
+      u.rate = .85; u.pitch = 1.1; u.volume = 1; u.onend = fin; u.onerror = fin;
+      synth.speak(u); if (synth.paused) synth.resume();
+      finT = setTimeout(fin, est * 1.3 + 2000); /* iOS Safari sometimes never fires onend */
+    } catch (e) { finT = setTimeout(fin, est); }
+  } else if (!used) finT = setTimeout(fin, est);
+}
+
+/* ---------- drawing ---------- */
+function starPts(cx, cy, R, r) { var p = []; for (var i = 0; i < 10; i++) { var a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r : R; p.push((cx + Math.cos(a) * rr).toFixed(1) + "," + (cy + Math.sin(a) * rr).toFixed(1)); } return p.join(" "); }
+function eggSvg(key, level, sfx) {
+  var s = SP[key], id = "e" + key + sfx, P = "M100 10C150 10 185 90 185 150C185 205 148 240 100 240C52 240 15 205 15 150C15 90 50 10 100 10Z", o = "";
+  o += "<svg viewBox='0 0 200 250' xmlns='http://www.w3.org/2000/svg' aria-hidden='true'><defs><linearGradient id='g" + id + "' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='" + s.eggA + "'/><stop offset='1' stop-color='" + s.eggB + "'/></linearGradient><clipPath id='c" + id + "'><path d='" + P + "'/></clipPath></defs>";
+  o += "<path d='" + P + "' fill='url(#g" + id + ")'/><g clip-path='url(#c" + id + ")'>";
+  if (key === "trex") [[60, 80, 11], [128, 60, 9], [95, 130, 13], [150, 150, 10], [50, 175, 9], [120, 200, 12], [160, 100, 7]].forEach(function (c) { o += "<circle cx='" + c[0] + "' cy='" + c[1] + "' r='" + c[2] + "' fill='#2f8f44' opacity='.55'/>"; });
+  if (key === "trike") for (var z = 0; z < 3; z++) { var y = 90 + z * 50, d = "M-10 " + y; for (var x = 0; x < 11; x++) d += " l20 " + (x % 2 ? 14 : -14); o += "<path d='" + d + "' fill='none' stroke='#fff' stroke-width='8' opacity='.6' stroke-linejoin='round'/>"; }
+  if (key === "stego") [[100, 60], [60, 110], [140, 110], [100, 160], [55, 200], [145, 200]].forEach(function (c) { o += "<rect x='" + (c[0] - 11) + "' y='" + (c[1] - 11) + "' width='22' height='22' rx='4' fill='#ff8a3d' opacity='.8' transform='rotate(45 " + c[0] + " " + c[1] + ")'/>"; });
+  if (key === "brachio") for (var r = 0; r < 4; r++) for (var q = 0; q < 4; q++) o += "<circle cx='" + (45 + q * 38 + (r % 2) * 19) + "' cy='" + (60 + r * 46) + "' r='9' fill='#fff' opacity='.65'/>";
+  o += "</g><ellipse cx='65' cy='75' rx='13' ry='30' fill='#fff' opacity='.35' transform='rotate(20 65 75)'/>";
+  if (level >= 1) o += "<path d='M100 14 l-10 24 l18 14 l-14 22' fill='none' stroke='#4a3426' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/>";
+  if (level >= 2) o += "<path d='M108 52 l24 10 l-8 16 l22 12 M90 90 l-24 8 l12 18' fill='none' stroke='#4a3426' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/>";
+  return o + "</svg>";
+}
+function wingsSvg() {
+  var cols = ["#ff5d5d", "#ffa94d", "#ffe14d", "#5ed67a", "#58a6ff", "#a97bff"], L = "", R = "";
+  cols.forEach(function (c, i) { L += "<ellipse cx='-30' cy='0' rx='" + (46 - i * 6) + "' ry='" + (19 - i * 2.6) + "' fill='" + c + "'/>"; R += "<ellipse cx='30' cy='0' rx='" + (46 - i * 6) + "' ry='" + (19 - i * 2.6) + "' fill='" + c + "'/>"; });
+  return "<g transform='translate(66 126) rotate(-35)'>" + L + "</g><g transform='translate(178 126) rotate(35)'>" + R + "</g>";
+}
+function accessory(w) {
+  if (w === "crown") return "<path d='M-26 -36 L-28 -64 L-13 -50 L0 -70 L13 -50 L28 -64 L26 -36 Z' fill='#ffd23f' stroke='#d99a00' stroke-width='3' stroke-linejoin='round'/><circle cx='0' cy='-52' r='4' fill='#ff5d8f'/><circle cx='-15' cy='-44' r='3' fill='#58a6ff'/><circle cx='15' cy='-44' r='3' fill='#58d68d'/>";
+  if (w === "hat") return "<path d='M-22 -34 L2 -90 L24 -34 Z' fill='#ff6fa5' stroke='#d94a82' stroke-width='3' stroke-linejoin='round'/><path d='M-14 -50 L16 -56 M-9 -64 L10 -68' stroke='#fff' stroke-width='4' stroke-linecap='round'/><circle cx='2' cy='-92' r='7' fill='#ffd23f'/>";
+  if (w === "shades") return "<polygon points='" + starPts(-16, -4, 17, 8) + "' fill='#3b2a6b' stroke='#ffd23f' stroke-width='3' stroke-linejoin='round'/><polygon points='" + starPts(16, -4, 17, 8) + "' fill='#3b2a6b' stroke='#ffd23f' stroke-width='3' stroke-linejoin='round'/><path d='M-3 -6 L3 -6' stroke='#ffd23f' stroke-width='3'/>";
+  if (w === "bow") return "<g transform='translate(-30 -34) rotate(-22)'><path d='M0 0 L-17 -11 L-17 11 Z M0 0 L17 -11 L17 11 Z' fill='#ff7eb0' stroke='#d94a82' stroke-width='2.5' stroke-linejoin='round'/><circle r='5.5' fill='#ff4f8e'/></g>";
+  return "";
+}
+function trophySvg() { return "<g transform='translate(196 158)'><path d='M-13 -8 q-14 0 -10 11 q3 6 10 4 M13 -8 q14 0 10 11 q-3 6 -10 4' fill='none' stroke='#d99a00' stroke-width='3'/><path d='M-14 -10 h28 v14 q0 16 -14 18 q-14 -2 -14 -18z' fill='#ffd23f' stroke='#d99a00' stroke-width='2.5'/><rect x='-3' y='12' width='6' height='10' fill='#d99a00'/><rect x='-11' y='22' width='22' height='7' rx='2' fill='#b87a00'/><polygon points='" + starPts(0, 0, 7, 3) + "' fill='#fff'/></g>"; }
+function dinoSvg(key, wear) {
+  var s = SP[key], c = s.color, d = s.dark, b = s.belly, h = s.head, o = "";
+  o += "<svg viewBox='0 -10 240 230' xmlns='http://www.w3.org/2000/svg' aria-hidden='true'>";
+  o += "<ellipse cx='120' cy='205' rx='76' ry='9' fill='rgba(0,0,0,.13)'/>";
+  if (wear === "wings") o += wingsSvg();
+  if (key === "stego") [[144, 114, 8], [162, 122, 28], [176, 138, 50], [181, 156, 70]].forEach(function (p) { o += "<path d='M-11 0 L0 -30 L11 0Z' fill='#ff8a3d' stroke='#ff8a3d' stroke-width='5' stroke-linejoin='round' transform='translate(" + p[0] + " " + p[1] + ") rotate(" + p[2] + ")'/>"; });
+  var tail = key === "brachio" ? "M170 145 C210 152 238 130 238 88 C230 132 208 170 165 168Z" : "M170 138 C205 140 230 125 232 95 C222 124 205 166 165 168Z";
+  o += "<g class='tailA'><path d='" + tail + "' fill='" + c + "'/>" + (key === "stego" ? "<path d='M226 100 l11 -15 l-1 19z M219 120 l14 -7 l-6 15z' fill='#ff8a3d'/>" : "") + "</g>";
+  if (key === "brachio") o += "<path d='M96 152 C90 110 100 88 112 66 L156 66 C166 90 160 124 150 152Z' fill='" + c + "'/><path d='M120 150 C118 120 124 96 134 80 L150 80 C152 100 148 126 142 150Z' fill='" + b + "' opacity='.55'/>";
+  o += "<ellipse cx='90' cy='188' rx='21' ry='16' fill='" + d + "'/><ellipse cx='150' cy='188' rx='21' ry='16' fill='" + d + "'/><g fill='#fff' opacity='.7'><circle cx='78' cy='197' r='3'/><circle cx='90' cy='200' r='3'/><circle cx='102' cy='197' r='3'/><circle cx='138' cy='197' r='3'/><circle cx='150' cy='200' r='3'/><circle cx='162' cy='197' r='3'/></g>";
+  o += "<ellipse cx='122' cy='150' rx='60' ry='43' fill='" + c + "'/><ellipse cx='118' cy='168' rx='38' ry='24' fill='" + b + "'/><g fill='" + d + "' opacity='.35'><circle cx='152' cy='128' r='7'/><circle cx='168' cy='152' r='5'/><circle cx='140' cy='146' r='4'/><circle cx='86' cy='132' r='5'/></g>";
+  if (key === "trex") o += "<ellipse cx='72' cy='154' rx='11' ry='7' fill='" + c + "' transform='rotate(-30 72 154)'/><ellipse cx='166' cy='158' rx='11' ry='7' fill='" + c + "' transform='rotate(30 166 158)'/><circle cx='64' cy='158' r='3' fill='" + d + "'/><circle cx='174' cy='162' r='3' fill='" + d + "'/>";
+  if (wear === "trophy") o += trophySvg();
+  o += "<g class='headA'><g transform='translate(" + h.x + " " + h.y + ") scale(" + h.sc + ")'>";
+  if (key === "trike") { o += "<circle r='58' fill='" + d + "'/>"; for (var i = 0; i < 9; i++) { var a = (-170 + i * 20) * Math.PI / 180; o += "<circle cx='" + (Math.cos(a) * 55).toFixed(1) + "' cy='" + (Math.sin(a) * 55).toFixed(1) + "' r='9' fill='#ffc1d4'/>"; } }
+  if (key === "trex") o += "<path d='M-18 -38 l5 -14 l7 12 l6 -16 l6 16 l7 -12 l5 14z' fill='" + d + "'/>";
+  if (key === "stego") [[-20, 0], [0, 0], [20, 0]].forEach(function (p, i) { o += "<path d='M-8 0 L0 -20 L8 0Z' fill='#ff8a3d' stroke='#ff8a3d' stroke-width='4' stroke-linejoin='round' transform='translate(" + p[0] + " " + (-38 - (i === 1 ? 6 : 0)) + ") rotate(" + ((i - 1) * 16) + ")'/>"; });
+  o += "<circle r='44' fill='" + c + "'/><ellipse cx='0' cy='14' rx='27' ry='19' fill='" + b + "' opacity='.7'/>";
+  if (key === "trike") o += "<path d='M-28 -26 L-38 -64 L-12 -36Z M28 -26 L38 -64 L12 -36Z' fill='#fff7e0' stroke='#e8d9b0' stroke-width='2' stroke-linejoin='round'/><path d='M-7 14 L0 -6 L7 14Z' fill='#fff7e0' stroke='#e8d9b0' stroke-width='2' stroke-linejoin='round'/>";
+  else o += "<circle cx='-6' cy='7' r='2' fill='" + d + "'/><circle cx='6' cy='7' r='2' fill='" + d + "'/>";
+  o += "<circle cx='-31' cy='13' r='7' fill='#ff9aa8' opacity='.65'/><circle cx='31' cy='13' r='7' fill='#ff9aa8' opacity='.65'/>";
+  o += "<g class='eyeOpen'><g class='eye'><circle cx='-16' cy='-5' r='11' fill='#fff'/><circle cx='-14' cy='-4' r='6.4' fill='#2b2340'/><circle cx='-12' cy='-7' r='2.4' fill='#fff'/></g><g class='eye'><circle cx='16' cy='-5' r='11' fill='#fff'/><circle cx='18' cy='-4' r='6.4' fill='#2b2340'/><circle cx='20' cy='-7' r='2.4' fill='#fff'/></g></g>";
+  o += "<g class='eyeClosed' fill='none' stroke='#2b2340' stroke-width='3' stroke-linecap='round'><path d='M-27 -4 Q-16 5 -5 -4'/><path d='M5 -4 Q16 5 27 -4'/></g>";
+  o += "<path class='mSmile' d='M-14 " + (key === "trike" ? 20 : 15) + " Q0 " + (key === "trike" ? 33 : 28) + " 14 " + (key === "trike" ? 20 : 15) + "' fill='none' stroke='#2b2340' stroke-width='3' stroke-linecap='round'/>";
+  o += "<g class='mOpen'><path d='M-16 14 Q0 44 16 14Z' fill='#c8434f'/><path d='M-9 30 Q0 21 9 30 Q0 37 -9 30Z' fill='#ff8a9a'/><path d='M-12 14 l4 7 l4 -7z M4 14 l4 7 l4 -7z' fill='#fff'/></g>";
+  o += accessory(wear) + "</g></g></svg>";
+  return o;
+}
+
+/* ---------- little effects ---------- */
+function fx(list, n, spread) {
+  var layer = $("fx"), box = $("dinoBox") || $("stage"); if (!layer || !box || !layer.animate) return;
+  var lr = layer.getBoundingClientRect(), br = box.getBoundingClientRect(), cx = br.left - lr.left + br.width / 2, cy = br.top - lr.top + br.height * .35;
+  for (var i = 0; i < n; i++) {
+    (function (i) {
+      var e = document.createElement("span"); e.className = "fxp"; e.textContent = list[i % list.length];
+      var x = cx + (Math.random() - .5) * (spread || 140) - 14, y = cy + (Math.random() - .2) * 60; e.style.left = x + "px"; e.style.top = y + "px"; layer.appendChild(e);
+      var an = e.animate([{ transform: "translate(0,0) scale(.5)", opacity: 0 }, { opacity: 1, offset: .2 }, { transform: "translate(" + ((Math.random() - .5) * 60) + "px," + (-90 - Math.random() * 70) + "px) scale(1.2)", opacity: 0 }], { duration: 1500 + Math.random() * 500, delay: i * 90, easing: "ease-out", fill: "both" });
+      an.onfinish = function () { e.remove(); };
+    })(i);
+  }
+}
+function confetti(n) {
+  var layer = $("fx"); if (!layer || !layer.animate) return; var W = layer.clientWidth || 300, H = layer.clientHeight || 400, cols = ["#ff5d5d", "#ffa94d", "#ffe14d", "#5ed67a", "#58a6ff", "#a97bff", "#ff7eb0"];
+  for (var i = 0; i < n; i++) {
+    (function () {
+      var e = document.createElement("i"); e.className = "conf"; e.style.left = Math.random() * W + "px"; e.style.background = cols[Math.floor(Math.random() * cols.length)]; layer.appendChild(e);
+      var an = e.animate([{ transform: "translateY(0) rotate(0)" }, { transform: "translate(" + ((Math.random() - .5) * 120) + "px," + (H + 30) + "px) rotate(" + (360 + Math.random() * 540) + "deg)" }], { duration: 1800 + Math.random() * 1400, delay: Math.random() * 500, easing: "ease-in", fill: "both" });
+      an.onfinish = function () { e.remove(); };
+    })();
+  }
+}
+function anim(cls, ms) { var b = $("dinoBox"); if (!b) return; b.classList.remove(cls); void b.offsetWidth; b.classList.add(cls); setTimeout(function () { b.classList.remove(cls); }, ms); }
+function mouth(ms) { var b = $("dinoBox"); if (!b) return; b.classList.add("open"); setTimeout(function () { b.classList.remove("open"); }, ms || 900); }
+function wake() { lastTap = Date.now(); if (napping) { napping = false; var b = $("dinoBox"); if (b) b.classList.remove("sleepy"); } }
+function nap() { var b = $("dinoBox"); if (!b || view !== "care") return; napping = true; b.classList.add("sleepy"); }
+
+/* ---------- screens ---------- */
+function ftText() {
+  if (view === "egg") return "First, hatch the egg. Then, meet your dinosaur!";
+  if (view === "name") return "First, say a name. Then, care for your dinosaur!";
+  return "First, care for " + nm() + ". Then, earn a dino sticker! You have " + S.tokens + (S.tokens === 1 ? " star." : " stars.");
+}
+function renderFT() {
+  var f, t, fd = false, tg = false;
+  if (view === "egg") { f = "\uD83E\uDD5A Hatch the egg"; t = "\uD83E\uDD96 Meet your dino"; }
+  else if (view === "name") { f = "\uD83C\uDFA4 Say a name"; t = "\uD83D\uDC9B Care for your dino"; }
+  else if (celebrating) { f = "\u2705 Cared for " + esc(nm()); t = "\uD83C\uDFC5 Dino Sticker!"; fd = true; tg = true; }
+  else { f = "\uD83C\uDF4E\uD83D\uDC9B\uD83C\uDFBE Care for " + esc(nm()); t = "\uD83C\uDFC5 Earn a Dino Sticker!"; }
+  $("ft").innerHTML = "<div class='ftBox first" + (fd ? " done" : "") + "'><b>First</b><span>" + f + "</span></div><div class='ftArrow'>\u279C</div><div class='ftBox then" + (tg ? " glow" : "") + "'><b>Then</b><span>" + t + "</span></div>";
+}
+function drawDino() { var b = $("dinoBtn"); if (b) b.innerHTML = dinoSvg(S.species, S.wear); }
+function renderStage() {
+  var st = $("stage");
+  if (view === "egg") {
+    st.innerHTML = "<div class='sin'><button id='bigEgg' aria-label='Big dinosaur egg. Tap me!'>" + eggSvg(eggSel, eggTaps, "b") + "</button></div><div id='fx'></div>";
+    $("bigEgg").onclick = tapEgg;
+  } else {
+    st.innerHTML = "<div class='sin'><div id='dinoBox'><button id='dinoBtn' aria-label='Your pet dinosaur'></button><div class='zzz'><span>Z</span><span>z</span><span>z</span></div>" +
+      (S.name ? "<button id='nameTag' aria-label='Change name'>" + esc(S.name) + " \u270F\uFE0F</button>" : "") + "</div></div><div id='fx'></div>";
+    drawDino(); $("dinoBtn").onclick = tapDino; if ($("nameTag")) $("nameTag").onclick = function () { wake(); renaming = true; view = "name"; renderAll(); speak("Tap the microphone and say a new name for your dinosaur!"); };
+  }
+}
+function renderTokens() {
+  var o = ""; for (var i = 0; i < 5; i++) o += "<span class='tk" + ((celebrating || i < S.tokens) ? " on" : "") + "' data-i='" + i + "'>\u2B50</span>"; $("tokens").innerHTML = o;
+}
+function renderShelf() {
+  var o = ""; STICKERS.forEach(function (s) { var own = S.stickers.indexOf(s.id) >= 0; o += "<button class='stk" + (own ? "" : " locked") + (S.wear === s.id ? " wear" : "") + "' data-id='" + s.id + "' aria-label='" + (own ? s.name : "Locked sticker") + "'>" + (own ? s.em : "\u2B50") + "</button>"; });
+  $("shelf").innerHTML = o;
+  [].forEach.call($("shelf").querySelectorAll(".stk"), function (b) { b.onclick = function () { stkTap(b.getAttribute("data-id")); }; });
+}
+function renderPanel() {
+  var p = $("panel"), o = "";
+  if (view === "egg") {
+    o = "<div class='row eggRow'>"; ORDER.forEach(function (k) { o += "<button class='eggB" + (k === eggSel ? " sel" : "") + "' data-k='" + k + "' aria-label='" + SP[k].egg + "'>" + eggSvg(k, 0, "s") + "<span>" + SP[k].short + "</span></button>"; }); o += "</div>";
+    p.innerHTML = o; [].forEach.call(p.querySelectorAll(".eggB"), function (b) { b.onclick = function () { pickEgg(b.getAttribute("data-k")); }; });
+  } else if (view === "name") {
+    o = "<button id='mic' data-ez-own-voice='true' aria-label='Say a name'><span class='em'>\uD83C\uDFA4</span><span id='micTx'>Say Name!</span></button><div id='heard'></div><div class='row chips'>";
+    NAMES.forEach(function (n) { o += "<button class='chip' data-n='" + n + "'>\uD83E\uDD96 " + n + "</button>"; });
+    if (renaming && S.name) o += "<button class='chip keep' id='keepName'>\u2705 Keep " + esc(S.name) + "</button>";
+    o += "</div>"; p.innerHTML = o; $("mic").onclick = onMic;
+    [].forEach.call(p.querySelectorAll(".chip[data-n]"), function (b) { b.onclick = function () { setName(b.getAttribute("data-n"), true); }; });
+    if ($("keepName")) $("keepName").onclick = function () { wake(); renaming = false; view = "care"; renderAll(); speak("Okay! " + nm() + " is still " + nm() + "!"); };
+  } else {
+    p.innerHTML = "<div id='tokens'></div><div id='shelf'></div><div class='row care'>" +
+      "<button class='cb' id='cb-feed' aria-label='Feed'><span class='em'>\uD83C\uDF4E</span>Feed</button>" +
+      "<button class='cb' id='cb-pet' aria-label='Pet and hug'><span class='em'>\uD83D\uDC9B</span>Hug</button>" +
+      "<button class='cb' id='cb-play' aria-label='Play'><span class='em'>\uD83C\uDFBE</span>Play</button>" +
+      "<button class='cb' id='ez-pet-talk' data-ez-own-voice='true' aria-label='Talk'><span class='em'>\uD83C\uDFA4</span><span id='talkTx'>Talk</span></button></div>";
+    renderTokens(); renderShelf();
+    $("cb-feed").onclick = doFeed; $("cb-pet").onclick = doPet; $("cb-play").onclick = doPlay; $("ez-pet-talk").onclick = onTalk;
+  }
+}
+function renderAll() { cancelListen(); renderFT(); renderStage(); renderPanel(); lastAct = Date.now(); }
+function screenPrompt() {
+  if (view === "egg") return "Pick an egg. Then tap the big egg three times to hatch it!";
+  if (view === "name") return "Tap the big microphone and say your pet dinosaur's name! Or tap a name picture.";
+  return ftText() + " Tap a big button to care for " + nm() + "!";
+}
+
+/* ---------- stage 1: eggs ---------- */
+function pickEgg(k) { wake(); eggSel = k; eggTaps = 0; renderStage(); renderPanel(); snd("chirp"); speak(SP[k].egg + " Now tap the big egg!"); }
+function tapEgg() {
+  if (busy) return; wake(); eggTaps++;
+  if (eggTaps < 3) {
+    snd("crack"); var e = $("bigEgg"); e.innerHTML = eggSvg(eggSel, eggTaps, "b"); e.classList.remove("wob"); void e.offsetWidth; e.classList.add("wob");
+    speak(eggTaps === 1 ? "Crack! Tap again!" : "Tap again! Almost hatched!");
+  } else hatch();
+}
+function hatch() {
+  busy = true; var key = eggSel, sin = $("stage").querySelector(".sin");
+  snd("pop"); setTimeout(function () { snd("roar"); }, 250);
+  S.species = key; S.hatched = true; S.name = ""; save(); view = "name"; renaming = false; napping = false;
+  renderFT(); renderStage(); renderPanel();
+  var db = $("dinoBox"); db.classList.add("popin", "roar"); setTimeout(function () { db.classList.remove("popin"); }, 1000); setTimeout(function () { db.classList.remove("roar"); }, 1000);
+  ["t", "b"].forEach(function (c) { var d = document.createElement("div"); d.className = "shell " + c; d.innerHTML = eggSvg(key, 2, "h" + c); $("stage").querySelector(".sin").appendChild(d); setTimeout(function () { d.remove(); }, 2000); });
+  confetti(60); fx(["\u2728", "\uD83D\uDC9B", "\u2B50"], 8, 200); mouth(1200);
+  speak("Yay! You hatched a baby " + SP[key].short + "! Tap the big microphone and say your pet dinosaur's name!");
+  setTimeout(function () { busy = false; }, 1300);
+}
+
+/* ---------- stage 2: naming ---------- */
+function cleanName(t) {
+  t = String(t || "").replace(/[^a-zA-Z0-9'\- ]/g, " ").replace(/\s+/g, " ").trim();
+  var m = t.match(/(?:name is|named|call (?:him|her|it|you|them)|is called|call)\s+(.+)$/i); if (m) t = m[1];
+  t = t.replace(/^(?:his name is|her name is|its name is|it is|it's|i want|i'll call|let's call|um+|uh+)\s+/i, "");
+  var w = t.split(" ").filter(Boolean).slice(0, 3).map(function (x) { return x.charAt(0).toUpperCase() + x.slice(1); });
+  return w.join(" ").slice(0, 18);
+}
+function onMic() {
+  wake(); var hd = $("heard");
+  listen(function (t, err) {
+    if (t && cleanName(t)) { if (hd) hd.textContent = "I heard: " + t; setName(cleanName(t), false); return; }
+    if (err === "unsupported" || micBlocked) speak("Let's tap a name picture instead!");
+    else speak("I didn't hear a name. Tap the microphone and try again, or tap a name picture!");
+  });
+}
+function setName(n, byChip) {
+  wake(); stopSpeak(); S.name = n; save(); renaming = false; view = "care"; renderAll();
+  snd("roar"); confetti(40); fx(["\uD83D\uDC9B", "\u2728"], 6, 180); anim("bounce", 1600); mouth(1000);
+  speak("Hello " + n + "! I love my name, Ezra! Roar!", { then: function () { speak("First, care for " + n + ". Then, earn a dino sticker! Tap a big button!"); } });
+}
+
+/* ---------- stage 3: care ---------- */
+function starLine(n) { return n + (n === 1 ? " star! " : " stars! ") + (5 - n) + " more for a surprise sticker!"; }
+function endCel() { if (!celebrating) return; celebrating = false; var c = $("celeb"); if (c) c.remove(); renderFT(); if ($("tokens")) renderTokens(); }
+function care(text) {
+  S.tokens++; S.total++;
+  if (S.tokens >= 5) return celebrate(text);
+  save(); renderTokens(); var t = $("tokens").children[S.tokens - 1]; if (t) t.classList.add("pop"); renderFT(); snd("sparkle");
+  speak(text + " " + starLine(S.tokens));
+}
+function celebrate(text) {
+  var st = null; for (var i = 0; i < STICKERS.length; i++) if (S.stickers.indexOf(STICKERS[i].id) < 0) { st = STICKERS[i]; break; }
+  var fresh = !!st; if (!st) st = STICKERS[(S.total / 5 | 0) % STICKERS.length];
+  if (fresh) S.stickers.push(st.id); S.wear = st.id; S.tokens = 0; save();
+  celebrating = true; renderFT(); renderTokens(); renderShelf(); drawDino();
+  var c = document.createElement("div"); c.id = "celeb"; c.innerHTML = "<p>" + st.em + " " + st.name + "!</p>"; $("stage").appendChild(c);
+  snd("fanfare"); setTimeout(function () { snd("roar"); }, 900); confetti(70); fx(["\u2B50", "\u2728", "\uD83C\uDF89"], 10, 220); anim("jump", 2500); mouth(1500);
+  speak(text + " 5 stars! Hooray! You earned the " + st.name + " sticker! " + nm() + " is wearing it! Roar!");
+  clearTimeout(celT); celT = setTimeout(endCel, 6000);
+}
+var celT = 0;
+function stkTap(id) {
+  wake(); endCel(); var s = STICKERS.filter(function (x) { return x.id === id; })[0];
+  if (S.stickers.indexOf(id) < 0) { snd("boing"); speak("Fill all five stars to find a new sticker!"); return; }
+  S.wear = S.wear === id ? "" : id; save(); drawDino(); renderShelf(); snd("sparkle"); anim("bounce", 1600);
+  speak(S.wear ? s.name + "! " + nm() + " looks great!" : "No sticker on. " + nm() + " is still cute!");
+}
+function foodFly() {
+  var layer = $("fx"), b = $("dinoBtn"); if (!layer || !b || !layer.animate) return;
+  var lr = layer.getBoundingClientRect(), br = b.getBoundingClientRect(), e = document.createElement("span"); e.className = "fxp"; e.textContent = ["\uD83C\uDF4E", "\uD83C\uDF53", "\uD83C\uDF43"][Math.floor(Math.random() * 3)]; e.style.fontSize = "40px";
+  var tx = br.left - lr.left + br.width * .43, ty = br.top - lr.top + br.height * .55; e.style.left = tx + "px"; e.style.top = (lr.height - 40) + "px"; layer.appendChild(e);
+  var an = e.animate([{ transform: "translate(0,0) scale(1)", opacity: 1 }, { transform: "translate(0," + (ty - lr.height + 40) + "px) scale(.5)", opacity: .2 }], { duration: 600, easing: "ease-in", fill: "both" }); an.onfinish = function () { e.remove(); };
+}
+function doFeed() { wake(); endCel(); foodFly(); snd("chirp"); setTimeout(function () { snd("crunch"); anim("munch", 2000); mouth(500); fx(["\u2728", "\uD83D\uDE0B"], 3, 120); }, 600); care(nm() + " loves yummy treats! Crunch crunch!"); }
+function doPet() { wake(); endCel(); snd("purr"); fx(["\uD83D\uDC96", "\uD83D\uDC9B", "\uD83D\uDC95", "\uD83D\uDC97"], 8, 180); anim("bounce", 1600); $("dinoBox").classList.add("wag"); setTimeout(function () { $("dinoBox") && $("dinoBox").classList.remove("wag"); }, 2600); care(nm() + " loves your hugs, Ezra!"); }
+function doPlay() { wake(); endCel(); snd("boing"); setTimeout(function () { snd("roar"); mouth(1000); }, 350); anim("jump", 2600); fx(["\uD83C\uDFBE", "\u2728", "\u2B50"], 6, 200); care("Roar! " + nm() + " loves playing with you!"); }
+function tapDino() { wake(); endCel(); snd("chirp"); anim("bounce", 1600); fx(["\uD83D\uDC9B", "\u2728"], 3, 100); mouth(700); if (view === "name") return; speak(["Giggle giggle! I'm " + nm() + "!", "Hee hee! That tickles!", "Chirp chirp! Hi Ezra!"][Math.floor(Math.random() * 3)]); }
+
+/* ---------- listening (one shared recognizer, good for iOS WebKit) ---------- */
+function setListenUI(on) {
+  var m = $("mic"), t = $("ez-pet-talk"), b = $("dinoBox");
+  if (m) { m.classList.toggle("listening", on); $("micTx").textContent = on ? "Listening\u2026" : "Say Name!"; }
+  if (t) { t.classList.toggle("listening", on); $("talkTx").textContent = on ? "Listening\u2026" : "Talk"; }
+  if (b) b.classList.toggle("listen", on);
+}
+function cancelListen() { if (!listening) return; lid++; listening = false; try { rec && rec.stop(); } catch (e) {} setListenUI(false); }
+function listen(cb) {
+  if (listening) { cancelListen(); return; }
+  if (!SR) { cb(null, "unsupported"); return; }
+  if (micBlocked) { cb(null, "blocked"); return; }
+  stopSpeak(); snd("ding");
+  try { if (!rec) { rec = new SR(); rec.lang = "en-US"; rec.interimResults = false; rec.continuous = false; rec.maxAlternatives = 3; } } catch (e) { micBlocked = true; cb(null, "blocked"); return; }
+  var my = ++lid, got = null, err = null, ended = false, lt = 0;
+  function finish() {
+    if (ended || my !== lid) return; ended = true; clearTimeout(lt); listening = false; setListenUI(false); rec.onresult = rec.onerror = rec.onend = null;
+    setTimeout(function () { cb(got, err); }, 300);
+  }
+  rec.onresult = function (e) { try { var r = e.results[e.results.length - 1]; got = r[0].transcript; } catch (x) {} };
+  rec.onerror = function (e) { err = (e && e.error) || "error"; if (/not-allowed|service-not-allowed|audio-capture/.test(err)) micBlocked = true; };
+  rec.onend = finish; listening = true; setListenUI(true);
+  try { rec.start(); } catch (e) { err = "start"; finish(); return; }
+  lt = setTimeout(function () { try { rec.stop(); } catch (e) {} setTimeout(finish, 1500); }, 9000);
+}
+var DINOS = [[/t-?\s?rex|tyrannosaurus/, "T-Rex"], [/triceratops/, "Triceratops"], [/stegosaurus/, "Stegosaurus"], [/brachiosaurus|brontosaurus/, "Brachiosaurus"], [/spinosaurus/, "Spinosaurus"], [/velociraptor|raptor/, "Velociraptor"], [/ankylosaurus/, "Ankylosaurus"], [/pterodactyl|pteranodon/, "Pterodactyl"], [/diplodocus/, "Diplodocus"], [/parasaurolophus/, "Parasaurolophus"], [/dinosaur|dino\b/, "Dinosaurs"]];
+function replyFor(t) {
+  t = " " + String(t || "").toLowerCase() + " "; var n = nm(), i;
+  if (/\blove\b/.test(t)) return { text: "I love you too, Ezra! Big hugs!", act: "pet" };
+  if (/hungry|\beat\b|food|snack|apple|berr|yummy|dinner|lunch/.test(t)) return { text: "Yum! " + n + " is hungry! Crunch crunch! Thank you, Ezra!", act: "feed" };
+  for (i = 0; i < DINOS.length; i++) if (DINOS[i][0].test(t)) return { text: DINOS[i][1] + "! Wow, Ezra, you know big dinosaur names! " + n + " is a dinosaur too! Roar!", act: "roar" };
+  if (/\bplay\b|\bball\b|\bgame\b|\bjump\b|\brun\b/.test(t)) return { text: "Roar! Let's play, Ezra! Yay!", act: "play" };
+  if (/\bhug\b|\bpet\b|cuddle|snuggle|\bkiss/.test(t)) return { text: n + " loves hugs! Squeeze!", act: "pet" };
+  if (/sleep|tired|\bnap\b|night|\bbed\b/.test(t)) return { text: "Yawn. " + n + " is sleepy. Night night, Ezra. Sweet dreams.", act: "sleep" };
+  if (/\broar\b|rawr|\brar\b|grr/.test(t)) return { text: "ROAR! " + n + " roars with you! Rawr!", act: "roar" };
+  if (S.name && t.indexOf(" " + S.name.toLowerCase() + " ") >= 0) return { text: "Yes, that's me! I'm " + n + "! Hi Ezra!", act: "happy" };
+  if (/\b(hello|hi|hey|howdy|good morning)\b/.test(t)) return { text: "Hi Ezra! It's me, " + n + "! Roar!", act: "happy" };
+  if (/\bsad\b|\bcry|upset|scared/.test(t)) return { text: n + " gives you a big, big hug. It's okay to feel sad. I love you, Ezra.", act: "pet" };
+  if (/\bmad\b|angry/.test(t)) return { text: "It's okay to feel mad. Let's take a big dino breath. In... and out. I love you, Ezra.", act: "pet" };
+  if (/happy|\bgood\b|great|\byay\b|\bfun\b/.test(t)) return { text: "Yay! " + n + " is happy too! Roar!", act: "happy" };
+  if (/thank|please/.test(t)) return { text: "You're welcome, Ezra! Good manners!", act: "happy" };
+  return { text: "Roar! I heard you, Ezra! I love talking with you!", act: "happy" };
+}
+function talkReply(t) {
+  var r = replyFor(t); wake(); endCel(); var tx = r.text;
+  if (r.act === "feed") { foodFly(); setTimeout(function () { snd("crunch"); anim("munch", 2000); mouth(500); }, 600); }
+  else if (r.act === "play") { snd("boing"); anim("jump", 2600); setTimeout(function () { snd("roar"); mouth(900); }, 350); }
+  else if (r.act === "pet") { snd("purr"); fx(["\uD83D\uDC96", "\uD83D\uDC9B", "\uD83D\uDC95"], 7, 180); anim("bounce", 1600); }
+  else if (r.act === "roar") { snd("roar"); anim("roar", 1000); mouth(1000); }
+  else if (r.act === "sleep") { snd("purr"); napping = true; $("dinoBox").classList.add("sleepy"); setTimeout(wake, 5000); }
+  else { snd("chirp"); anim("bounce", 1600); mouth(900); fx(["\uD83D\uDC9B", "\u2728"], 4, 140); }
+  care(tx);
+}
+function onTalk() {
+  wake(); endCel();
+  listen(function (t, err) {
+    if (t) { talkReply(t); return; }
+    if (err === "unsupported" || micBlocked) { talkReply("hello"); return; } /* no mic: pet still says hi, errorless */
+    speak("I'm listening! Tap Talk and say hi to " + nm() + "!");
+  });
+}
+
+/* ---------- gentle prompts (never a fail state) ---------- */
+function hintGlow(el) { if (!el) return; el.classList.add("hint"); setTimeout(function () { el.classList.remove("hint"); }, 6500); }
+function idleTick() {
+  var now = Date.now();
+  if (document.hidden || listening || speaking || gpOpen || busy || celebrating) return;
+  if (view === "care" && !napping && now - lastTap > 30000) { nap(); }
+  if (now - lastAct < 8000) return;
+  lastAct = now;
+  if (!S.hints) return;
+  if (view === "egg") { hintGlow($("bigEgg")); speak(eggTaps ? "Tap the egg again!" : "Tap the big egg!", { keep: true }); }
+  else if (view === "name") { hintGlow($("mic")); speak("Tap the microphone and say a name!", { keep: true }); }
+  else {
+    var ids = ["cb-feed", "cb-pet", "cb-play", "ez-pet-talk"], lines = ["Tap Feed to give " + nm() + " a yummy snack!", "Tap the heart to give " + nm() + " a big hug!", "Tap Play to play with " + nm() + "!", "Tap Talk and say hi to " + nm() + "!"];
+    var i = hintIdx++ % 4; hintGlow($(ids[i])); speak(lines[i], { keep: true });
+  }
+}
+setInterval(idleTick, 1000);
+
+/* ---------- Hear again, First/Then, grown-ups ---------- */
+$("ez-pet-hear").onclick = function () { wake(); endCel(); snd("ding"); speak(screenPrompt()); };
+$("ft").onclick = function () { wake(); speak(ftText()); };
+var holdT = 0, holdR = 0, holdS = 0;
+(function () {
+  var b = $("grown"), bar = b.querySelector("i");
+  function stop() { clearTimeout(holdT); cancelAnimationFrame(holdR); bar.style.width = "0"; }
+  function start(e) { e.preventDefault(); holdS = Date.now(); (function step() { bar.style.width = Math.min(100, (Date.now() - holdS) / 30) + "%"; holdR = requestAnimationFrame(step); })(); holdT = setTimeout(function () { stop(); openGp(); }, 3000); }
+  b.addEventListener("pointerdown", start); ["pointerup", "pointerleave", "pointercancel"].forEach(function (n) { b.addEventListener(n, stop); }); b.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+  b.addEventListener("click", function () { speak("Grown-ups, hold this button for three seconds."); });
+})();
+function gpSync() {
+  [].forEach.call(document.querySelectorAll("#gp .sw"), function (b) { var k = b.getAttribute("data-k"), on = !!S[k], bb = b.querySelector("b"); bb.textContent = on ? "ON" : "OFF"; bb.className = on ? "" : "off"; });
+  $("gpKeep").hidden = !(view === "egg" && S.hatched);
+}
+function openGp() { gpOpen = true; stopSpeak(); cancelListen(); gpSync(); $("gp").hidden = false; }
+function closeGp() { gpOpen = false; $("gp").hidden = true; lastAct = Date.now(); }
+[].forEach.call(document.querySelectorAll("#gp .sw"), function (b) { b.onclick = function () { var k = b.getAttribute("data-k"); S[k] = !S[k]; if (k === "voice" && !S.voice) stopSpeak(); save(); gpSync(); }; });
+$("gpClose").onclick = closeGp;
+$("gpRename").onclick = function () { closeGp(); if (!S.hatched) return; renaming = !!S.name; view = "name"; renderAll(); speak("Tap the microphone and say a name for your dinosaur!"); };
+$("gpEgg").onclick = function () { closeGp(); eggTaps = 0; eggSel = "trex"; view = "egg"; busy = false; renderAll(); speak(screenPrompt()); };
+$("gpKeep").onclick = function () { closeGp(); view = !S.name ? "name" : "care"; renderAll(); speak(screenPrompt()); };
+var rsT = 0;
+$("gpReset").onclick = function () {
+  var b = $("gpReset"); if (b.getAttribute("data-arm")) { clearTimeout(rsT); b.removeAttribute("data-arm"); b.innerHTML = "\uD83E\uDDF9 Reset pet and stickers"; S = fresh(); save(); eggSel = "trex"; eggTaps = 0; view = "egg"; renaming = false; celebrating = false; closeGp(); renderAll(); speak(screenPrompt()); return; }
+  b.setAttribute("data-arm", "1"); b.innerHTML = "Tap again to erase everything"; rsT = setTimeout(function () { b.removeAttribute("data-arm"); b.innerHTML = "\uD83E\uDDF9 Reset pet and stickers"; }, 4000);
+};
+
+/* ---------- start ---------- */
+document.addEventListener("pointerdown", function () {
+  lastAct = Date.now();
+  if (!gestured) { gestured = true; A(); var n0 = spokeN; setTimeout(function () { if (spokeN === n0 && !listening) speak(view === "care" ? "Welcome back, Ezra! " + screenPrompt() : screenPrompt()); }, 350); }
+}, true);
+document.addEventListener("visibilitychange", function () { if (document.hidden) { stopSpeak(); cancelListen(); } });
+renderAll();
+try { speak(screenPrompt()); } catch (e) {}
+/* test and voice.js hooks */
+window.EZ_PET = {
+  state: function () { return JSON.parse(JSON.stringify(S)); }, view: function () { return view; }, spoken: function () { return spoken.slice(); }, sounds: function () { return soundLog.slice(); },
+  hearName: function (t) { var n = cleanName(t); if (n) setName(n, false); return n; }, hearTalk: function (t) { talkReply(t); return replyFor(t).text; }, replyFor: replyFor, cleanName: cleanName, micBlocked: function () { return micBlocked; }
+};
+})();
+</script></body></html>
