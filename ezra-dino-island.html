@@ -13366,5 +13366,796 @@ html.ez-touch .ovl .card, html.ez-touch .overlay .card { max-height: calc(100vh 
   window.EZ_TC = { mv: mv };
 })();
 </script>
+<style id="ezVoiceCss">/* EzraWorld voice (EB-2, Dec 12, 2026): Hear again, Talk! and picture-reply buttons. Placed so they never sit on the Dino Island joystick, JUMP / HUG buttons or the on-screen keyboard. */
+.ezVRow { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: nowrap; font-family: 'Segoe UI', system-ui, Arial, sans-serif; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
+.ezVBtn { position: relative; border: 0; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; color: #fff; font: 900 13px/1.05 'Segoe UI', system-ui, Arial, sans-serif; text-align: center; padding: 0; touch-action: manipulation; -webkit-tap-highlight-color: transparent; flex: 0 0 auto; }
+.ezVBtn .ic { font-size: 27px; line-height: 1; }
+.ezVBtn .lb { font-size: 11px; text-shadow: 0 1px 2px rgba(0,0,0,.35); }
+.ezVBtn:active, .ezVBtn.on { transform: translateY(3px) scale(.97); }
+.ezVBtn.hear { width: 70px; height: 70px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #9be0ff, #2f9fe8 62%, #1573c2); box-shadow: 0 5px 0 #0f5a9a, 0 7px 14px rgba(0,0,0,.3); border: 3px solid rgba(255,255,255,.9); }
+.ezVBtn.talk { width: 88px; height: 88px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ffb3b3, #ff4d5e 60%, #d6203a); box-shadow: 0 6px 0 #961428, 0 8px 18px rgba(0,0,0,.35), 0 0 0 0 rgba(255,77,94,.7); border: 4px solid rgba(255,255,255,.92); animation: ezVPulse 1.6s ease-out infinite; }
+.ezVBtn.talk .ic { font-size: 36px; }
+.ezVBtn.talk .lb { font-size: 14px; }
+.ezVBtn.talk.listening { background: radial-gradient(circle at 35% 30%, #ff8a8a, #e01212 62%, #a00000); animation: ezVRec .8s ease-in-out infinite; }
+.ezVBtn.talk.off { animation: none; background: radial-gradient(circle at 35% 30%, #d8d8e8, #9a9ab5 62%, #77779a); box-shadow: 0 5px 0 #55557a, 0 7px 14px rgba(0,0,0,.3); }
+.ezVBtn.pics { width: 58px; height: 58px; border-radius: 18px; background: linear-gradient(180deg, #ffd45e, #ffa91f); box-shadow: 0 4px 0 #b86f00, 0 6px 12px rgba(0,0,0,.28); border: 3px solid rgba(255,255,255,.9); }
+.ezVBtn.pics .ic { font-size: 25px; }
+.ezVBtn.pics .lb { font-size: 11px; color: #5a3200; text-shadow: none; }
+.ezVBtn.hear.wiggle { animation: ezVWig 1.2s ease-in-out infinite; }
+@keyframes ezVPulse { 0% { box-shadow: 0 6px 0 #961428, 0 8px 18px rgba(0,0,0,.35), 0 0 0 0 rgba(255,77,94,.75); } 70% { box-shadow: 0 6px 0 #961428, 0 8px 18px rgba(0,0,0,.35), 0 0 0 20px rgba(255,77,94,0); } 100% { box-shadow: 0 6px 0 #961428, 0 8px 18px rgba(0,0,0,.35), 0 0 0 0 rgba(255,77,94,0); } }
+@keyframes ezVRec { 50% { transform: scale(1.1); } }
+@keyframes ezVWig { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-9deg); } 75% { transform: rotate(9deg); } }
+/* rows that live inside a page panel stay at the bottom of that panel (never over the keyboard) */
+.ezVRow.ezv-in { flex: 0 0 auto !important; padding: 4px 4px 0; border-top: 2px solid rgba(160,205,240,.55); }
+.ezv-wrapped { overflow: hidden !important; }
+.ezv-wrapped > .ezVScroll { flex: 1 1 auto !important; min-height: 0 !important; overflow: auto; -webkit-overflow-scrolling: touch; display: flex; flex-direction: column; gap: 10px; }
+.ezv-wrapped > .ezVScroll > * { flex-shrink: 0; }
+@media (orientation: landscape) and (max-height: 560px) { .ezVRow.ezv-in .ezVBtn.talk { width: 66px; height: 66px; } .ezVRow.ezv-in .ezVBtn.talk .ic { font-size: 28px; } .ezVRow.ezv-in .ezVBtn.hear { width: 56px; height: 56px; } .ezVRow.ezv-in .ezVBtn.hear .ic { font-size: 20px; } .ezVRow.ezv-in .ezVBtn.pics { width: 48px; height: 48px; } .ezVRow.ezv-in .ezVBtn.pics .ic { font-size: 20px; } .ezVRow.ezv-in { gap: 8px; } }
+.ezVRow.ezv-flow { margin: 6px auto 10px; }
+/* floating rows (Dino Island) */
+.ezVRow.ezv-fixed { position: fixed; z-index: 60; right: 16px; bottom: 20px; }
+html.ez-touch .ezVRow.ezv-fixed { right: calc(10px + env(safe-area-inset-right, 0px)); bottom: calc(290px + env(safe-area-inset-bottom, 0px)); }
+html.ez-touch .ezVRow.ezv-fixed { gap: 7px; }
+html.ez-touch .ezVRow.ezv-fixed .ezVBtn.hear { width: 60px; height: 60px; }
+html.ez-touch .ezVRow.ezv-fixed .ezVBtn.hear .ic { font-size: 22px; }
+html.ez-touch .ezVRow.ezv-fixed .ezVBtn.hear .lb { font-size: 10px; }
+html.ez-touch .ezVRow.ezv-fixed .ezVBtn.talk { width: 80px; height: 80px; }
+html.ez-touch .ezVRow.ezv-fixed .ezVBtn.pics { width: 50px; height: 50px; }
+html.ez-touch .ezVRow.ezv-fixed .ezVBtn.pics .ic { font-size: 21px; }
+html.ez-touch .ezVRow.ezv-fixed .ezVBtn.pics .lb { font-size: 9px; }
+@media (orientation: landscape) and (max-height: 520px) {
+  html.ez-touch .ezVRow.ezv-fixed { right: calc(250px + env(safe-area-inset-right, 0px)); bottom: calc(52px + env(safe-area-inset-bottom, 0px)); }
+  .ezVBtn.talk { width: 80px; height: 80px; }
+  .ezVBtn.hear { width: 62px; height: 62px; }
+  .ezVBtn.pics { width: 54px; height: 54px; }
+}
+/* before he taps Play (title / menus): keep the row at the bottom edge, clear of the card */
+html.ez-touch:not(.ez-playing) .ezVRow.ezv-fixed { right: 50%; transform: translateX(50%); bottom: calc(10px + env(safe-area-inset-bottom, 0px)); }
+@media (orientation: landscape) and (max-height: 520px) {
+  html.ez-touch:not(.ez-playing) .ezVRow.ezv-fixed { right: 10px; transform: none; bottom: 10px; flex-direction: column-reverse; }
+}
+.ezVSheet { position: fixed; z-index: 61; display: none; box-sizing: border-box; padding: 8px 8px 10px; border-radius: 22px; background: linear-gradient(180deg, #ffffff, #e6f4ff); border: 3px solid #fff; box-shadow: 0 8px 28px rgba(20,60,110,.45); font-family: 'Segoe UI', system-ui, Arial, sans-serif; color: #10304f; -webkit-user-select: none; user-select: none; touch-action: manipulation; }
+.ezVSheet.open { display: block; }
+.ezVBubble { min-height: 38px; font: 800 16px/1.3 'Segoe UI', system-ui, Arial, sans-serif; color: #174a7a; background: #fff8dc; border: 2px solid #ffe08a; border-radius: 14px; padding: 6px 34px 6px 10px; margin-bottom: 8px; }
+.ezVBubble b { color: #c2410c; }
+.ezVBubble i { font-style: normal; color: #6a7f95; font-weight: 700; }
+.ezVClose { position: absolute; right: 8px; top: 8px; width: 34px; height: 34px; border: 0; border-radius: 50%; background: #e6eef6; color: #35506b; font: 900 18px/1 sans-serif; cursor: pointer; }
+.ezVGrid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.ezVQ { border: 0; border-radius: 16px; background: linear-gradient(180deg, #ffffff, #d9ecfb); box-shadow: 0 3px 0 #9ec3e4; padding: 4px 0 3px; display: flex; flex-direction: column; align-items: center; justify-content: center; font: 800 11px/1.1 'Segoe UI', system-ui, Arial, sans-serif; color: #10304f; min-height: 58px; cursor: pointer; touch-action: manipulation; }
+.ezVQ span { font-size: 30px; line-height: 1.05; }
+.ezVQ:active { transform: translateY(2px); box-shadow: 0 1px 0 #9ec3e4; }
+.ezVQ.yes { background: linear-gradient(180deg, #e6ffe6, #9be89b); box-shadow: 0 3px 0 #5fb85f; }
+.ezVQ.no { background: linear-gradient(180deg, #ffeaea, #ffb3b3); box-shadow: 0 3px 0 #d98080; }
+.ezVQ.love { background: linear-gradient(180deg, #fff0f6, #ffc2dc); box-shadow: 0 3px 0 #e08ab0; }
+.ezv-pick { outline: 5px solid #ff4fae !important; outline-offset: 2px; box-shadow: 0 0 22px #ff4fae !important; animation: ezVWig 1s ease-in-out infinite; }
+/* Start page */
+.ezVSheet.ezv-start { left: 8px; right: 8px; bottom: 10px; max-width: 460px; margin: 0 auto; }
+/* Letters / Typing: the sheet opens at the top, over the question panel only (the keyboard stays free) */
+.ezVSheet.ezv-kb { left: 8px; right: 8px; top: calc(var(--ezTop, 74px) + 4px); max-width: 520px; margin: 0 auto; }
+html:not(.ez-touch) .ezVSheet.ezv-kb { left: auto; right: 14px; width: min(440px, 38vw); top: 74px; }
+@media (orientation: landscape) and (max-height: 560px) {
+  html.ez-touch .ezVSheet.ezv-kb { left: auto; right: 6px; width: min(470px, 52vw); margin: 0; }
+  html.ez-touch.ez-kb-open .ezVSheet.ezv-kb { width: 43vw; }
+  .ezVQ { min-height: 50px; } .ezVQ span { font-size: 25px; }
+  .ezVBubble { font-size: 14px; min-height: 30px; margin-bottom: 5px; }
+}
+/* Dino Island sheet */
+.ezVSheet.ezv-dino { left: 8px; right: 8px; bottom: 110px; max-width: 480px; margin: 0 auto; }
+html.ez-touch.ez-playing .ezVSheet.ezv-dino { bottom: calc(382px + env(safe-area-inset-bottom, 0px)); left: 8px; right: 8px; }
+@media (orientation: landscape) and (max-height: 520px) {
+  html.ez-touch.ez-playing .ezVSheet.ezv-dino { left: auto; right: calc(250px + env(safe-area-inset-right, 0px)); bottom: calc(142px + env(safe-area-inset-bottom, 0px)); width: 330px; max-width: calc(100vw - 480px); margin: 0; padding: 5px 6px 6px; }
+  html.ez-touch.ez-playing .ezVSheet.ezv-dino .ezVQ { min-height: 46px; } html.ez-touch.ez-playing .ezVSheet.ezv-dino .ezVQ span { font-size: 22px; }
+  html.ez-touch.ez-playing .ezVSheet.ezv-dino .ezVBubble { font-size: 13px; min-height: 26px; margin-bottom: 4px; padding: 4px 30px 4px 8px; }
+  html.ez-touch:not(.ez-playing) .ezVSheet.ezv-dino { left: auto; right: 80px; bottom: 10px; width: 330px; margin: 0; }
+}
+/* Dino Island: the prompt is a big tappable button on phones */
+html.ez-touch #prompt { pointer-events: auto; cursor: pointer; z-index: 9; font-size: 1.08rem; padding: 10px 14px; border: 3px solid #ffe27a; background: rgba(20,60,50,.92); color: #fff; font-weight: 800; touch-action: manipulation; }
+html.ez-touch #prompt kbd { display: none; }
+html.ez-touch #prompt[data-k="E"]::before { content: "\1F446 TAP: "; color: #ffe27a; }
+html.ez-touch #prompt[data-k="F"]::before { content: "\1F526 TAP Lantern: "; color: #ffe27a; }
+@media (orientation: portrait) {
+  html.ez-touch #prompt { left: 8px; right: auto; top: auto; bottom: calc(290px + env(safe-area-inset-bottom, 0px)); transform: none; max-width: min(160px, calc(100vw - 236px)); text-align: center; font-size: .98rem; }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  html.ez-touch #prompt { left: auto; right: calc(480px + env(safe-area-inset-right, 0px)); top: auto; bottom: 60px; transform: none; max-width: 175px; text-align: center; font-size: .98rem; }
+}
+html.ez-touch #ezTalk span { pointer-events: none; }
+html.ez-touch #ezTalk.near span { font-size: 17px; }
+
+@media (orientation: landscape) and (max-height: 520px) {
+  .ezVSheet.ezv-start { left: auto; right: 8px; width: 340px; margin: 0; }
+  main > .ezVRow.ezv-flow { justify-content: flex-start; margin-left: 24px; }
+}
+
+.ezVRow.ezv-fl { position: fixed; z-index: 60; left: calc(14px + env(safe-area-inset-left, 0px)); top: 138px; }
+.ezVRow.ezv-flk { position: fixed; z-index: 60; left: 192px; gap: 8px; }
+.ezVRow.ezv-flk .ezVBtn.talk { width: 58px; height: 58px; border-width: 3px; } .ezVRow.ezv-flk .ezVBtn.talk .ic { font-size: 22px; } .ezVRow.ezv-flk .ezVBtn.talk .lb { font-size: 10px; }
+.ezVRow.ezv-flk .ezVBtn.hear { width: 54px; height: 54px; border-width: 2px; } .ezVRow.ezv-flk .ezVBtn.hear .ic { font-size: 18px; } .ezVRow.ezv-flk .ezVBtn.hear .lb { font-size: 9px; }
+.ezVRow.ezv-flk .ezVBtn.pics { width: 50px; height: 50px; border-width: 2px; } .ezVRow.ezv-flk .ezVBtn.pics .ic { font-size: 19px; } .ezVRow.ezv-flk .ezVBtn.pics .lb { font-size: 9px; }
+</style>
+<script id="ezVoiceJs">/* EzraWorld voice engine (EB-2, Dec 12, 2026): read everything aloud, "Hear again", and talk back with the microphone.
+   One speech owner (priority queue, iOS-safe timers), one reused SpeechRecognition object, picture quick-replies that always work.
+   Per-page adapters (voice-start.js, voice-dino.js, voice-kb.js) call EZVoice.init({...}) after this file. */
+(function () {
+  if (window.EZVoice) return;
+  var root = document.documentElement;
+  var TOUCH = !!window.EZ_TOUCH || root.classList.contains("ez-touch");
+  var synth = window.speechSynthesis, SU = window.SpeechSynthesisUtterance;
+  var TTS_OK = !!(synth && SU);
+  var NativeAC = window.AudioContext || window.webkitAudioContext;
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  var A = {};            /* the page adapter */
+  var now = function () { return Date.now(); };
+  var EMOJI = /[\u{1F000}-\u{1FAFF}\u{2190}-\u{21FF}\u{2300}-\u{23FF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}\u{200D}]/gu;
+
+  /* ---------------- characters ---------------- */
+  var CHAR = {
+    chomper: { n: "Chomper", p: 0.9, e: "\u{1F996}" }, elafee: { n: "Elafee", p: 1.2, e: "\u{1F418}" }, bear: { n: "Mommy Bear", p: 1.05, e: "\u{1F43B}" },
+    spiny: { n: "Spiny", p: 1.0, e: "\u{1F995}" }, benny: { n: "Benny", p: 1.15, e: "\u{1F436}" }, flash: { n: "Flash", p: 1.1, e: "\u26A1" }, me: { n: "", p: 1.1, e: "\u{1F996}" }, kid: { n: "", p: 1.3, e: "\u{1F9D2}" }
+  };
+  function whoFromName(s) {
+    s = String(s || "").toLowerCase();
+    if (/chomper/.test(s)) return "chomper"; if (/elafee/.test(s)) return "elafee"; if (/mommy bear|mama bear/.test(s)) return "bear";
+    if (/spiny/.test(s)) return "spiny"; if (/benny/.test(s)) return "benny"; if (/flash/.test(s)) return "flash"; return null;
+  }
+
+  /* ---------------- text cleaning (phone wording) ---------------- */
+  function plain(html) { var d = document.createElement("div"); d.innerHTML = html; return d.textContent || ""; }
+  var eWordFn = function () { return "Hug Talk"; };
+  function touchify(t) {
+    return t
+      .replace(/\b(?:press|hit|push)\s+(?:the\s+)?(?:key\s+)?E\b(?:\s+key)?/gi, function () { return "tap the pink " + eWordFn() + " button"; })
+      .replace(/\b(?:press|hit|push)\s+(?:the\s+)?F\b(?:\s+key)?/gi, "tap the Lantern button")
+      .replace(/\b(?:press|hit)\s+(?:the\s+)?(?:Space|space bar)\b/gi, "tap the green Jump button")
+      .replace(/\bright[- ]?click(?: or press Q)?\b/gi, "tap the Build button").replace(/\b(?:press|hit)\s+Q\b/gi, "tap the Build button")
+      .replace(/\bleft[- ]?click or press X\b/gi, "tap the Take button").replace(/\b(?:press|hit)\s+X\b/gi, "tap the Take button")
+      .replace(/\b(?:press|hit)\s+M\b/gi, "tap the Map button").replace(/\b(?:press|hit)\s+(?:Esc|Escape)\b/gi, "tap the Menu button")
+      .replace(/\(?\bHold Shift[^.)]*\)?\.?/gi, "").replace(/Click the world to look around[^.]*\.?/gi, "").replace(/\bclick\b/gi, "tap");
+  }
+  function clean(t) {
+    t = String(t == null ? "" : t);
+    if (/[<&]/.test(t)) t = plain(t);
+    t = t.replace(EMOJI, " ");
+    if (TOUCH) t = touchify(t);
+    t = t.replace(/\bABC\b/g, "A B C").replace(/\s*[\u00B7\u2022|]\s*/g, ", ").replace(/\s+/g, " ").replace(/^[\s,.:;]+/, "").trim();
+    return t;
+  }
+  function detectWho(raw, text) {
+    var m = /^\s*(Chomper|Elafee|Mommy Bear|Benny|Spiny|Flash)\s*:/i.exec(text);
+    if (m) return { who: whoFromName(m[1]), text: text.slice(m[0].length).trim() };
+    m = /\bI'?m (Chomper|Elafee|Mommy Bear|Spiny|Benny)\b/i.exec(text); if (m) return { who: whoFromName(m[1]), text: text };
+    return { who: null, text: text };
+  }
+
+  /* ---------------- voice choice ---------------- */
+  var voice = null;
+  function pickVoice() {
+    if (!TTS_OK) return;
+    var v = []; try { v = synth.getVoices() || []; } catch (e) {}
+    var en = v.filter(function (x) { return /^en([-_]|$)/i.test(x.lang); });
+    var us = en.filter(function (x) { return /en[-_]US/i.test(x.lang); });
+    var pref = /(samantha|ava\b|allison|zoe|nicky|aria|jenny|zira|google us english|natural)/i;
+    voice = us.filter(function (x) { return x.localService && pref.test(x.name); })[0] || us.filter(function (x) { return pref.test(x.name); })[0] ||
+      us.filter(function (x) { return x.localService; })[0] || us[0] || en.filter(function (x) { return x.localService; })[0] || en[0] || null;
+  }
+  if (TTS_OK) { pickVoice(); try { synth.addEventListener("voiceschanged", pickVoice); } catch (e) {} }
+
+  /* ---------------- the one speech owner ---------------- */
+  var Q = [], busy = null, lastCancelAt = 0, recent = {}, unlocked = false, held = [], lastPromptAt = 0, silentFails = 0, lastMain = "", lastWho = "chomper";
+  var spoken = [];     /* test hook: every line handed to the voice */
+  var utterKeep = [];
+  function voiceOn() { try { return A.voiceOn ? A.voiceOn() !== false : true; } catch (e) { return true; } }
+  function userActive() { try { return !!(navigator.userActivation && navigator.userActivation.hasBeenActive); } catch (e) { return false; } }
+  function splitText(t) {
+    var parts = t.match(/[^.!?]+[.!?]*\s*/g) || [t], out = [], cur = "";
+    parts.forEach(function (p) { if ((cur + p).length > 170 && cur) { out.push(cur.trim()); cur = p; } else cur += p; });
+    if (cur.trim()) out.push(cur.trim());
+    return out.length ? out : [t];
+  }
+  function estMs(t, rate) { return Math.max(1500, t.length * 80 / rate + 1500); }
+  function stale(it) { return it.kind === "toast" && now() - it.at > 4000; }
+  function say(text, o) {
+    o = o || {}; var kind = o.kind || "line";
+    var raw = text, t = clean(text); if (!t) return false;
+    var d = detectWho(raw, t); t = d.text; var who = o.who || d.who || lastWho || "me";
+    if (!t) return false;
+    if (!o.force) { var tk = kind + "|" + t; if (recent[tk] && now() - recent[tk] < 1500) return false; recent[tk] = now(); }
+    if (kind !== "toast" && kind !== "reply") lastMain = t;
+    if (d.who && kind !== "toast") lastWho = d.who;
+    if (!TTS_OK || !voiceOn()) { if (o.onFail) { try { o.onFail(); } catch (e) {} } return false; }
+    var it = { text: t, who: who, kind: kind, at: now(), chunks: splitText(t), ci: 0, onFail: o.onFail, slow: o.slow, volume: o.volume };
+    if (!unlocked && !userActive()) { if (kind !== "toast") { held.push(it); if (held.length > 3) held.shift(); } return true; }
+    unlocked = true;
+    enqueue(it, o);
+    return true;
+  }
+  function enqueue(it, o) {
+    var kind = it.kind; lastPromptAt = now();
+    if (kind === "reply") {
+      if (!o.append) { Q.length = 0; cancelCurrent(); }
+      Q.push(it);
+    } else if (kind === "prompt" || kind === "ui") {
+      if (!o.append) {
+        Q = Q.filter(function (x) { return x.kind === "reply" || x.kind === "line"; });
+        if (busy && (busy.kind === "prompt" || busy.kind === "ui" || busy.kind === "toast" || o.interrupt)) cancelCurrent();
+      }
+      Q.push(it);
+    } else if (kind === "toast") {
+      Q = Q.filter(function (x) { return !stale(x); });
+      if (busy && busy.kind !== "toast") { if (Q.length >= 2) return; }
+      if (Q.length >= 2) Q.shift();
+      Q.push(it);
+    } else {
+      Q = Q.filter(function (x) { return x.kind !== "toast"; });
+      if (busy && busy.kind === "toast") cancelCurrent();
+      if (o.interrupt) { Q.length = 0; cancelCurrent(); }
+      if (Q.length > 3) Q.shift();
+      Q.push(it);
+    }
+    pump();
+  }
+  function cancelCurrent() {
+    if (busy) { clearTimeout(busy.tm); clearTimeout(busy.tm2); busy = null; }
+    if (TTS_OK) { try { if (synth.speaking || synth.pending) { lastCancelAt = now(); synth.cancel(); } } catch (e) {} }
+  }
+  function stopSpeech() { Q.length = 0; held.length = 0; cancelCurrent(); }
+  function pump() {
+    if (busy) return;
+    var it; while ((it = Q.shift())) { if (!stale(it)) break; it = null; }
+    if (!it) return;
+    busy = it; speakChunk(it);
+  }
+  function speakChunk(it) {
+    if (busy !== it) return;
+    var wait = Math.max(0, 130 - (now() - lastCancelAt));
+    if (wait > 0) { setTimeout(function () { speakChunk(it); }, wait); return; }
+    var txt = it.chunks[it.ci], c = CHAR[it.who] || CHAR.me, rate = it.slow ? 0.6 : 0.85, done = false, started = false;
+    var u;
+    try {
+      u = new SU(txt); if (voice) { u.voice = voice; u.lang = voice.lang; } else u.lang = "en-US";
+      u.rate = rate; u.pitch = c.p; u.volume = typeof it.volume === "number" ? it.volume : 1;
+    } catch (e) { finish(true); return; }
+    function finish(failed) {
+      if (done || busy !== it) return; done = true; clearTimeout(it.tm); clearTimeout(it.tm2);
+      if (failed) { silentFails++; if (it.ci === 0 && it.onFail) { try { it.onFail(); } catch (e) {} } }
+      it.ci++;
+      if (!failed && it.ci < it.chunks.length) setTimeout(function () { speakChunk(it); }, 40);
+      else { busy = null; setTimeout(pump, 90); }
+    }
+    u.onstart = function () { started = true; silentFails = 0; clearTimeout(it.tm2); };
+    u.onend = function () { finish(false); };
+    u.onerror = function (e) {
+      var er = e && e.error;
+      if (er === "canceled" || er === "interrupted") return;
+      if (er === "not-allowed") { unlocked = false; held.push(it); busy = null; done = true; return; }
+      finish(true);
+    };
+    utterKeep.push(u); if (utterKeep.length > 6) utterKeep.shift(); window.__ezU = u;
+    spoken.push(txt); if (spoken.length > 80) spoken.shift();
+    it.tm = setTimeout(function () { try { synth.cancel(); lastCancelAt = now(); } catch (e) {} finish(false); }, estMs(txt, rate));
+    it.tm2 = setTimeout(function () { if (!started && !(synth.speaking)) { try { synth.cancel(); lastCancelAt = now(); } catch (e) {} finish(true); } }, 2800);
+    try { if (synth.paused) synth.resume(); synth.speak(u); } catch (e) { finish(true); }
+  }
+  function isSpeaking() { return !!busy || Q.length > 0; }
+  /* first real touch: let the held welcome speak unless he tapped a control (the game answers that tap itself) */
+  function onGesture(e) {
+    if (unlocked && !held.length) return;
+    if (e && e.isTrusted === false) return;
+    unlocked = true;
+    var h = held.splice(0, held.length), ctl = false;
+    try { var t = e && e.target; ctl = !!(t && t.closest && t.closest("a,button,input,select,textarea,[data-ch],[data-t],figure,.ezB,.ezS,.ezVRow,.ezVSheet,.overlay .card,canvas")); } catch (x) {}
+    if (ctl) return;
+    h.forEach(function (it) { enqueue(it, {}); });
+  }
+  ["pointerdown", "touchend", "click", "keydown"].forEach(function (n) { document.addEventListener(n, onGesture, { capture: true, passive: true }); });
+
+  /* route the games' own Speech.speak through the one owner so nothing ever overlaps */
+  function patchSpeech() {
+    var S = window.Speech; if (!S || S.__ezv || typeof S.speak !== "function") return;
+    var orig = S.speak; S.__ezv = true;
+    S.speak = function (text, opts) {
+      opts = opts || {};
+      try { if (!(S.available && S.available()) || !TTS_OK || !voiceOn()) return orig.call(S, text, opts); } catch (e) { return orig.call(S, text, opts); }
+      setTimeout(function () {
+        var recentPrompt = now() - lastPromptAt < 500;
+        say(text, { kind: "prompt", append: recentPrompt, interrupt: !recentPrompt, slow: !!opts.slow, force: true, onFail: opts.onFail });
+      }, 0);
+      return true;
+    };
+    var os = S.stop; S.stop = function () { stopSpeech(); if (os) try { os.call(S); } catch (e) {} };
+  }
+
+  /* ---------------- watching the page for text to read ---------------- */
+  function watch(el, fn, opts) {
+    if (typeof el === "string") el = document.getElementById(el);
+    if (!el) return null; opts = opts || {};
+    var t = 0, obs = new MutationObserver(function (recs) {
+      if (opts.filter && !recs.some(opts.filter)) return;
+      clearTimeout(t); t = setTimeout(function () { try { fn(el, recs); } catch (e) {} }, opts.delay == null ? 60 : opts.delay);
+    });
+    obs.observe(el, { childList: true, characterData: true, subtree: true, attributes: !!opts.attrs, attributeFilter: opts.attrs || undefined });
+    return obs;
+  }
+  function visible(el) { if (!el) return false; var r = el.getBoundingClientRect(); var cs = getComputedStyle(el); return r.width > 0 && r.height > 0 && cs.visibility !== "hidden" && cs.display !== "none"; }
+  function txt(el) { return el ? (el.innerText || el.textContent || "").replace(/\s+/g, " ").trim() : ""; }
+
+  /* ---------------- sounds: ding, and ducking the game's music ---------------- */
+  var dingCtx = null;
+  function ding() {
+    try {
+      if (!NativeAC) return;
+      if (!dingCtx) dingCtx = new NativeAC(); if (dingCtx.state === "suspended") dingCtx.resume();
+      var t = dingCtx.currentTime, o = dingCtx.createOscillator(), g = dingCtx.createGain();
+      o.type = "sine"; o.frequency.setValueAtTime(880, t); o.frequency.setValueAtTime(1175, t + 0.12);
+      g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.22, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.42);
+      o.connect(g); g.connect(dingCtx.destination); o.start(t); o.stop(t + 0.45);
+    } catch (e) {}
+  }
+  var ducks = [], duckOn = false, duckSafety = 0;
+  if (NativeAC && !NativeAC.__ezvWrapped) {
+    var D = function (o) {
+      var c = o === undefined ? new NativeAC() : new NativeAC(o);
+      try {
+        var g = c.createGain(); g.connect(c.destination);
+        Object.defineProperty(c, "destination", { configurable: true, get: function () { return g; } });
+        c.__ezDuck = g; ducks.push(c); if (duckOn) applyDuck(c, true);
+      } catch (e) {}
+      return c;
+    };
+    D.prototype = NativeAC.prototype; try { Object.setPrototypeOf(D, NativeAC); } catch (e) {}
+    D.__ezvWrapped = true;
+    try { window.AudioContext = D; } catch (e) {}
+    try { if (window.webkitAudioContext) window.webkitAudioContext = D; } catch (e) {}
+  }
+  function applyDuck(c, on) {
+    try { var g = c.__ezDuck.gain, t = c.currentTime; g.cancelScheduledValues(t); g.setTargetAtTime(on ? 0.12 : 1, t, 0.08); } catch (e) {}
+  }
+  function duck(on) {
+    duckOn = on; clearTimeout(duckSafety);
+    ducks.forEach(function (c) { applyDuck(c, on); });
+    try { if (A.duck) A.duck(on); } catch (e) {}
+    if (on) duckSafety = setTimeout(function () { duck(false); }, 15000);
+  }
+
+  /* ---------------- matching what Ezra says ---------------- */
+  var LETTER_WORDS = { a: "apple", b: "ball", c: "cat", d: "dog", e: "egg", f: "fish", g: "goat", h: "hat", i: "igloo", j: "jam", k: "kite", l: "lion", m: "moon", n: "nest", o: "octopus", p: "pig", q: "queen", r: "rabbit", s: "sun", t: "turtle", u: "umbrella", v: "van", w: "web", x: "fox", y: "yo-yo", z: "zebra" };
+  var LETTER_SOUND = { a: "a, like apple", b: "buh, like ball", c: "kuh, like cat", d: "duh, like dog", e: "eh, like egg", f: "fff, like fish", g: "guh, like goat", h: "huh, like hat", i: "ih, like igloo", j: "juh, like jam", k: "kuh, like kite", l: "lll, like lion", m: "mmm, like moon", n: "nnn, like nest", o: "oh, like octopus", p: "puh, like pig", q: "kwuh, like queen", r: "rrr, like rabbit", s: "sss, like sun", t: "tuh, like turtle", u: "uh, like umbrella", v: "vvv, like van", w: "wuh, like web", x: "ks, at the end of fox", y: "yuh, like yo-yo", z: "zzz, like zebra" };
+  var HOMO = { ay: "a", eh: "a", bee: "b", be: "b", see: "c", sea: "c", cee: "c", dee: "d", ee: "e", ef: "f", eff: "f", gee: "g", aitch: "h", eye: "i", jay: "j", kay: "k", okay: "k", el: "l", ell: "l", em: "m", en: "n", oh: "o", owe: "o", pea: "p", pee: "p", cue: "q", queue: "q", are: "r", ar: "r", ess: "s", tea: "t", tee: "t", you: "u", yew: "u", vee: "v", ex: "x", why: "y", wye: "y", zee: "z", zed: "z" };
+  var NUMS = { zero: 0, one: 1, won: 1, two: 2, to: 2, too: 2, three: 3, four: 4, for: 4, five: 5, six: 6, seven: 7, eight: 8, ate: 8, nine: 9, ten: 10 };
+  var SPECIES = [
+    [/\b(t rex|trex|tyrannosaurus( rex)?|tyrannosaurus|rex)\b/, "T-Rex", "A T-Rex! Big teeth and teeny tiny arms! Roar!"],
+    [/\b(triceratops|tri ?sera ?tops|tri sarah tops|three horn)\b/, "Triceratops", "Ooh, a Triceratops! Three big horns! Roar!"],
+    [/\b(stegosaurus|stego|stegosaur)\b/, "Stegosaurus", "A Stegosaurus! It has pointy plates on its back. Roar!"],
+    [/\b(velociraptor|velocirapter|velo|raptor)\b/, "Velociraptor", "A Velociraptor! So fast! Zoom zoom, roar!"],
+    [/\b(brachiosaurus|brachio|brachiosaur|long neck)\b/, "Brachiosaurus", "A Brachiosaurus! Its neck is super tall! Wow!"],
+    [/\b(ankylosaurus|ankylo|ankylosaur|ankle ?o ?saurus)\b/, "Ankylosaurus", "An Ankylosaurus! Armor and a big tail club! Boom!"],
+    [/\b(parasaurolophus|parasaur|para ?sore ?o ?lofus|para ?saur)\b/, "Parasaurolophus", "A Parasaurolophus! It has a long horn on its head. Toot toot!"],
+    [/\b(spinosaurus|spino|spinosaur)\b/, "Spinosaurus", "A Spinosaurus! A big sail on its back, and it loves to swim! Splash!"],
+    [/\b(pterodactyl|pteranodon|terra ?dactyl|pterosaur|pter a dactyl)\b/, "Pterodactyl", "A Pterodactyl! It flies up high in the sky! Whoosh!"],
+    [/\b(diplodocus|apatosaurus|brontosaurus)\b/, "Diplodocus", "A big long-necked dinosaur! Stomp, stomp, stomp!"],
+    [/\b(allosaurus|dilophosaurus|giganotosaurus|carnotaurus|baryonyx|iguanodon)\b/, "dinosaur", "Wow, that is a big dinosaur name! Roar!"],
+    [/\b(dinosaurs?|dino|dinos|dinosaur island)\b/, "dinosaur", "Dinosaurs are my favorite! Stomp, stomp, roar!"]
+  ];
+  function norm(s) { return String(s || "").toLowerCase().replace(/[^a-z0-9' ]+/g, " ").replace(/\s+/g, " ").trim(); }
+  var PICK = {};
+  function pick(key, arr) { var i = Math.floor(Math.random() * arr.length); if (arr.length > 1 && PICK[key] === i) i = (i + 1) % arr.length; PICK[key] = i; return arr[i]; }
+  var FRIEND_RX = [
+    ["chomper", /\b(chomper|chompa|chomp|champer|stomper|chumper|chomping)\b/],
+    ["elafee", /\b(elafee|elefee|elephant|ellie|elafi|alafee|a la fee|el a fee|elaphie|elephants)\b/],
+    ["bear", /\b(mommy bear|mama bear|mom bear|mommy|mama|momma|mom|bear)\b/],
+    ["spiny", /\b(spiny|spinny|spiney)\b/],
+    ["benny", /\b(benny|bennie|benji)\b/],
+    ["flash", /\bflash\b/]
+  ];
+  var EMO = {
+    hi: "\u{1F44B}", hug: "\u{1F917}", roar: "\u{1F996}", play: "\u26BD", love: "\u2764\uFE0F", sad: "\u{1F622}", mad: "\u{1F620}", bye: "\u{1F44B}", yes: "\u{1F44D}", no: "\u{1F44E}"
+  };
+  /* returns { who, intent, text, action } for a list of heard phrases */
+  function understand(alts, ctx) {
+    ctx = ctx || {};
+    var ns = (alts || []).map(norm).filter(Boolean); if (!ns.length) return null;
+    var all = " " + ns.join(" | ") + " ";
+    function has(rx) { return rx.test(all); }
+    var who = ctx.who || lastWho || "chomper", named = null;
+    for (var i = 0; i < FRIEND_RX.length; i++) { if (FRIEND_RX[i][1].test(all)) { named = FRIEND_RX[i][0]; break; } }
+    if (named) who = named;
+    var meName = (CHAR[who] || CHAR.chomper).n;
+    function R(intent, text, action) { return { who: who, intent: intent, text: text, action: action || null, named: named }; }
+    var first = ns[0];
+    /* species */
+    for (var s = 0; s < SPECIES.length; s++) {
+      if (SPECIES[s][0].test(all)) return R("species:" + SPECIES[s][1], SPECIES[s][2], "roar");
+    }
+    if (has(/\b(i love you|love you|i love|love)\b/)) return R("love", pick("love", ["I love you too, Ezra!", "Aww, I love you so much, Ezra!", "Big love right back, Ezra! Squeeze!"]), "hug");
+    if (has(/\b(thank you|thanks|thank)\b/)) return R("thanks", pick("thanks", ["You're so welcome, Ezra!", "Anytime, Ezra! You are the best!"]));
+    if (has(/\b(bye|goodbye|good bye|see you|see ya|good night|night night)\b/)) return R("bye", pick("bye", ["Bye bye, Ezra! Come back soon!", "See you soon, Ezra! Roar!"]));
+    if (has(/\b(sorry|i'?m sorry)\b/)) return R("sorry", "That's okay, Ezra. Everybody makes mistakes. Want a hug?");
+    if (has(/\b(sad|cry|crying|upset|hurt|ouch|miss)\b/)) return R("sad", pick("sad", ["It's okay to feel sad, Ezra. I'm right here. Want a hug?", "I'm here with you, Ezra. Big breath. Want a hug?"]), "hug");
+    if (has(/\b(scared|afraid|scary|frightened|nervous)\b/)) return R("scared", "It's okay, Ezra. I'm right here. You are safe and brave!");
+    if (has(/\b(mad|angry|so mad|furious|frustrated|hate)\b/)) return R("mad", "Mad is okay. Let's stomp it out together! Stomp, stomp, stomp!", "stomp");
+    if (has(/\b(tired|sleepy|sleep|nap|bed)\b/)) return R("tired", "Yawn! Let's take a calm breath together. In, and out. Nice.");
+    if (has(/\b(hungry|eat|eating|food|cookie|cookies|snack|treat|yum|candy)\b/)) return R("eat", "Yum yum! Chomp chomp! Cookies and cream are the best!");
+    if (has(/\b(happy|good|great|yay|awesome|fun|excited|silly|funny|haha|ha ha)\b/)) return R("happy", pick("happy", ["Yay! I'm so happy too, Ezra! Let's have fun!", "Hooray! Ha ha ha! You make me laugh, Ezra!"]), "cheer");
+    if (has(/\b(roar|rawr|rar|raar|grr+|growl|rah|raw)\b/)) return R("roar", pick("roar", ["ROAR! Rawr rawr! You roar just like a T-Rex, Ezra!", "ROOOAR! That was a big dinosaur roar, Ezra!"]), "roar");
+    if (has(/\b(hug|hugs|squeeze|cuddle|snuggle)\b/)) return R("hug", "Sending you a big squishy hug, Ezra! Squeeeeze!", "hug");
+    if (has(/\b(stomp|stomping)\b/)) return R("stomp", "Stomp, stomp, stomp! Boom boom! That shakes the ground!", "stomp");
+    if (has(/\b(jump|hop|bounce)\b/)) return R("jump", "Boing! Boing! Jump jump jump! Up we go!", "jump");
+    if (has(/\b(dance|dancing)\b/)) return R("dance", "Let's dance! Wiggle, wiggle, spin! Ta-da!");
+    if (has(/\b(run|running|zoom|fast)\b/)) return R("run", "Zoom zoom! Run run run! Faster, Ezra!");
+    if (has(/\b(fly|flying)\b/)) return R("fly", "Whoosh! Flap flap! Up in the sky!");
+    if (has(/\b(play|game|games|lets play|let's play)\b/)) return R("play", pick("play", ["Yay, let's play! Playing is the best, Ezra!", "Let's play! I'm ready, Ezra! Roar!"]), "play");
+    if (has(/\b(friend|friends|buddy)\b/)) return R("friend", "You are my best friend, Ezra! Friends forever!");
+    if (has(/\b(hi|hello|hey|hiya|howdy|good morning|good afternoon|yo)\b/)) return R("hi", pick("hi", ["Hi Ezra! I'm so happy to see you! Want a hug?", "Hello, Ezra! Roar! Let's play!"]), "greet");
+    if (named) return R("name", "Hi Ezra! It's me, " + meName + "! I heard you say my name!", "greet");
+    if (has(/\b(yes|yeah|yep|yup|ok|okay|sure|please)\b/)) return R("yes", "Yay! Yes! What should we do now, Ezra?");
+    if (has(/\b(no|nope|nah|not)\b/)) return R("no", "Okay, no problem, Ezra! Want a hug instead?");
+    /* letters and numbers (only for short phrases) */
+    var toks = first.split(" ");
+    if (toks.length <= 3) {
+      var L = null, N = null;
+      ns.forEach(function (p) {
+        var tk = p.split(" ").filter(function (x) { return x !== "letter" && x !== "the" && x !== "number"; });
+        if (tk.length === 1) { var w = tk[0]; if (/^[a-z]$/.test(w)) L = L || w; else if (HOMO[w]) L = L || HOMO[w]; if (NUMS[w] != null) N = N == null ? NUMS[w] : N; else if (/^\d{1,2}$/.test(w)) N = N == null ? +w : N; }
+      });
+      if (L && (N == null || /letter/.test(all))) return R("letter:" + L, "The letter " + L.toUpperCase() + "! " + L.toUpperCase() + " says " + LETTER_SOUND[L] + "!");
+      if (N != null) { var cnt = []; for (var k = 1; k <= Math.min(N, 10); k++) cnt.push(k); return R("number:" + N, "The number " + N + "!" + (N > 0 ? " " + cnt.join(", ") + "! Great counting, Ezra!" : "")); }
+    }
+    return R("fallback", pick("fb", ["Whoa, I heard you! Roar! Tell me more, Ezra!", "Ooh, I heard you, Ezra! Roar! Tell me more!"]));
+  }
+
+  /* ---------------- replies shown and spoken ---------------- */
+  var uiRow = null, uiSheet = null, uiBubble = null, uiTalk = null, uiHear = null, sheetTimer = 0, pending = null, lastReplyAt = 0;
+  function setBubble(who, text, small) {
+    if (!uiBubble) return;
+    var c = CHAR[who] || CHAR.me;
+    uiBubble.innerHTML = (c.n ? "<b>" + c.e + " " + c.n + ":</b> " : "") + escapeHtml(text) + (small ? "" : "");
+  }
+  function escapeHtml(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function openSheet(msg) {
+    if (!uiSheet) return; uiSheet.classList.add("open");
+    if (msg) { uiBubble.innerHTML = msg; }
+    clearTimeout(sheetTimer); sheetTimer = setTimeout(closeSheet, 20000);
+    fitSheet();
+  }
+  function closeSheet() { if (uiSheet) uiSheet.classList.remove("open"); clearTimeout(sheetTimer); }
+  function fitSheet() {
+    if (!uiSheet) return; uiSheet.style.transform = ""; uiSheet.style.transformOrigin = "";
+    try {
+      var kb = document.getElementById("ezKB"); if (!kb || !kb.classList.contains("open")) return;
+      var r = uiSheet.getBoundingClientRect(), k = kb.getBoundingClientRect();
+      if (r.right > k.left + 2 && r.left < k.right - 2 && r.bottom > k.top - 6) { var avail = k.top - 6 - r.top, s = Math.max(0.55, avail / r.height); uiSheet.style.transformOrigin = "50% 0"; uiSheet.style.transform = "scale(" + s.toFixed(2) + ")"; }
+    } catch (e) {}
+  }
+  function reply(res, opts) {
+    opts = opts || {};
+    if (!res) return;
+    lastReplyAt = now();
+    if (res.named || res.who) lastWho = res.who || lastWho;
+    setBubble(res.who, res.text);
+    if (uiSheet && !uiSheet.classList.contains("open")) openSheet();
+    clearTimeout(sheetTimer); sheetTimer = setTimeout(closeSheet, 20000);
+    say(res.text, { kind: "reply", who: res.who, append: !!opts.append, force: true });
+    try { if (A.act) A.act(res); } catch (e) {}
+    fitSheet();
+  }
+  /* what he said -> character answers */
+  function handleHeard(alts) {
+    alts = (alts || []).filter(Boolean); if (!alts.length) return noSpeechReply();
+    var ns = alts.map(norm);
+    /* yes / no to a pending question */
+    if (pending && now() < pending.until) {
+      var all = " " + ns.join(" | ") + " ";
+      if (/\b(yes|yeah|yep|yup|ok|okay|sure|correct|right|that'?s it)\b/.test(all)) { var p = pending; pending = null; clearPicks(); setBubble(p.who || lastWho, p.yesText || "Yay!"); say(p.yesText || "Yay!", { kind: "reply", who: p.who, force: true }); setTimeout(function () { try { p.yes(); } catch (e) {} }, p.delay == null ? 350 : p.delay); return; }
+      if (/\b(no|nope|nah|wrong|not)\b/.test(all)) { var q = pending; pending = null; clearPicks(); setBubble(q.who || lastWho, q.noText || "Okay!"); say(q.noText || "Okay!", { kind: "reply", who: q.who, force: true }); if (q.no) try { q.no(); } catch (e) {} return; }
+    }
+    var ctx = { who: (A.speaker && A.speaker()) || lastWho };
+    var pre = null; try { pre = A.onHeard ? A.onHeard(ns, alts, ctx) : null; } catch (e) { pre = null; }
+    if (pre) { if (!pre.silent) reply(pre); return; }
+    reply(understand(alts, ctx));
+  }
+  function noSpeechReply() {
+    var who = (A.speaker && A.speaker()) || lastWho;
+    reply({ who: who, intent: "none", text: "I didn't catch that, Ezra. Tap Talk and try again, or tap a picture!" });
+    openSheet();
+  }
+  function askConfirm(o) { pending = { who: o.who, yes: o.yes, no: o.no, yesText: o.yesText, noText: o.noText, until: now() + 25000, delay: o.delay }; reply({ who: o.who, text: o.text, intent: "confirm" }); }
+  function clearPicks() { [].forEach.call(document.querySelectorAll(".ezv-pick"), function (e) { e.classList.remove("ezv-pick"); }); }
+  /* picture quick replies */
+  var QUICK = [["roar", "\u{1F996}", "Roar!", "roar"], ["hug", "\u{1F917}", "Hug", "hug"], ["play", "\u26BD", "Play", "let's play"], ["hi", "\u{1F44B}", "Hi", "hi"], ["yes", "\u{1F44D}", "Yes", "yes"],
+    ["no", "\u{1F44E}", "No", "no"], ["love", "\u2764\uFE0F", "Love you", "i love you"], ["sad", "\u{1F622}", "Sad", "i feel sad"], ["mad", "\u{1F620}", "Mad", "i feel mad"], ["bye", "\u{1F44B}", "Bye", "bye"]];
+  function quick(q) {
+    ding2();
+    stopSpeech();
+    var who = (A.speaker && A.speaker()) || lastWho;
+    say(q[2].replace(/!$/, "") + "!", { kind: "reply", who: "kid", force: true });
+    var phrase = q[3];
+    setTimeout(function () {
+      if ((q[0] === "yes" || q[0] === "no") && pending && now() < pending.until) { handleHeard([phrase]); return; }
+      var pre = null; try { pre = A.onHeard ? A.onHeard([norm(phrase)], [phrase], { who: who, quick: q[0] }) : null; } catch (e) {}
+      var res = pre || understand([phrase], { who: who });
+      if (res) { res.who = res.who || who; reply(res, { append: true }); }
+    }, 60);
+  }
+  function ding2() { /* tiny tap sound is the game's own; nothing needed here */ }
+
+  /* ---------------- listening ---------------- */
+  var rec = null, listening = false, micBlocked = false, heardFinal = null, heardInterim = "", recTimers = [], recStartedAt = 0, micWhy = "";
+  function getRec() {
+    if (rec || !SR) return rec;
+    try { rec = new SR(); } catch (e) { rec = null; return null; }
+    rec.lang = "en-US"; rec.interimResults = true; rec.continuous = false; rec.maxAlternatives = 5;
+    rec.onresult = function (ev) {
+      var alts = [], fin = false;
+      for (var i = ev.resultIndex; i < ev.results.length; i++) {
+        var r = ev.results[i]; if (r.isFinal) fin = true;
+        if (i === ev.results.length - 1) { for (var j = 0; j < r.length; j++) alts.push(r[j].transcript); }
+      }
+      if (!alts.length) return;
+      if (fin) heardFinal = alts; else heardInterim = alts[0];
+      if (uiBubble) uiBubble.innerHTML = "<i>\u{1F442} " + escapeHtml(alts[0]) + "</i>";
+    };
+    rec.onerror = function (ev) {
+      var er = ev && ev.error; micWhy = er || "";
+      if (er === "not-allowed" || er === "service-not-allowed" || er === "audio-capture") { micBlocked = true; markTalk(); }
+    };
+    rec.onend = function () { endListening(); };
+    return rec;
+  }
+  function clearRecTimers() { recTimers.forEach(clearTimeout); recTimers = []; }
+  function markTalk() {
+    if (!uiTalk) return;
+    uiTalk.classList.toggle("listening", listening);
+    uiTalk.classList.toggle("off", micBlocked && !listening);
+    var lb = uiTalk.querySelector(".lb"), ic = uiTalk.querySelector(".ic");
+    if (listening) { ic.textContent = "\u{1F3A4}"; lb.textContent = "Listening\u2026"; }
+    else if (!SR || micBlocked) { ic.textContent = "\u{1F4AC}"; lb.textContent = "Pick one!"; }
+    else { ic.textContent = "\u{1F3A4}"; lb.textContent = "Talk!"; }
+  }
+  function onTalk() {
+    if (listening) { try { rec.stop(); } catch (e) {} return; }
+    stopSpeech();
+    var who = (A.speaker && A.speaker()) || lastWho;
+    if (!SR || micBlocked || !getRec()) {
+      setBubble(who, micBlocked ? "Let's use the picture buttons! Tap one." : "Tap a picture to talk to me!");
+      openSheet(); say(micBlocked ? "Let's use the picture buttons!" : "Tap a picture to talk to me!", { kind: "reply", who: who, force: true });
+      return;
+    }
+    heardFinal = null; heardInterim = ""; micWhy = "";
+    duck(true); ding();
+    openSheet("<i>\u{1F3A4} I'm listening, Ezra!</i>");
+    listening = true; recStartedAt = now(); markTalk();
+    setTimeout(function () {
+      try { rec.start(); } catch (e) { if (!(e && /already/i.test(String(e.message || e)))) { listening = false; micBlocked = micBlocked || false; micWhy = "start-failed"; endListening(true); return; } }
+      recTimers.push(setTimeout(function () { if (listening && !heardFinal && !heardInterim) { try { rec.stop(); } catch (e) {} } }, 6500));
+      recTimers.push(setTimeout(function () { if (listening) { try { rec.stop(); } catch (e) {} } }, 12000));
+      recTimers.push(setTimeout(function () { if (listening) endListening(); }, 14000));
+    }, 150);
+  }
+  function endListening(forced) {
+    if (!listening && !forced) return;
+    listening = false; clearRecTimers(); duck(false); markTalk();
+    var alts = heardFinal || (heardInterim ? [heardInterim] : null);
+    var why = micWhy;
+    setTimeout(function () {
+      if (alts) handleHeard(alts);
+      else if (micBlocked) { var who = (A.speaker && A.speaker()) || lastWho; reply({ who: who, text: "Let's use the picture buttons! Tap one.", intent: "blocked" }); openSheet(); }
+      else if (why === "network") { var w2 = (A.speaker && A.speaker()) || lastWho; reply({ who: w2, text: "I can't hear well without the internet. Tap a picture!", intent: "net" }); openSheet(); }
+      else noSpeechReply();
+    }, 300);
+  }
+
+  /* ---------------- buttons ---------------- */
+  function makeRow(cls) {
+    var row = document.createElement("div"); row.className = "ezVRow " + (cls || ""); row.id = "ezVRow";
+    row.innerHTML =
+      "<button type='button' tabindex='-1' class='ezVBtn hear wiggle' id='ezVHear' aria-label='Hear again'><span class='ic'>\u{1F50A}</span><span class='lb'>Hear<br>again</span></button>" +
+      "<button type='button' tabindex='-1' class='ezVBtn talk' id='ezVTalk' aria-label='Talk'><span class='ic'>\u{1F3A4}</span><span class='lb'>Talk!</span></button>" +
+      "<button type='button' tabindex='-1' class='ezVBtn pics' id='ezVPics' aria-label='Picture buttons'><span class='ic'>\u{1F4AC}</span><span class='lb'>Pictures</span></button>";
+    uiRow = row; uiHear = row.querySelector("#ezVHear"); uiTalk = row.querySelector("#ezVTalk");
+    function tap(el, fn) { el.addEventListener("click", function (e) { e.preventDefault(); e.stopPropagation(); try { el.blur(); } catch (x) {} fn(); }); el.addEventListener("pointerdown", function (e) { e.stopPropagation(); }); el.addEventListener("contextmenu", function (e) { e.preventDefault(); }); }
+    tap(uiHear, hearAgain); tap(uiTalk, onTalk);
+    tap(row.querySelector("#ezVPics"), function () { if (uiSheet.classList.contains("open")) closeSheet(); else { setBubble((A.speaker && A.speaker()) || lastWho, "Tap a picture to talk to me!"); openSheet(); } });
+    markTalk();
+    return row;
+  }
+  function makeSheet(cls) {
+    var s = document.createElement("div"); s.className = "ezVSheet " + (cls || ""); s.id = "ezVSheet";
+    var g = QUICK.map(function (q, i) { return "<button type='button' tabindex='-1' class='ezVQ " + (q[0] === "yes" || q[0] === "no" || q[0] === "love" ? q[0] : "") + "' data-q='" + i + "' aria-label='" + q[2] + "'><span>" + q[1] + "</span>" + q[2] + "</button>"; }).join("");
+    s.innerHTML = "<div class='ezVBubble' id='ezVBubble'></div><button type='button' tabindex='-1' class='ezVClose' aria-label='Close'>\u2716</button><div class='ezVGrid'>" + g + "</div>";
+    uiSheet = s; uiBubble = s.querySelector("#ezVBubble");
+    s.addEventListener("pointerdown", function (e) { e.stopPropagation(); });
+    s.addEventListener("click", function (e) {
+      e.stopPropagation();
+      var b = e.target.closest && e.target.closest(".ezVQ"); if (b) { try { b.blur(); } catch (x) {} quick(QUICK[+b.getAttribute("data-q")]); clearTimeout(sheetTimer); sheetTimer = setTimeout(closeSheet, 20000); return; }
+      if (e.target.closest && e.target.closest(".ezVClose")) closeSheet();
+    });
+    return s;
+  }
+  var hearedOnce = false;
+  function hearAgain() {
+    if (uiHear) uiHear.classList.remove("wiggle");
+    hearedOnce = true;
+    stopSpeech(); unlocked = true;
+    var t = ""; try { t = A.hearText ? A.hearText() : ""; } catch (e) {}
+    if (!t) t = lastMain || "Hi Ezra! Tap Talk and tell me something!";
+    var parts = Array.isArray(t) ? t : [t];
+    parts.forEach(function (p, i) { if (p) say(p, { kind: "reply", append: i > 0, force: true, who: (typeof p === "object" ? p.who : undefined) }); });
+    try { if (A.afterHear) A.afterHear(); } catch (e) {}
+  }
+
+  /* ---------------- init ---------------- */
+  function init(adapter) {
+    A = adapter || {};
+    if (A.eWord) eWordFn = A.eWord;
+    patchSpeech();
+    var row = makeRow(A.rowClass || "ezv-flow"), sheet = makeSheet(A.sheetClass || "");
+    document.body.appendChild(sheet);
+    if (A.mount) A.mount(row, sheet); else document.body.appendChild(row);
+    if (A.onReady) A.onReady();
+    /* when a voice-less browser cannot talk, the text stays on screen and Hear again is hidden */
+    if (!TTS_OK) uiHear.style.display = "none";
+    markTalk();
+    window.addEventListener("pagehide", function () { stopSpeech(); duck(false); });
+    document.addEventListener("visibilitychange", function () { if (document.hidden) { stopSpeech(); duck(false); try { if (listening) rec.stop(); } catch (e) {} } });
+  }
+  window.EZVoice = {
+    init: init, say: say, stop: stopSpeech, watch: watch, clean: clean, plain: plain, visible: visible, txt: txt, understand: understand, norm: norm, handleHeard: handleHeard, reply: reply, askConfirm: askConfirm,
+    openSheet: openSheet, closeSheet: closeSheet, clearPicks: clearPicks, CHAR: CHAR, LETTER_WORDS: LETTER_WORDS, HOMO: HOMO, NUMS: NUMS, whoFromName: whoFromName, hearAgain: hearAgain, onTalk: onTalk, duck: duck,
+    who: function (w) { if (w) lastWho = w; return lastWho; }, isSpeaking: isSpeaking, setEWord: function (f) { eWordFn = f; }, row: function () { return uiRow; }, sheet: function () { return uiSheet; },
+    spoken: function () { return spoken.slice(); }, state: function () { return { listening: listening, micBlocked: micBlocked, unlocked: unlocked, held: held.length, queued: Q.length, busy: !!busy, ducked: duckOn, sr: !!SR, tts: TTS_OK, voice: voice ? voice.name : null, pending: !!pending, silentFails: silentFails, hearedOnce: hearedOnce }; },
+    patchSpeech: patchSpeech, quickList: QUICK, markTalk: markTalk, fitSheet: fitSheet, setPending: function (p) { pending = p; }, touch: TOUCH
+  };
+})();
+
+/* EzraWorld voice: Dino Island adapter (EB-2). The game had no speech at all: banners, prompts, toasts and panels are read aloud here.
+   Also: the on-screen prompt is a big tappable button on phones, and the pink button names what it will do (HUG / OPEN / TALK). */
+(function () {
+  var V = window.EZVoice, DW = window.__DW; if (!V || !DW) return;
+  var TOUCH = !!window.EZ_TOUCH, root = document.documentElement;
+  function $(id) { return document.getElementById(id); }
+  var send = window.EZ_sendKey;
+  var promptLabel = "", promptKey = "", lastPromptSaid = {}, lastObjAt = 0, objSaid = "";
+
+  /* ---- what the pink button does right now ---- */
+  function pinkFor(label) {
+    var l = (label || "").toLowerCase();
+    if (!l) return ["\u{1F917}", "HUG<br>TALK", "Hug Talk"];
+    if (/gift|present|box|chest|open|door|portal|code/.test(l)) return ["\u{1F381}", "OPEN", "Open"];
+    if (/hug/.test(l)) return ["\u{1F917}", "HUG", "Hug"];
+    if (/campfire|sit by/.test(l)) return ["\u{1F525}", "SIT", "Sit"];
+    if (/prayer|pray/.test(l)) return ["\u{1F64F}", "PRAY", "Pray"];
+    if (/zip|ride/.test(l)) return ["\u{1F6A1}", "RIDE", "Ride"];
+    if (/pick up|take|grab|wand/.test(l)) return ["\u270B", "GRAB", "Grab"];
+    if (/talk|say hi|chomper|mommy|benny|puppies|cookies|treat|right|flash/.test(l)) return ["\u{1F4AC}", "TALK", "Talk"];
+    return ["\u{1F446}", "TAP", "Tap"];
+  }
+  function paintPink(label) {
+    var b = $("ezTalk"); if (!b) return; var sp = b.querySelector("span"); if (!sp) return;
+    var p = pinkFor(label), h = p[0] + " " + p[1];
+    if (sp.__h !== h) { sp.__h = h; sp.innerHTML = h; }
+  }
+  V.setEWord(function () { var p = pinkFor(promptLabel); return promptLabel ? p[2] : "Hug Talk"; });
+
+  /* ---- the prompt ("E Hug Elafee"): label, key, tap-to-act, spoken once ---- */
+  function readPrompt() {
+    var p = $("prompt"); if (!p) return;
+    var shown = p.classList.contains("show"), label = "", key = "";
+    if (shown) {
+      var k = p.querySelector("kbd"); key = k ? (k.textContent || "").trim().toUpperCase() : "";
+      var c = p.cloneNode(true); [].forEach.call(c.querySelectorAll("kbd"), function (x) { x.remove(); }); label = (c.textContent || "").replace(/\s+/g, " ").trim();
+    }
+    if (p.getAttribute("data-k") !== (shown ? key : "")) { if (shown && key) p.setAttribute("data-k", key); else p.removeAttribute("data-k"); }
+    if (label !== promptLabel || key !== promptKey) {
+      promptLabel = label; promptKey = key;
+      if (TOUCH) paintPink(key === "E" ? label : "");
+      if (label) {
+        var last = lastPromptSaid[label] || 0, t = Date.now();
+        if (t - last > 20000) {
+          lastPromptSaid[label] = t;
+          var tip = "";
+          if (TOUCH) tip = key === "F" ? " Tap the Lantern button." : " Tap the pink " + pinkFor(label)[2] + " button, or tap here.";
+          var short = lastPromptSaid.__tips = (lastPromptSaid.__tips || 0) + 1;
+          V.say(label + "!" + (short <= 4 ? tip : ""), { kind: "toast" });
+        }
+      }
+    }
+  }
+  setInterval(readPrompt, 180);
+  var pr = $("prompt");
+  if (pr && TOUCH) {
+    var tapDown = function (e) {
+      e.preventDefault(); e.stopPropagation();
+      var k = pr.getAttribute("data-k") || "E", code = "Key" + k, key = k.toLowerCase();
+      if (send) { send("keydown", key, code); setTimeout(function () { send("keyup", key, code); }, 70); } else if (k === "E") DW.useAction();
+    };
+    pr.addEventListener("pointerdown", tapDown);
+    pr.addEventListener("click", function (e) { e.preventDefault(); e.stopPropagation(); });
+  }
+
+  /* ---- rewrite "press E" in what is shown on a phone ---- */
+  var KEYWORD = [
+    [/(press|hit|push)\s+(?:the\s+)?(?:<kbd[^>]*>)?\s*E\s*(?:<\/kbd>)?(?:\s+key)?/gi, "tap the pink <b>button</b>"],
+    [/(press|hit|push)\s+(?:the\s+)?(?:<kbd[^>]*>)?\s*F\s*(?:<\/kbd>)?(?:\s+key)?/gi, "tap the <b>Lantern</b> button"],
+    [/(press|hit)\s+(?:the\s+)?(?:<kbd[^>]*>)?\s*Space\s*(?:<\/kbd>)?/gi, "tap the green <b>JUMP</b> button"],
+    [/(press|hit)\s+(?:the\s+)?(?:<kbd[^>]*>)?\s*Q\s*(?:<\/kbd>)?/gi, "tap the <b>Build</b> button"],
+    [/(press|hit)\s+(?:the\s+)?(?:<kbd[^>]*>)?\s*X\s*(?:<\/kbd>)?/gi, "tap the <b>Take</b> button"],
+    [/(press|hit)\s+(?:the\s+)?(?:<kbd[^>]*>)?\s*M\s*(?:<\/kbd>)?/gi, "tap the <b>Map</b> button"]
+  ];
+  function rewrite(el, obs) {
+    if (!TOUCH || !el) return;
+    var h = el.innerHTML, n = h;
+    KEYWORD.forEach(function (k) { n = n.replace(k[0], k[1]); });
+    n = n.replace(/<kbd>\s*E\s*<\/kbd>/gi, "pink button").replace(/<kbd>\s*F\s*<\/kbd>/gi, "Lantern button");
+    if (n !== h) { el.innerHTML = n; if (obs) try { obs.takeRecords(); } catch (e) {} }
+  }
+  var SKIP_TOAST = /^(saved|saving)\b/i, SKIP_ANY = /^\s*$/;
+  var msgObs = V.watch("msg", function (el) { rewrite(el, msgObs); if (el.classList.contains("show") || true) V.say(el.innerHTML, { kind: "line" }); }, { delay: 80 });
+  var toastObs = V.watch("toast", function (el) { rewrite(el, toastObs); var t = el.textContent || ""; if (SKIP_TOAST.test(t) || SKIP_ANY.test(t)) return; V.say(t, { kind: "toast" }); }, { delay: 80 });
+  var hintEl = document.getElementById("hint");
+  if (hintEl && TOUCH) { var hObs = V.watch(hintEl, function (el) { rewrite(el, hObs); }, { delay: 0 }); rewrite(hintEl, hObs); }
+
+  /* ---- objective ---- */
+  function objText() { var t = $("objTitle"), h = $("hint"); return ((t ? V.txt(t) : "") + ". " + (h ? V.txt(h) : "")).replace(/\s+/g, " ").trim(); }
+  setInterval(function () {
+    var o = objText(); if (!o || o === objSaid || o === ". ") return;
+    if (!DW.active()) { objSaid = o; return; }
+    if (Date.now() - lastObjAt < 8000) return;
+    objSaid = o; lastObjAt = Date.now(); V.say(o, { kind: "toast" });
+  }, 1500);
+
+  /* ---- panels / overlays ---- */
+  var SKIP_OV = { ovHelp: 1, ovFile: 1, ovCam: 1, ovBook: 1, ovMap: 1 };
+  function ovText(ov) {
+    if (ov.id === "ovTitle") return "Welcome to Ezra's Dino Island! Tap the green Play button.";
+    if (ov.id === "ovMenu") return "Paused. Take a break any time. Tap Keep playing when you are ready.";
+    var c = ov.querySelector(".card") || ov, hs = c.querySelector("h1,h2,h3"), out = [];
+    if (hs) out.push((hs.textContent || "").trim());
+    var ps = [].slice.call(c.querySelectorAll("p,.big,.lead,li")).filter(V.visible).slice(0, 3);
+    ps.forEach(function (p) { var t = (p.textContent || "").replace(/\s+/g, " ").trim(); if (t) out.push(t); });
+    return out.join(". ").slice(0, 300);
+  }
+  var ovState = {};
+  [].forEach.call(document.querySelectorAll(".overlay"), function (ov) {
+    ovState[ov.id] = ov.classList.contains("open");
+    new MutationObserver(function () {
+      var open = ov.classList.contains("open"), was = ovState[ov.id]; ovState[ov.id] = open;
+      if (open && !was && !SKIP_OV[ov.id]) setTimeout(function () { V.say(ovText(ov), { kind: "ui", force: true }); }, 250);
+    }).observe(ov, { attributes: true, attributeFilter: ["class"] });
+    var card = ov.querySelector(".card");
+    if (card && (ov.id === "ovLoop" || ov.id === "ovGerm" || ov.id === "ovDone" || ov.id === "ovMom")) V.watch(card, function () { if (ov.classList.contains("open") && !SKIP_OV[ov.id]) V.say(ovText(ov), { kind: "ui" }); }, { delay: 450 });
+  });
+  function openOverlay() { var o = document.querySelectorAll(".overlay.open"); return o.length ? o[o.length - 1] : null; }
+
+  /* ---- who is near, and what happens when he talks ---- */
+  var NEAR = { chomper: "chomper", elafee: "elafee", mommybear: "bear", benny: "benny", puppies: "benny", flash: "flash" };
+  function nearWho() { try { return NEAR[DW.nearest()] || null; } catch (e) { return null; } }
+  function press(k, code) { if (send) { send("keydown", k, code); setTimeout(function () { send("keyup", k, code); }, 80); } }
+  V.init({
+    page: "dino", rowClass: "ezv-fixed", sheetClass: "ezv-dino",
+    voiceOn: function () { return true; },
+    speaker: function () { return nearWho() || V.who(); },
+    hearText: function () {
+      var o = openOverlay(); if (o) return ovText(o);
+      var m = $("msg"), parts = [];
+      if (m && m.classList.contains("show")) parts.push(V.txt(m)); else parts.push(objText());
+      if (promptLabel) parts.push(promptLabel + "!" + (TOUCH ? " Tap the pink " + pinkFor(promptLabel)[2] + " button." : ""));
+      return parts.join(" ");
+    },
+    act: function (res) {
+      if (!DW.active()) return;
+      var near = null; try { near = DW.nearest(); } catch (e) {}
+      var i = res.intent || "";
+      if ((res.action === "hug" || i === "hug") && (near === "elafee" || near === "chomper" || near === "mommybear" || near === "benny")) { setTimeout(function () { DW.useAction(); }, 900); }
+      else if ((i === "hi" || i === "name") && (near === "chomper" || near === "mommybear" || near === "elafee" || near === "benny")) { setTimeout(function () { DW.useAction(); }, 900); }
+      else if (i === "jump") { press(" ", "Space"); }
+    },
+    duck: function (on) {
+      try { var a = DW.actx(), m = DW.music; if (!a || !m) return; m.duckUntil = on ? a.currentTime + 20 : 0; DW.setMusic(); } catch (e) {}
+    },
+    mount: function (row) { document.body.appendChild(row); }
+  });
+  if (openOverlay()) V.say(ovText(openOverlay()), { kind: "ui" });
+})();
+</script>
 </body>
 </html>
