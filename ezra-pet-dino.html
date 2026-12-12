@@ -116,12 +116,146 @@ a{touch-action:manipulation}
 .card button{min-height:50px;border-radius:16px;background:#eef4ff;box-shadow:0 3px 0 #b9c9e8;font-weight:800;font-size:16px;padding:6px 12px;display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:left}
 .card button b{border-radius:10px;padding:2px 10px;background:#2e9d62;color:#fff;font-size:14px}.card button b.off{background:#999}
 .card button[hidden]{display:none}.card .note{margin:0;font-size:13px;opacity:.7}
-</style><script id="ezAudioJs">
+#ezRA{--ezRAtop:66px;transform-origin:50% 0}
+</style><style id="ezRaCss">/* EzraWorld Mommy Bear read-along bar (Dec 12, 2026) */
+.ezRA { position: fixed; z-index: 58; left: 50%; top: calc(var(--ezRAtop, 8px) + env(safe-area-inset-top, 0px)); transform: translateX(-50%) scale(.92); width: min(calc(100vw - 20px), 620px); box-sizing: border-box;
+  display: none; align-items: center; gap: 10px; padding: 8px 12px 8px 8px; border-radius: 28px; cursor: pointer; opacity: 0; transition: opacity .25s, transform .25s;
+  background: linear-gradient(180deg, #fffaf0, #ffeccf); border: 4px solid #fff; box-shadow: 0 0 0 3px #f0b46a, 0 8px 22px rgba(90,50,10,.35);
+  font-family: 'Century Gothic', 'Avenir Next', 'Trebuchet MS', 'Segoe UI', system-ui, Arial, sans-serif; color: #4a2c12; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.ezRA.on { display: flex; opacity: 1; transform: translateX(-50%) scale(1); }
+.ezRA.on.idle { opacity: .0; pointer-events: none; }
+.ezRA.waiting { animation: ezRAwait 1.1s ease-in-out infinite; }
+.ezRA.pop { animation: ezRAin .35s ease-out; }
+.ezRAb { flex: 0 0 auto; width: 66px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.ezRAe { width: 54px; height: 54px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 34px; line-height: 1; background: radial-gradient(circle at 35% 30%, #ffe2b8, #f6a95b 70%); border: 3px solid #fff; box-shadow: 0 3px 0 #c97b2c; }
+.ezRAn { margin-top: 3px; font: 900 10px/1 'Segoe UI', system-ui, Arial, sans-serif; color: #a8541a; text-align: center; white-space: nowrap; }
+.ezRAt { position: relative; flex: 1 1 auto; min-width: 0; --ezRAfs: clamp(18px, 4.9vw, 25px); font-size: var(--ezRAfs); line-height: 1.6; max-height: 4.8em; overflow: hidden; font-weight: 900; letter-spacing: 0; text-align: left; word-spacing: 0; }
+.ezRAs { flex: 0 0 auto; width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 20px; background: #fff; box-shadow: 0 2px 0 #e2b987; }
+.ezW { display: inline-block; padding: 0 5px; margin: 0; line-height: 1.35; border-radius: 14px; transition: background .12s, transform .12s, color .12s; }
+.ezW.ezWd { background: rgba(255, 190, 90, .22); color: #6b4423; }
+.ezW.ezWa { background: linear-gradient(180deg, #ffe24d, #ffc400); color: #3a1f00; transform: scale(1.14); box-shadow: 0 2px 0 #d99a00, 0 0 12px rgba(255, 200, 0, .8); }
+@keyframes ezRAin { from { transform: translateX(-50%) scale(.9); } to { transform: translateX(-50%) scale(1); } }
+@keyframes ezRAwait { 0%, 100% { box-shadow: 0 0 0 3px #f0b46a, 0 8px 22px rgba(90,50,10,.35); } 50% { box-shadow: 0 0 0 7px #ffd23f, 0 8px 22px rgba(90,50,10,.35); } }
+@media (orientation: landscape) and (max-height: 520px) {
+  .ezRA { width: min(calc(100vw - 20px), 560px); padding: 5px 10px 5px 6px; gap: 8px; border-radius: 22px; }
+  .ezRAb { width: 54px; } .ezRAe { width: 40px; height: 40px; font-size: 25px; } .ezRAn { font-size: 9px; }
+  .ezRAt { --ezRAfs: clamp(16px, 3.4vw, 20px); max-height: 3.2em; line-height: 1.6; } .ezRAs { width: 32px; height: 32px; font-size: 16px; }
+}
+@media (prefers-reduced-motion: reduce) { .ezRA, .ezW { transition: none; } .ezRA.waiting, .ezRA.pop { animation: none; } }
+</style>
+<script id="ezRaJs">/* EzraWorld Mommy Bear read-along (Dec 12, 2026): a big, warm reading bar. While a line is spoken aloud every word lights up in turn,
+   so Ezra can learn to read by following Mommy Bear's voice. Tap the bar to hear the line again.
+   Words follow the voice's own word marks (onboundary) when the phone sends them, otherwise a smooth timer weighted by word length. */
+(function () {
+  if (window.EZReadAlong) return;
+  var WHO = { bear: ["\u{1F43B}", "Mommy Bear"], me: ["\u{1F43B}", "Mommy Bear"], chomper: ["\u{1F996}", "Chomper"], elafee: ["\u{1F418}", "Elafee"], spiny: ["\u{1F995}", "Spiny"], benny: ["\u{1F436}", "Benny"], flash: ["\u26A1", "Flash"], kid: ["\u{1F9D2}", "Ezra"] };
+  var bar = null, badgeEl = null, nameEl = null, txtEl = null, words = [], text = "", curWho = "bear", replayFn = null, act = -1, cfg = null, raf = 0, hideT = 0, lastTapAt = 0, enabled = true, begun = 0;
+  var now = function () { return Date.now(); };
+  function mount() {
+    if (bar || !document.body) return !!bar;
+    bar = document.createElement("div"); bar.id = "ezRA"; bar.className = "ezRA"; bar.setAttribute("role", "button"); bar.setAttribute("aria-label", "Mommy Bear is reading. Tap to hear it again.");
+    bar.innerHTML = "<div class='ezRAb'><span class='ezRAe'></span><small class='ezRAn'></small></div><div class='ezRAt'></div><div class='ezRAs' aria-hidden='true'>\u{1F50A}</div>";
+    badgeEl = bar.querySelector(".ezRAe"); nameEl = bar.querySelector(".ezRAn"); txtEl = bar.querySelector(".ezRAt");
+    ["pointerdown", "touchstart", "mousedown"].forEach(function (n) { bar.addEventListener(n, function (e) { e.stopPropagation(); }); });
+    bar.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+    bar.addEventListener("click", function (e) {
+      e.preventDefault(); e.stopPropagation();
+      if (now() - lastTapAt < 500) return; lastTapAt = now();
+      if (window.__ezGestureAt && now() - window.__ezGestureAt < 700) return;   /* this very tap already started the reading */
+      if (now() - begun < 450 && act < 0 && !bar.classList.contains("waiting")) return;
+      try { if (window.speechSynthesis) window.speechSynthesis.resume(); } catch (x) {}
+      if (replayFn) { try { replayFn(); } catch (x) {} }
+    });
+    document.body.appendChild(bar);
+    return true;
+  }
+  function stopLoop() { if (raf) { cancelAnimationFrame(raf); raf = 0; } }
+  function paint(i) {
+    var n = words.length, k;
+    for (k = 0; k < n; k++) {
+      var w = words[k], c = k < i ? "ezW ezWd" : k === i ? "ezW ezWa" : "ezW";
+      if (w.className !== c) w.className = c;
+    }
+    act = i;
+    if (i >= 0 && i < n && txtEl) {
+      /* keep the lit word on the 2nd visible line, with whole lines showing */
+      var w2 = words[i], lh = words[0].offsetHeight || 30, row = w2.offsetTop, want = Math.max(0, row - lh * 1.18);
+      if (Math.abs(txtEl.scrollTop - want) > 2 && (row < txtEl.scrollTop + 1 || row + lh > txtEl.scrollTop + txtEl.clientHeight - 1)) txtEl.scrollTop = want;
+    }
+  }
+  /* o: { text, who, replay, waiting } - shows the whole line, nothing lit yet */
+  function begin(o) {
+    if (!enabled || !o || !o.text || !mount()) return;
+    stopLoop(); cfg = null; clearTimeout(hideT); begun = now();
+    var same = text === o.text && words.length;
+    text = o.text; curWho = o.who || "bear"; replayFn = o.replay || null;
+    var w = WHO[curWho] || WHO.bear; badgeEl.textContent = w[0]; nameEl.textContent = w[1];
+    if (!same || bar.classList.contains("done")) {
+      txtEl.textContent = ""; words = []; txtEl.scrollTop = 0;
+      var re = /\S+/g, m, last = 0;
+      while ((m = re.exec(text))) {
+        if (m.index > last) txtEl.appendChild(document.createTextNode(" "));
+        var s = document.createElement("span"); s.className = "ezW"; s.textContent = m[0]; txtEl.appendChild(s); words.push(s); last = m.index + m[0].length;
+      }
+    }
+    act = -1; paint(-1);
+    bar.classList.remove("done", "idle", "pop"); bar.classList.toggle("waiting", !!o.waiting); bar.classList.add("on");
+    void bar.offsetWidth; bar.classList.add("pop");
+  }
+  /* a chunk (one sentence group) of the line just started being spoken. base = how many words came before it */
+  function chunk(chunkText, base, rate) {
+    if (!bar || !words.length) return;
+    stopLoop(); bar.classList.remove("waiting");
+    var starts = [], ws = [], re = /\S+/g, m, total = 0;
+    while ((m = re.exec(chunkText))) {
+      var wd = m[0], len = wd.replace(/[^A-Za-z0-9']/g, "").length, wt = Math.max(2, len) + 1.5;
+      if (/[.!?]["')]*$/.test(wd)) wt += 6; else if (/[,;:\u2014-]["')]*$/.test(wd)) wt += 3;
+      starts.push(m.index); ws.push(wt); total += wt;
+    }
+    if (!starts.length) return;
+    var ms = Math.max(500, total * 66 / Math.max(0.4, rate || 0.85));
+    cfg = { base: base, starts: starts, ws: ws, total: total, ms: ms, t0: now(), hit: false, n: starts.length };
+    if (base > words.length - 1) return;
+    paint(base);
+    var c = cfg;
+    (function tick() {
+      if (cfg !== c) return;
+      if (!c.hit) {
+        var p = Math.min(0.97, (now() - c.t0) / c.ms) * c.total, acc = 0, i = 0;
+        while (i < c.n - 1 && acc + c.ws[i] <= p) { acc += c.ws[i]; i++; }
+        if (c.base + i !== act) paint(c.base + i);
+      }
+      raf = requestAnimationFrame(tick);
+    })();
+  }
+  /* the voice told us exactly which word it is on */
+  function boundary(ci) {
+    if (!cfg || !words.length) return;
+    cfg.hit = true;
+    var i = 0; for (var k = 0; k < cfg.n; k++) { if (cfg.starts[k] <= ci) i = k; else break; }
+    if (cfg.base + i !== act) paint(cfg.base + i);
+  }
+  function endChunk() { if (!cfg) return; stopLoop(); var e = cfg.base + cfg.n; cfg = null; if (words.length) paint(Math.min(e, words.length)); }
+  function pause() { stopLoop(); cfg = null; }
+  function done() {
+    stopLoop(); cfg = null; if (!bar || !words.length) return;
+    paint(words.length); bar.classList.add("done"); bar.classList.remove("waiting");
+    clearTimeout(hideT); hideT = setTimeout(function () { if (bar) bar.classList.add("idle"); }, 14000);
+  }
+  function hide() { stopLoop(); cfg = null; clearTimeout(hideT); if (bar) bar.classList.remove("on", "waiting"); }
+  window.EZReadAlong = {
+    begin: begin, chunk: chunk, boundary: boundary, endChunk: endChunk, pause: pause, done: done, hide: hide, enable: function (on) { enabled = on !== false; if (!enabled) hide(); },
+    state: function () { return { on: !!(bar && bar.classList.contains("on")), text: text, who: curWho, words: words.length, active: act, hit: !!(cfg && cfg.hit), waiting: !!(bar && bar.classList.contains("waiting")), done: !!(bar && bar.classList.contains("done")) }; },
+    tap: function () { if (bar) bar.click(); }
+  };
+})();
+</script>
+<script id="ezAudioJs">
 /* EzraWorld phone sound fix (Dec 12, 2026): unlock sound, music and the reading voice on phones and tablets.
    Phones only let sound start from a real touch. iPhone Safari does not always count "pointerdown", and it mutes
    Web Audio (sound effects and music) when the Ring/Silent switch is on silent, unless the page says it is playback.
    On every real touch we: mark the page as playback (iOS 17+), resume every AudioContext the games made,
-   play one silent sample, and wake the reading voice once. Desktop keyboard/mouse play is unchanged. */
+   and play one silent sample. Desktop keyboard/mouse play is unchanged. */
 (function () {
   var AC = window.AudioContext || window.webkitAudioContext;
   var made = [];
@@ -135,7 +269,7 @@ a{touch-action:manipulation}
   function hookState(c) {
     try { c.addEventListener("statechange", function () { if (c.state !== "running" && c.state !== "closed" && !document.hidden && unlocked) setTimeout(function () { resumeAll(); }, 50); }); } catch (e) {}
   }
-  var unlocked = false, speechWoke = false, silentEl = null;
+  var unlocked = false, silentEl = null;
   var micMode = false;
   function session() { try { if (navigator.audioSession) { var want = micMode ? "play-and-record" : "playback"; if (navigator.audioSession.type !== want) navigator.audioSession.type = want; } } catch (e) {} }
   function resumeAll() {
@@ -152,17 +286,12 @@ a{touch-action:manipulation}
       var p = silentEl.play(); if (p && p.catch) p.catch(function () {});
     } catch (e) {}
   }
-  function wakeSpeech() {
-    if (speechWoke) return; speechWoke = true;
-    try {
-      if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) return;
-      var u = new SpeechSynthesisUtterance(" "); u.volume = 0; u.rate = 2;
-      window.speechSynthesis.speak(u);
-    } catch (e) {}
-  }
+  /* NOTE: this file never touches speechSynthesis. An earlier version spoke a silent " " (volume 0) here on the first touch,
+     which wedges the iPhone speech queue so the real read-aloud lines were dropped. The reading voice is unlocked by voice.js
+     (and the Pet Dinosaur page) by speaking real words inside the first tap. */
   function unlock(e) {
     if (e && e.isTrusted === false) return;
-    session(); resumeAll(); silentBuffer(); silentMedia(); wakeSpeech();
+    session(); resumeAll(); silentBuffer(); silentMedia();
     unlocked = true;
   }
   session();
@@ -268,14 +397,30 @@ var SND = {
 function snd(n) { soundLog.push(n); if (soundLog.length > 60) soundLog.shift(); if (!S.sfx) return; try { SND[n](); } catch (e) {} }
 
 /* ---------- read-aloud (window.ezVoiceSpeak from voice.js when present, otherwise the browser voice) ---------- */
-var synth = window.speechSynthesis || null, vpick = null, sid = 0, speaking = false, spokeN = 0, lastSpoken = "", finT = 0, spoken = [];
-function pickVoice() { try { var v = synth.getVoices() || [], en = v.filter(function (x) { return /^en/i.test(x.lang); }); vpick = en.filter(function (x) { return x.localService && /US/i.test(x.lang); })[0] || en[0] || null; } catch (e) {} }
+var synth = window.speechSynthesis || null, vpick = null, sid = 0, speaking = false, spokeN = 0, lastSpoken = "", finT = 0, spoken = [], lastCancelAt = 0;
+/* iPhone / iPad Safari: never assign u.voice (silent there); the built-in default voice always speaks. Speech is started synchronously inside taps. */
+var IOS = /iPhone|iPad|iPod/i.test(navigator.userAgent || "") || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+window.__ezUtterances = window.__ezUtterances || [];   /* keeps live utterances referenced so Safari cannot garbage-collect one mid-sentence */
+function pickVoice() { if (IOS) { vpick = null; return; } try { var v = synth.getVoices() || [], en = v.filter(function (x) { return /^en/i.test(x.lang); }); vpick = en.filter(function (x) { return x.localService && /US/i.test(x.lang); })[0] || en[0] || null; } catch (e) {} }
 if (synth) { pickVoice(); try { synth.addEventListener("voiceschanged", pickVoice); } catch (e) {} }
+function RAx() { return window.EZReadAlong || null; }
+/* the read-along bar sits on top of the play area (under the buttons and the First/Then strip), never over the buttons */
+function placeRA() {
+  try {
+    var e = document.getElementById("ezRA"), st = $("stage"); if (!e || !st) return; var r = st.getBoundingClientRect();
+    e.style.top = Math.round(r.top + 6) + "px"; e.style.left = Math.round(r.left + r.width / 2) + "px"; e.style.width = Math.min(Math.round(r.width - 8), 620) + "px";
+  } catch (x) {}
+}
+window.addEventListener("resize", placeRA);
 function stopSpeak() {
   sid++; speaking = false; clearTimeout(finT);
   try { if (typeof window.ezVoiceStop === "function") window.ezVoiceStop(); } catch (e) {}
-  try { if (synth) synth.cancel(); } catch (e) {}
+  try { if (RAx()) RAx().pause(); } catch (e) {}
+  /* cancel() only when something is really being said (cancel + speak in one tick wedges iPhone speech) */
+  try { if (synth && (synth.speaking || synth.pending)) { lastCancelAt = Date.now(); synth.cancel(); } } catch (e) {}
 }
+/* before his first tap the phone may not talk: show Mommy Bear's line, glowing, and read it on his first tap */
+function showWaiting(text) { try { if (RAx() && text) { RAx().begin({ text: text, who: "bear", waiting: true, replay: function () { speak(text, { keep: true }); } }); placeRA(); } } catch (e) {} }
 function speak(text, opts) {
   opts = opts || {}; var my = ++sid, done = false; spokeN++; speaking = true; lastAct = Date.now(); clearTimeout(finT);
   if (!opts.keep) lastSpoken = text;
@@ -288,13 +433,26 @@ function speak(text, opts) {
     try { var r = window.ezVoiceSpeak(text, { interrupt: true, rate: .85, onend: fin }); used = true; if (r && typeof r.then === "function") r.then(fin, fin); finT = setTimeout(fin, est + 1500); } catch (e) { used = false; }
   }
   if (!used && synth && window.SpeechSynthesisUtterance) {
-    try {
-      synth.cancel();
-      var u = new SpeechSynthesisUtterance(text); if (vpick) { u.voice = vpick; u.lang = vpick.lang; } else u.lang = "en-US";
-      u.rate = .85; u.pitch = 1.1; u.volume = 1; u.onend = fin; u.onerror = fin;
-      synth.speak(u); if (synth.paused) synth.resume();
-      finT = setTimeout(fin, est * 1.3 + 2000); /* iOS Safari sometimes never fires onend */
-    } catch (e) { finT = setTimeout(fin, est); }
+    var RA = RAx(), shown = false;
+    try { if (RA) { RA.begin({ text: text, who: "bear", replay: function () { speak(text, { keep: true }); } }); placeRA(); } } catch (e) {}
+    var go = function () {
+      if (my !== sid) return;
+      try {
+        var u = new SpeechSynthesisUtterance(text); if (!IOS && vpick) { u.voice = vpick; u.lang = vpick.lang; } else u.lang = "en-US";
+        u.rate = .85; u.pitch = 1.1; u.volume = 1;
+        u.onstart = function () { shown = true; if (my === sid && RA) { try { RA.chunk(text, 0, .85); } catch (e) {} } };
+        u.onboundary = function (e) { try { if (my === sid && RA && e && (e.name === "word" || e.name === undefined) && typeof e.charIndex === "number") RA.boundary(e.charIndex); } catch (x) {} };
+        u.onend = function () { var k = window.__ezUtterances.indexOf(u); if (k >= 0) window.__ezUtterances.splice(k, 1); if (my === sid) { if (RA) { try { RA.endChunk(); RA.done(); } catch (e) {} } fin(); } };
+        u.onerror = function (e) { if (e && (e.error === "canceled" || e.error === "interrupted")) return; if (my === sid) { try { if (RA) RA.pause(); } catch (x) {} fin(); } };
+        window.__ezUtterances.push(u); if (window.__ezUtterances.length > 12) window.__ezUtterances.shift();
+        try { synth.resume(); } catch (e) {}
+        synth.speak(u);
+        setTimeout(function () { if (!shown && my === sid && RA) { try { RA.chunk(text, 0, .85); } catch (e) {} } }, 1100);
+        finT = setTimeout(fin, est * 1.3 + 2000); /* iOS Safari sometimes never fires onend */
+      } catch (e) { finT = setTimeout(fin, est); }
+    };
+    /* nothing speaking: speak right now (inside the tap). Something speaking: cancel, then wait ~90 ms before the next line */
+    if (synth.speaking || synth.pending) { try { lastCancelAt = Date.now(); synth.cancel(); } catch (e) {} setTimeout(go, 90); } else go();
   } else if (!used) finT = setTimeout(fin, est);
 }
 
@@ -635,13 +793,20 @@ $("gpReset").onclick = function () {
 };
 
 /* ---------- start ---------- */
-document.addEventListener("pointerdown", function () {
+/* First REAL tap (touchend / click only; iPhone does not count pointerdown). Inside the tap: wake the sound, resume the voice and read the screen with real words.
+   If he tapped a button, that button's own click reads its line, so only an empty-spot tap reads the welcome here. */
+function firstTap(e) {
   lastAct = Date.now();
-  if (!gestured) { gestured = true; A(); var n0 = spokeN; setTimeout(function () { if (spokeN === n0 && !listening) speak(view === "care" ? "Welcome back, Ezra! " + screenPrompt() : screenPrompt()); }, 350); }
-}, true);
+  try { if (synth) synth.resume(); } catch (x) {}
+  if (gestured) return; gestured = true; A();
+  var t = e && e.target, ctl = false; try { ctl = !!(t && t.closest && t.closest("button,a,#ft,.sin *,#stage *")); } catch (x) {}
+  if (!ctl && !listening) speak(view === "care" ? "Welcome back, Ezra! " + screenPrompt() : screenPrompt());
+}
+["touchend", "click"].forEach(function (n) { document.addEventListener(n, firstTap, true); });
+document.addEventListener("pointerdown", function () { lastAct = Date.now(); }, true);
 document.addEventListener("visibilitychange", function () { if (document.hidden) { stopSpeak(); cancelListen(); } });
 renderAll();
-try { speak(screenPrompt()); } catch (e) {}
+try { showWaiting(view === "care" ? "Welcome back, Ezra! " + screenPrompt() : screenPrompt()); } catch (e) {}
 /* test and voice.js hooks */
 window.EZ_PET = {
   state: function () { return JSON.parse(JSON.stringify(S)); }, view: function () { return view; }, spoken: function () { return spoken.slice(); }, sounds: function () { return soundLog.slice(); },
