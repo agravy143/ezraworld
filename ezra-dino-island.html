@@ -212,6 +212,23 @@
   #runGlow { position: fixed; inset: 0; pointer-events: none; z-index: 4; opacity: 0; transition: opacity .3s; background: radial-gradient(ellipse at center, rgba(255, 205, 110, 0) 52%, rgba(255, 196, 96, .30) 80%, rgba(255, 150, 80, .48) 100%); }
   #runGlow.on { opacity: 1; }
 </style>
+<style id="ezPreCss">
+#giftAsk{font-size:clamp(24px,6.4vw,32px);font-weight:900;margin:6px 0 2px;line-height:1.2}
+.preShow{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px;font-size:clamp(42px,11vw,62px);line-height:1.1;margin:6px 0}
+.preShow span{display:inline-flex;flex-direction:column;align-items:center}
+.preNumbered .preShow span::after{content:attr(data-n);font:900 22px/1 system-ui,Arial,sans-serif;color:#FFD447;margin-top:2px}
+.prePlus{font-size:.8em;color:#FFD447;margin:0 8px}
+#giftForm.preOpts{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin:10px 0 4px}
+.preBtn{min-width:92px;min-height:78px;padding:6px 18px;font:900 46px/1 system-ui,'Segoe UI',Arial,sans-serif;border:4px solid #fff;border-radius:22px;background:linear-gradient(180deg,#ffe07a,#f0a81c);color:#3a2300;box-shadow:0 6px 0 #b97a08;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.preBtn.preEmo{font-size:50px;background:linear-gradient(180deg,#fff,#e6f4ff);box-shadow:0 6px 0 #9cc0e0}
+.preBtn:active{transform:translateY(3px)}
+.preBtn.preNo{animation:preShake .45s;opacity:.55}
+@keyframes preShake{0%,100%{transform:translateX(0)}20%{transform:translateX(-9px)}40%{transform:translateX(9px)}60%{transform:translateX(-5px)}80%{transform:translateX(5px)}}
+#giftHint{font-size:22px;font-weight:800;min-height:1.4em!important;margin:4px 0}
+html:has(#ovGift.open) #bhvPath{display:none!important}
+@media (orientation:landscape) and (max-height:520px){#ovGift.open{align-items:flex-start;padding-top:calc(84px + env(safe-area-inset-top,0px))}#ovGift .card{max-height:calc(100vh - 92px);padding:8px 18px}#ovGift .card:has(#giftLock:not([hidden])) #giftTitle{display:none}}
+@media (orientation:landscape) and (max-height:520px){.preShow{font-size:40px;margin:2px 0}.preBtn{min-height:60px;min-width:80px;font-size:36px}.preBtn.preEmo{font-size:38px}#giftAsk{font-size:22px;margin:2px 0}#giftHint{font-size:18px;margin:2px 0}#giftForm.preOpts{margin:4px 0 2px}}
+</style>
 <script id="ezAudioJs">
 /* EzraWorld phone sound fix (Dec 12, 2026): unlock sound, music and the reading voice on phones and tablets.
    Phones only let sound start from a real touch. iPhone Safari does not always count "pointerdown", and it mutes
@@ -303,7 +320,7 @@
 <div class="overlay open" id="ovTitle">
   <div class="card" style="max-width:620px;text-align:center">
     <h1>Ezra's Dino Island</h1>
-    <p class="big">Grass green, sky blue, and all yours. Explore with Chomper, check out what you find, collect coins and gold rings, and open gift boxes with secret codes.</p>
+    <p class="big">Grass green, sky blue, and all yours. Explore with Chomper, check out what you find, collect coins and gold rings, and open surprise gift boxes.</p>
     <p id="titleInfo"></p>
     <div class="row" style="justify-content:center">
       <button type="button" class="btn go" id="btnPlay">Play</button>
@@ -357,10 +374,10 @@
   <div class="card" style="max-width:520px;text-align:center">
     <h2 id="giftTitle">Gift box</h2>
     <div id="giftLock">
-      <p>This gift box opens with a secret code. The code is the answer:</p>
+      <p id="giftAsk"></p>
       <div class="giftq" id="giftQ"></div>
-      <form id="giftForm"><input type="number" id="giftIn" autocomplete="off" style="width:150px;text-align:center"> <button type="submit" class="btn go">Open</button></form>
-      <p id="giftHint" style="color:#FFE7A6;min-height:2.6em"></p>
+      <div id="giftForm" class="preOpts"></div>
+      <p id="giftHint" style="color:#FFE7A6"></p>
     </div>
     <div id="giftOpen" hidden><p class="big" id="giftReward"></p></div>
     <div class="row" style="justify-content:center"><button type="button" class="btn" data-close>Close</button></div>
@@ -5642,14 +5659,22 @@ var Behavior = (function () {
     on("bhvSaveFor", function () { setSaving(it.id); openShop("Saving for the " + it.name + ". Every right answer gets you closer."); }); on("bhvBack", function () { openShop(); });
   }
   function askMath(it) {
-    var bal = st().bank.acct.checking, left = bal - it.price, who = pick(["Elafee", "Mommy Bear", "Chomper"]);
-    var ch = [left, left + 100, left >= 10 ? left - 10 : left + 10].filter(function (v, i, a) { return a.indexOf(v) === i; }).sort(function (a, b) { return a - b; });
-    showPanel("math", "<h3>Money math</h3>" + line(who, "You have " + money(bal) + " and the " + it.name + " costs " + money(it.price) + ". How much will you have left?") + "<p class='bhvSmall'>Just for fun. You can buy either way.</p>" +
-      "<div class='bhvBtns'>" + ch.map(function (v) { return "<button class='bhvBtn' data-ans='" + v + "'>" + money(v) + "</button>"; }).join("") + "</div>" + btns([["bhvSkip", "Skip", "s"]]));
+    /* PRESCHOOL (Dec 12, 2026): count 1 to 5 coins with 3 big buttons, instead of subtracting dollars */
+    var who = pick(["Elafee", "Mommy Bear", "Chomper"]), n = 1 + Math.floor(Math.random() * 5), coins = "";
+    for (var i = 0; i < n; i++) coins += "\uD83E\uDE99";
+    var c = [n - 1, n + 1, n + 2, n - 2].filter(function (x) { return x >= 1 && x <= 5 && x !== n; }).sort(function () { return Math.random() - 0.5; });
+    var ch = [n, c[0], c[1]].sort(function (a, b) { return a - b; });
+    function say1(t) { try { if (window.EZVoice) EZVoice.say(t, { kind: "ui", force: true }); } catch (e) {} }
+    showPanel("math", "<h3>Coin counting</h3>" + line(who, "Count the coins! How many?") + "<div style='font-size:46px;line-height:1.2;text-align:center;margin:6px 0'>" + coins + "</div>" +
+      "<div class='bhvBtns' style='justify-content:center'>" + ch.map(function (v) { return "<button class='bhvBtn' style='min-width:80px;min-height:64px;font-size:36px;font-weight:900' data-ans='" + v + "'>" + v + "</button>"; }).join("") + "</div><p class='bhvSmall' id='bhvPreHint' style='min-height:1.3em;font-size:18px'></p>" + btns([["bhvSkip", "Skip", "s"]]));
+    say1("Count the coins! How many?");
     panel.querySelectorAll("[data-ans]").forEach(function (b) { b.onclick = function () {
-      var v = +b.getAttribute("data-ans"), right = v === left, g = 0; if (right) g = earn(PAY.MATH_RIGHT, "other", "Money math");
-      change(function (B) { B.log.push({ at: Date.now(), game: cfg.game, k: "math", stars: 0, right: right }); });
-      showPanel("math", "<h3>Money math</h3>" + (right ? "<p>That's right! " + money(bal) + " minus " + money(it.price) + " is " + money(left) + ". Nice subtracting.</p><p class='act'>Bonus: +" + money(g) + " direct deposit.</p>" : "<p>Not yet. " + money(bal) + " minus " + money(it.price) + " is " + money(left) + ".</p>") + btns([["bhvGoPay", "Pay with my card", "t"], ["bhvBack", "Back to the shop", "s"]]));
+      var v = +b.getAttribute("data-ans");
+      if (v !== n) { b.style.opacity = ".5"; var hh = $b("bhvPreHint"); if (hh) hh.textContent = "Almost! Try counting again!"; say1("Almost! Try counting again!"); return; }
+      var g = earn(PAY.MATH_RIGHT, "other", "Coin counting");
+      change(function (B) { B.log.push({ at: Date.now(), game: cfg.game, k: "math", stars: 0, right: true }); });
+      showPanel("math", "<h3>Coin counting</h3><p>" + "Yes! Great counting, Ezra!" + "</p><p style='font-size:40px;text-align:center'>" + coins + "</p><p class='act'>Bonus: +" + money(g) + "</p>" + btns([["bhvGoPay", "Pay with my card", "t"], ["bhvBack", "Back to the shop", "s"]]));
+      say1("Yes! Great counting, Ezra!");
       on("bhvGoPay", function () { confirmPay(it); }); on("bhvBack", function () { openShop(); }); }; });
     on("bhvSkip", function () { confirmPay(it); });
   }
@@ -12422,21 +12447,45 @@ var MHMotion = (function () {
       }
     } else S.math.streak = 0;
   }
+  /* ======================= Gift boxes: PRESCHOOL puzzles (Dec 12, 2026, Mom: "this all needs to be pre-school level").
+     Counting 1 to 5, putting together up to 5, colors and shapes. 3 big tap buttons, no typing, no times tables, wrong taps never close the box. */
+  var PRE_THINGS = [["🦕", "dinosaurs"], ["⭐", "stars"], ["🍎", "apples"], ["❤️", "hearts"], ["🐻", "bears"], ["🧁", "cupcakes"]], PRE_PICK = [{"ask": "Tap the red heart!", "ans": "❤️", "opts": ["❤️", "💙", "💚"]}, {"ask": "Tap the blue heart!", "ans": "💙", "opts": ["💙", "❤️", "💛"]}, {"ask": "Tap the green heart!", "ans": "💚", "opts": ["💚", "💜", "❤️"]}, {"ask": "Tap the yellow heart!", "ans": "💛", "opts": ["💛", "💙", "💜"]}, {"ask": "Which one is the star?", "ans": "⭐", "opts": ["⭐", "🔴", "🟦"]}, {"ask": "Which one is the circle?", "ans": "🔴", "opts": ["🔴", "🔺", "⭐"]}, {"ask": "Which one is the square?", "ans": "🟦", "opts": ["🟦", "⭐", "🔴"]}, {"ask": "Which one is the triangle?", "ans": "🔺", "opts": ["🔺", "🟦", "🔴"]}, {"ask": "Tap the dinosaur!", "ans": "🦕", "opts": ["🦕", "🐶", "🐱"]}, {"ask": "Tap the apple!", "ans": "🍎", "opts": ["🍎", "🍌", "🍇"]}];
+  function preRnd(n) { return Math.floor(Math.random() * n); }
+  function preMix(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = preRnd(i + 1), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  function preNums(n) { var c = preMix([n - 1, n + 1, n + 2, n - 2].filter(function (x) { return x >= 1 && x <= 5 && x !== n; })); return [n, c[0], c[1]].sort(function (a, b) { return a - b; }); }
+  function preRow(e, n) { var s = ""; for (var i = 0; i < n; i++) s += "<span>" + e + "</span>"; return s; }
+  function makePreProblem() {
+    var r = Math.random(), th = PRE_THINGS[preRnd(PRE_THINGS.length)];
+    if (r < 0.5) { var n = 1 + preRnd(5); return { type: "count", ask: "Count the " + th[1] + "! How many?", show: "<div class='preShow'>" + preRow(th[0], n) + "</div>", ans: n, opts: preNums(n), miss: "Almost! Try counting again!" }; }
+    if (r < 0.75) { var a = 1 + preRnd(2), b = 1 + preRnd(a === 1 ? 3 : 2);
+      return { type: "add", ask: "Put them together! How many now?", show: "<div class='preShow'>" + preRow(th[0], a) + "<b class='prePlus'>+</b>" + preRow(th[0], b) + "</div>", ans: a + b, opts: preNums(a + b), miss: "Almost! Count them all together!" }; }
+    var p = PRE_PICK[preRnd(PRE_PICK.length)];
+    return { type: "pick", ask: p.ask, show: "", ans: p.ans, opts: preMix(p.opts), miss: "Almost! Try another one!" };
+  }
+  function preSay(t) { try { if (window.EZVoice) EZVoice.say(t, { kind: "ui", force: true }); } catch (e) {} }
+  window.__ezGift = function () { return ui.problem; };
+  window.__ezGiftTest = function () { if (!S.gifts.length) { S.giftSeq += 1; S.gifts.push({ id: S.giftSeq, level: Math.max(0, S.levels.indexOf(LV())), x: player.pos.x + 2, y: player.pos.y, z: player.pos.z, color: "#E2A72E" }); rebuildGifts(); } openGift(S.gifts[0]); return ui.problem; };  /* test hook */
   function openGift(g) {
-    ui.giftId = g.id; ui.tries = 0; ui.problem = makeProblem();
+    ui.giftId = g.id; ui.tries = 0; ui.problem = makePreProblem();
+    var p = ui.problem;
     $("giftTitle").textContent = "Gift box";
-    $("giftQ").textContent = ui.problem.show[0] + " \u00D7 " + ui.problem.show[1] + " = ?";
-    $("giftHint").textContent = ""; $("giftIn").value = "";
+    $("giftAsk").textContent = p.ask;
+    $("giftQ").innerHTML = p.show; $("giftQ").classList.remove("preNumbered");
+    $("giftHint").textContent = "";
+    $("giftForm").innerHTML = p.opts.map(function (o, i) { return "<button type='button' class='preBtn" + (p.type === "pick" ? " preEmo" : "") + "' data-i='" + i + "' aria-label='" + o + "'>" + o + "</button>"; }).join("");
     $("giftLock").hidden = false; $("giftOpen").hidden = true;
-    openPanel("gift"); bodyGiftSetup(); setTimeout(function () { $("giftIn").focus(); }, 30);
+    openPanel("gift"); bodyGiftSetup();
   }
-  function tryCode(e) {
-    e.preventDefault();
-    var p = ui.problem, v = parseInt($("giftIn").value, 10); if (!p) return;
-    if (isNaN(v)) { $("giftHint").textContent = "Type a number for the code."; return; }
-    if (v === p.a * p.b) { if (ui.tries === 0) recordFact(p, true); S.totals.codesRight += 1; giveReward(); }
-    else { if (ui.tries === 0) recordFact(p, false); ui.tries += 1; save(); $("giftHint").textContent = "Not quite, try again. " + hint(p, ui.tries); $("giftIn").select(); }
+  function preAnswer(i, el) {
+    var p = ui.problem; if (!p || $("giftLock").hidden) return false;
+    if (p.opts[i] === p.ans) { S.totals.codesRight += 1; giveReward(); setTimeout(function () { preSay("Yay! You did it! The gift box is open!"); }, 150); return true; }
+    ui.tries += 1; el = el || $("giftForm").querySelector("[data-i='" + i + "']");
+    if (el) { el.classList.remove("preNo"); void el.offsetWidth; el.classList.add("preNo"); }
+    $("giftHint").textContent = p.miss; preSay(p.miss);
+    if ((p.type === "count" || p.type === "add") && ui.tries >= 2) { [].forEach.call($("giftQ").querySelectorAll(".preShow span"), function (s, k) { s.setAttribute("data-n", k + 1); }); $("giftQ").classList.add("preNumbered"); }
+    return false;
   }
+  function tryCode(e) { if (e && e.preventDefault) e.preventDefault(); }
   function giveReward() {
     var idx = -1; S.gifts.forEach(function (g, i) { if (g.id === ui.giftId) idx = i; });
     if (idx < 0) return;
@@ -12444,7 +12493,7 @@ var MHMotion = (function () {
     var item = MERCH[S.merchIdx % MERCH.length]; S.merchIdx += 1; S.merch.push(item); S.coins += 10;
     var extra = ""; if (S.totals.gifts % 2 === 1) { S.treats += 2; extra = " Plus 2 cookies and cream treats for Chomper!"; }
     writeNow(); rebuildGifts(); updateHUD(); sfx("ring");
-    $("giftLock").hidden = true; $("giftOpen").hidden = false; $("giftTitle").textContent = "Code accepted!";
+    $("giftLock").hidden = true; $("giftOpen").hidden = false; $("giftTitle").textContent = "You did it!";
     $("giftReward").innerHTML = "The gift box pops open! You got: <b style='color:#FFD447'>" + esc(item) + "</b> and <span class='coin'></span>10 coins." + extra;
     burst(player.pos.clone().add(new T.Vector3(-Math.sin(player.yaw) * 1.5, 1, -Math.cos(player.yaw) * 1.5)), 0xFFD447, 60);
     if (LV().home) checkHomeDone();
@@ -12696,22 +12745,15 @@ var MHMotion = (function () {
   function bodyGiftSetup() {
     var g = $("giftBody"); if (g) g.remove();
     if (!body.on || !ui.problem) return;
-    var p = ui.problem, ans = p.a * p.b, a = p.a, b = p.b;
-    var cands = [a * (b + 1), a * (b - 1), (a + 1) * b, (a - 1) * b, ans + 2, ans - 2, ans + 10, ans - 10];
-    cands = cands.filter(function (x, i) { return x > 0 && x !== ans && cands.indexOf(x) === i; }).sort(function () { return Math.random() - 0.5; });
-    var opts = [ans, cands[0], cands[1]].sort(function () { return Math.random() - 0.5; });
-    body.giftOpts = opts; body.giftNo = {}; body.needDown = true;
+    var o = ui.problem.opts; body.giftOpts = o; body.giftNo = {}; body.needDown = true;
     g = document.createElement("div"); g.id = "giftBody";
-    g.innerHTML = "<p class='bodyline'>Body mode: raise an arm for the code. You can type it too.</p><div class='bodyopts'><div data-k='left'>Left arm<b>" + opts[0] + "</b></div><div data-k='right'>Right arm<b>" + opts[1] + "</b></div><div data-k='both'>Both arms<b>" + opts[2] + "</b></div></div>";
+    g.innerHTML = "<p class='bodyline'>Body mode: raise an arm to pick.</p><div class='bodyopts'><div data-k='left'>Left arm<b>" + o[0] + "</b></div><div data-k='right'>Right arm<b>" + o[1] + "</b></div><div data-k='both'>Both arms<b>" + o[2] + "</b></div></div>";
     $("giftQ").parentNode.insertBefore(g, $("giftForm"));
   }
   function bodyGiftPick(k) {
-    var i = { left: 0, right: 1, both: 2 }[k], v = body.giftOpts && body.giftOpts[i]; if (v === undefined || body.giftNo[k]) return;
+    var i = { left: 0, right: 1, both: 2 }[k]; if (i === undefined || !body.giftOpts || body.giftNo[k]) return;
     var el = $("giftBody") && $("giftBody").querySelector("[data-k='" + k + "']");
-    $("giftIn").value = String(v);
-    var right = ui.problem && v === ui.problem.a * ui.problem.b;
-    tryCode({ preventDefault: function () { } });
-    if (!right && el) { el.classList.add("no"); body.giftNo[k] = true; }
+    if (!preAnswer(i) && el) { el.classList.add("no"); body.giftNo[k] = true; }
   }
   function tagFunny() {
     var bs = document.querySelectorAll("#funnyChoices .choice"), names = ["Left arm", "Right arm", "Both arms"];
@@ -12769,7 +12811,7 @@ var MHMotion = (function () {
       var pg = poseFired(0.7);
       if (pg) bodyGiftPick(pg);
       if ($("giftBody")) $("giftBody").querySelectorAll("[data-k]").forEach(function (d) { d.classList.toggle("hot", d.getAttribute("data-k") === body.pose && !body.needDown); });
-      chip("gift", "Left arm, right arm, or both arms for the code", function () { $("giftIn").focus(); toast("You can type the code too."); });
+      chip("gift", "Left arm, right arm, or both arms to pick", function () { toast("You can tap a big button too."); });
       return;
     }
     var pb = primaryButton();
@@ -13073,7 +13115,7 @@ var MHMotion = (function () {
   $("fileYes").addEventListener("click", applyFile);
   $("fileNo").addEventListener("click", function () { pendingFile = null; $("ovFile").classList.remove("open"); toast("Nothing changed. You kept what you have."); });
   $("noticeOk").addEventListener("click", function () { $("ovNotice").classList.remove("open"); });
-  $("giftForm").addEventListener("submit", tryCode);
+  $("giftForm").addEventListener("click", function (e) { var b = e.target.closest("[data-i]"); if (b) preAnswer(+b.getAttribute("data-i"), b); });
   $("btnPrint").addEventListener("click", printBook); $("btnPrint2").addEventListener("click", printBook);
   $("btnReset").addEventListener("click", confirmReset);
   $("confirmNo").addEventListener("click", function () { confirmStep = 0; $("ovConfirm").classList.remove("open"); });

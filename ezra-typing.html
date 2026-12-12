@@ -195,6 +195,12 @@ textarea#ans.big{min-height:190px}
 ol.plan{margin:0;padding:6px 10px 6px 34px;border-radius:12px;background:#f3faea;border:2px solid #dcefc8;font-size:17px}
 .story{font-size:19px;line-height:1.4;padding:10px 14px;border-radius:14px;background:#fffaf0;border:2px solid #f0d9a8}
 </style>
+<style id="ezPreCss">
+.prePic{font-size:72px;line-height:1.1;text-align:center;margin:2px 0 4px}
+.preBigT{font-size:80px;font-weight:900;color:#2f7d34}
+.typeLine.preLine{font-size:52px;text-align:center;letter-spacing:8px;line-height:1.3}
+@media (orientation:landscape) and (max-height:520px){.prePic{font-size:44px;margin:0}.preBigT{font-size:48px}.typeLine.preLine{font-size:38px}}
+</style>
 <script id="ezAudioJs">
 /* EzraWorld phone sound fix (Dec 12, 2026): unlock sound, music and the reading voice on phones and tablets.
    Phones only let sound start from a real touch. iPhone Safari does not always count "pointerdown", and it mutes
@@ -5411,14 +5417,22 @@ var Behavior = (function () {
     on("bhvSaveFor", function () { setSaving(it.id); openShop("Saving for the " + it.name + ". Every right answer gets you closer."); }); on("bhvBack", function () { openShop(); });
   }
   function askMath(it) {
-    var bal = st().bank.acct.checking, left = bal - it.price, who = pick(["Elafee", "Mommy Bear", "Chomper"]);
-    var ch = [left, left + 100, left >= 10 ? left - 10 : left + 10].filter(function (v, i, a) { return a.indexOf(v) === i; }).sort(function (a, b) { return a - b; });
-    showPanel("math", "<h3>Money math</h3>" + line(who, "You have " + money(bal) + " and the " + it.name + " costs " + money(it.price) + ". How much will you have left?") + "<p class='bhvSmall'>Just for fun. You can buy either way.</p>" +
-      "<div class='bhvBtns'>" + ch.map(function (v) { return "<button class='bhvBtn' data-ans='" + v + "'>" + money(v) + "</button>"; }).join("") + "</div>" + btns([["bhvSkip", "Skip", "s"]]));
+    /* PRESCHOOL (Dec 12, 2026): count 1 to 5 coins with 3 big buttons, instead of subtracting dollars */
+    var who = pick(["Elafee", "Mommy Bear", "Chomper"]), n = 1 + Math.floor(Math.random() * 5), coins = "";
+    for (var i = 0; i < n; i++) coins += "\uD83E\uDE99";
+    var c = [n - 1, n + 1, n + 2, n - 2].filter(function (x) { return x >= 1 && x <= 5 && x !== n; }).sort(function () { return Math.random() - 0.5; });
+    var ch = [n, c[0], c[1]].sort(function (a, b) { return a - b; });
+    function say1(t) { try { if (window.EZVoice) EZVoice.say(t, { kind: "ui", force: true }); } catch (e) {} }
+    showPanel("math", "<h3>Coin counting</h3>" + line(who, "Count the coins! How many?") + "<div style='font-size:46px;line-height:1.2;text-align:center;margin:6px 0'>" + coins + "</div>" +
+      "<div class='bhvBtns' style='justify-content:center'>" + ch.map(function (v) { return "<button class='bhvBtn' style='min-width:80px;min-height:64px;font-size:36px;font-weight:900' data-ans='" + v + "'>" + v + "</button>"; }).join("") + "</div><p class='bhvSmall' id='bhvPreHint' style='min-height:1.3em;font-size:18px'></p>" + btns([["bhvSkip", "Skip", "s"]]));
+    say1("Count the coins! How many?");
     panel.querySelectorAll("[data-ans]").forEach(function (b) { b.onclick = function () {
-      var v = +b.getAttribute("data-ans"), right = v === left, g = 0; if (right) g = earn(PAY.MATH_RIGHT, "other", "Money math");
-      change(function (B) { B.log.push({ at: Date.now(), game: cfg.game, k: "math", stars: 0, right: right }); });
-      showPanel("math", "<h3>Money math</h3>" + (right ? "<p>That's right! " + money(bal) + " minus " + money(it.price) + " is " + money(left) + ". Nice subtracting.</p><p class='act'>Bonus: +" + money(g) + " direct deposit.</p>" : "<p>Not yet. " + money(bal) + " minus " + money(it.price) + " is " + money(left) + ".</p>") + btns([["bhvGoPay", "Pay with my card", "t"], ["bhvBack", "Back to the shop", "s"]]));
+      var v = +b.getAttribute("data-ans");
+      if (v !== n) { b.style.opacity = ".5"; var hh = $b("bhvPreHint"); if (hh) hh.textContent = "Almost! Try counting again!"; say1("Almost! Try counting again!"); return; }
+      var g = earn(PAY.MATH_RIGHT, "other", "Coin counting");
+      change(function (B) { B.log.push({ at: Date.now(), game: cfg.game, k: "math", stars: 0, right: true }); });
+      showPanel("math", "<h3>Coin counting</h3><p>" + "Yes! Great counting, Ezra!" + "</p><p style='font-size:40px;text-align:center'>" + coins + "</p><p class='act'>Bonus: +" + money(g) + "</p>" + btns([["bhvGoPay", "Pay with my card", "t"], ["bhvBack", "Back to the shop", "s"]]));
+      say1("Yes! Great counting, Ezra!");
       on("bhvGoPay", function () { confirmPay(it); }); on("bhvBack", function () { openShop(); }); }; });
     on("bhvSkip", function () { confirmPay(it); });
   }
@@ -8040,6 +8054,7 @@ var VERSE_REFS = ["Psalm 23:1", "Genesis 1:1", "Psalm 56:3", "Philippians 4:13",
 var CARD_REFS = ["Joshua 1:9", "Philippians 4:13", "Psalm 118:24", "Colossians 3:23"];
 var FRIEND_NAMES = ["Chomper", "Elafee", "Mommy Bear"];
 var SKILLS = {
+  preL: "Big letters on the keyboard", preW: "My first words",
   home: "Home row keys and words", top: "Top row", bottom: "Bottom row", caps: "Capitals and punctuation", sent: "Sentences",
   digits: "Digits 1 to 0", symbols: "Math symbols", answer: "Typed math answers", refs: "References and times", marks: "Parentheses and quotation marks",
   exact: "Copy a sentence exactly", directions: "Following typed directions", follow: "Type only what is asked",
@@ -8079,12 +8094,16 @@ var MISSIONS = [
   { key: "Self", unit: 10, cur: "typing.u08.self", n: 8, name: "Self Test practice", kind: "self", src: "ours", mix: [["sent", 1], ["exact", 1], ["answer", 1], ["edit", 1], ["para", 1], ["timed1", 1], ["spell", 1], ["ask9", 1]], what: "Every kind of typing, practice for the Final (aim 85%)" },
   { key: "Final", unit: 10, cur: "typing.u08.final", n: 10, name: "Final Exam", kind: "final", src: "ours", target: TARGET.wpm, mix: [["timed3", 1], ["exact", 2], ["answer", 1], ["refs", 1], ["edit", 1], ["para", 1], ["plan9", 1], ["spell", 1], ["sent", 1]], what: "The Grade 6 target: a 3 minute timing at 25 net WPM or more with 90% accuracy (must pass), plus 9 mixed items; 80% to pass" }
 ];
-/* EZRA EARLY TYPING */ MISSIONS = MISSIONS.filter(function (m) { return m.key === "1.1" || m.key === "C1" || m.key === "Self"; });
-MISSIONS.forEach(function (m) { if (m.key === "Self") { m.mix = [["home", 1]]; m.name = "Home row practice"; } });
+/* PRESCHOOL TYPING (Dec 12, 2026) */ MISSIONS = [
+  { key: "T1", unit: 1, cur: "", name: "Big Letters", kind: "section", src: "ours", pre: true, mix: [["preL", 1]], what: "Find one glowing letter key and tap it" },
+  { key: "T2", unit: 1, cur: "", name: "My First Words", kind: "section", src: "ours", pre: true, mix: [["preW", 1]], what: "Type little words like cat, dog, mom and Ezra" },
+  { key: "T3", unit: 1, cur: "", name: "Letters and Words", kind: "section", src: "ours", pre: true, mix: [["preL", 1], ["preW", 1]], what: "Big letters and little words together" }
+];
 /* what each part's skills are (for readiness and the Repair Bay) */
 MISSIONS.forEach(function (m) { m.rng = m.key; });
 /* worked examples for the Repair Bay */
 var EXAMPLES = {
+  preL: "Find the glowing key and tap it.", preW: "Tap the glowing keys one at a time: c, a, t.",
   home: "Rest your fingers on A S D F and J K L semicolon. Feel the bumps on F and J. Each finger reaches out and comes right back home.",
   top: "Reach up with the finger that sits under the key: D reaches up to E, K reaches up to I. Then come back to the home row.",
   bottom: "Reach down with the finger above the key: F reaches down to V, J reaches down to M. Then come back home.",
@@ -8160,7 +8179,16 @@ function lessonItem(sk, m, used) {
   return typeItem(sk, key, ttl, ch, { lesson: L.id, title: ttl, tip: L.tip, gold: gold, src: "existing" });
 }
 function rowsOfWords(list, n) { return shuffle(list).slice(0, n); }
+/* ===== PRESCHOOL (Dec 12, 2026): one big letter or one little picture word per round, the next key glows, no snail race, no timer, never "not yet". ===== */
+var PRE_TL = ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m", "n", "o", "p", "r", "s", "t", "u", "v", "w", "y", "z"], PRE_TW = [["cat", "🐱"], ["dog", "🐶"], ["mom", "👩"], ["dad", "👨"], ["sun", "☀️"], ["dino", "🦕"], ["ezra", "👦"], ["bus", "🚌"], ["pig", "🐷"], ["hat", "🎩"], ["bed", "🛏️"], ["cup", "🥤"], ["fox", "🦊"], ["bee", "🐝"], ["egg", "🥚"], ["car", "🚗"], ["hug", "🤗"], ["red", "🔴"]], PRE_TYAY = ["Great typing, Ezra!", "You did it! Super typing!", "Yay! You found the letters!", "Hooray! Great job!"];
+var PRE_GEN = {
+  preL: function (m, used) { var l = pickW(PRE_TL, used, function (x) { return "preL:" + x; });
+    return typeItem("preL", "preL:" + l, l.toUpperCase(), [l], { pre: true, title: l.toUpperCase(), t: "Type the letter " + l.toUpperCase() + "!", tip: "Tap the glowing key!", pic: "<span class='preBigT'>" + l.toUpperCase() + "</span>", yay: pickOne(PRE_TYAY), src: "ours" }); },
+  preW: function (m, used) { var w = pickW(PRE_TW, used, function (x) { return "preW:" + x[0]; });
+    return typeItem("preW", "preW:" + w[0], w[0], [w[0]], { pre: true, title: w[0], t: "Type " + (w[0] === "ezra" ? "Ezra" : w[0]) + "!", tip: "Tap the glowing keys!", pic: w[1], yay: pickOne(PRE_TYAY), src: "ours" }); }
+};
 var GEN = {
+  preL: PRE_GEN.preL, preW: PRE_GEN.preW,
   home: function (m, used) { return lessonItem("home", m, used); },
   top: function (m, used) { return lessonItem("top", m, used); },
   bottom: function (m, used) { return lessonItem("bottom", m, used); },
@@ -8583,6 +8611,11 @@ var S = null, screen = "home", busy = false, wrongRun = 0, lastAct = Date.now(),
 var SUBJECT = "Typing";
 function validState(d) { return !!d && typeof d === "object" && d.version === 1 && d.settings && typeof d.settings === "object" && d.plan && typeof d.plan === "object" && Array.isArray(d.events) && d.words && typeof d.words === "object"; }
 function upgradeState(d) {
+  /* PRESCHOOL (Dec 12, 2026): an older save may hold a set of the old school questions; drop it so he starts on the new preschool parts */
+  (function () { var ok = {}; MISSIONS.forEach(function (m) { ok[m.key] = 1; });
+    var c = d.current; if (c && (!c.qs || !c.qs.length || c.qs.some(function (q) { return !q || !q.pre; }) || (c.mis && !ok[c.mis]))) d.current = null;
+    var p0 = d.plan || {}; ["revisit", "review"].forEach(function (k) { var o = p0[k]; if (o) Object.keys(o).forEach(function (sk) { if (sk.indexOf("pre") !== 0) delete o[sk]; }); });
+    if (p0.today && p0.today.goal && p0.today.goal.mission && !ok[p0.today.goal.mission]) p0.today = { date: "" }; })();
   d.found = d.found || []; d.sent = d.sent || []; d.reports = d.reports || {}; d.time = d.time || {}; d.taps = d.taps || {};
   d.keys = d.keys || {}; d.lessons = d.lessons || {}; d.best = d.best || {}; d.cards = d.cards || []; d.writing = d.writing || []; d.timings = d.timings || [];
   if (d.settings.verses == null) d.settings.verses = true;
@@ -8868,6 +8901,7 @@ var Typing = (function () {
   function baseOf(ch) { if (ch === "\t") return "Tab"; if (ch === "\n") return "Enter"; if (ch === " ") return "Space"; if (SHIFTED[ch]) return SHIFTED[ch]; return ch.toLowerCase(); }
   function needsShift(ch) { return !!SHIFTED[ch] || (ch.length === 1 && ch !== ch.toLowerCase()); }
   function label(ch) { return { " ": "Space", "\t": "Tab", "\n": "Enter", ";": "semicolon", ",": "comma", ".": "period", "'": "apostrophe", ":": "colon", "/": "slash", "-": "minus", "=": "equals", "\"": "quotation mark", "(": "(", ")": ")", "$": "$", "%": "%", "+": "plus", "!": "!", "?": "?" }[ch] || (/[a-z]/i.test(ch) && ch !== ch.toLowerCase() ? "capital " + ch : ch.toUpperCase()); }
+  function preHint(ch) { return ch == null ? "" : "Tap the glowing " + String(ch).toUpperCase() + " key!"; }
   function fingerHint(ch) {
     if (ch == null) return ""; var b = baseOf(ch), f = FINGER[b.length === 1 ? b : ch];
     if (ch === " ") return "Thumb on the Space bar";
@@ -8936,15 +8970,15 @@ var Typing = (function () {
   function typeView(q, c) {
     var a = c.a, n = nRows(q), lv = helpLv(c, "keys"), want = rowText(q, a.row)[a.pos];
     return (n > 1 ? "<div class='rowProg' id='rowProg'>Row " + (a.row + 1) + " of " + n + "</div>" : "") +
-      raceHTML(q, c) + "<div class='typeLine" + (q.para ? " para" : "") + "' id='typeLine'>" + lineHTML(q, a) + "</div>" +
-      "<div class='finger' id='finger'>" + esc(lv === 0 || a.slipNow ? fingerHint(want) : "") + "</div>" + kbHTML(want, lv) + (setTimeout(raceStart, 0), "");
+      (q.pre ? "<div class='prePic'>" + (q.pic || "") + "</div>" : raceHTML(q, c)) + "<div class='typeLine" + (q.para ? " para" : "") + (q.pre ? " preLine" : "") + "' id='typeLine'>" + lineHTML(q, a) + "</div>" +
+      "<div class='finger' id='finger'>" + esc(lv === 0 || a.slipNow ? (q.pre ? preHint(want) : fingerHint(want)) : "") + "</div>" + kbHTML(want, lv) + (setTimeout(raceStart, 0), "");
   }
   function updateType(q, c) {
     var a = c.a, n = nRows(q), lv = helpLv(c, "keys"), want = rowText(q, a.row)[a.pos];
     if ($("typeLine")) $("typeLine").innerHTML = lineHTML(q, a);
     raceUpdate(q, c);
     if ($("rowProg")) $("rowProg").textContent = "Row " + (a.row + 1) + " of " + n;
-    if ($("finger")) $("finger").textContent = lv === 0 || a.slipNow ? fingerHint(want) : "";
+    if ($("finger")) $("finger").textContent = lv === 0 || a.slipNow ? (q.pre ? preHint(want) : fingerHint(want)) : "";
     var kb = $("kb"); if (kb) kb.outerHTML = kbHTML(want, lv);
     Scene.key(lv < 2 && want != null ? baseOf(want) : null);
   }
@@ -8969,7 +9003,7 @@ var Typing = (function () {
   }
   function finishDrill(q, c) {
     var a = c.a, tot = a.hit + a.miss, acc = tot ? Math.round(100 * a.hit / tot) : 100; if (a.miss && acc > 99) acc = 99;
-    var wpm = Math.round(a.hit / 5 / (Math.max(a.ms, 2000) / 60000)), stars = acc >= 97 ? 3 : acc >= 90 ? 2 : 1, ok = acc >= 90, st = { acc: acc, wpm: wpm, stars: stars, n: q.chunks.length, slips: a.miss, streak: a.best };
+    var wpm = Math.round(a.hit / 5 / (Math.max(a.ms, 2000) / 60000)), stars = acc >= 97 ? 3 : acc >= 90 ? 2 : 1, ok = !!q.pre || acc >= 90, st = { acc: acc, wpm: wpm, stars: stars, n: q.chunks.length, slips: a.miss, streak: a.best };
     if (q.lesson) { var L = S.lessons[q.lesson] || (S.lessons[q.lesson] = { bestAcc: 0, bestWpm: 0, stars: 0, plays: 0, days: {} }); L.days = L.days || {};
       st.newAcc = acc > (L.bestAcc || 0) && L.plays > 0; st.newWpm = ok && wpm > (L.bestWpm || 0) && L.plays > 0; st.moreStars = stars > (L.stars || 0) && L.plays > 0;
       L.plays = (L.plays || 0) + 1; L.bestAcc = Math.max(L.bestAcc || 0, acc); if (ok) L.bestWpm = Math.max(L.bestWpm || 0, wpm); L.stars = Math.max(L.stars || 0, stars); L.days[today()] = Math.max(L.days[today()] || 0, stars); L.done = true; }
@@ -8980,6 +9014,7 @@ var Typing = (function () {
     if (st.card) setTimeout(function () { toast("New verse card: " + st.card + " (KJV). See it with Show my typing blocks.", 4200); }, 900);
   }
   function praise(q, st) {
+    if (q.pre) return q.yay || "Great typing, Ezra!";
     var p = "You typed all " + st.n + " " + (q.sk === "sent" ? "sentences" : q.sk === "verse" ? "pieces of " + q.ref : "pieces") + (q.title && q.sk !== "verse" ? " of " + q.title : "") + " at " + st.acc + "% accuracy, " + st.wpm + " WPM.";
     if (st.acc >= 90) p += " That is " + st.stars + " stars."; else p += " Not yet 90%: slow down a little and it will come.";
     if (st.slips === 0) p += " Zero slips!"; else if (st.streak >= 15) p += " Your longest run with no slips was " + st.streak + " keys.";
@@ -9067,7 +9102,7 @@ var Typing = (function () {
   /* ---------- render, bind, check ---------- */
   function render(q, c) {
     var a = c.a, r = { t: "", sub: "", h: "", check: false };
-    if (q.kind === "type") { r.t = q.sk === "verse" ? "Type " + q.ref + " (KJV), word for word." : q.para ? "Copy the paragraphs. Tab starts each one." : "Type: " + (q.title || "the words") + "."; r.sub = a.pos === 0 && a.row === 0 && !a.hit ? (q.tip || "") : ""; r.h = typeView(q, c); }
+    if (q.kind === "type") { r.t = q.pre ? q.t : q.sk === "verse" ? "Type " + q.ref + " (KJV), word for word." : q.para ? "Copy the paragraphs. Tab starts each one." : "Type: " + (q.title || "the words") + "."; r.sub = a.pos === 0 && a.row === 0 && !a.hit ? (q.tip || "") : ""; r.h = typeView(q, c); }
     else if (q.kind === "timed") { var best = bestNet(q.secs), m = q.secs / 60; r.t = m + (m === 1 ? " minute timing." : " minute timing.") + (q.target ? " Target: " + q.target + " net WPM." : ""); r.sub = (best ? "Your best: " + best + " net WPM. The see-through marker shows that pace." : "Accuracy first: 90% or better.") + " Backspace is allowed."; r.h = timedView(q, c); }
     else if (q.kind === "exact") { r.t = q.ask; r.check = true; r.h = (q.words ? "<div class='words'>" + esc(q.words) + "</div>" : "") + (q.show ? "<div class='plate' id='target'>" + esc(q.show) + "</div>" : "") + "<input id='ans' autocomplete='off' autocorrect='off' autocapitalize='off' spellcheck='false' placeholder='Type here, then press Enter'>"; }
     else if (q.kind === "choose") { r.t = "Read the direction."; r.h = "<div class='story'>" + esc(q.ask) + "</div>" + choicesHTML(q, c); }
@@ -9201,7 +9236,7 @@ function renderHome() {
   $("secs").innerHTML = MISSIONS.map(function (m) { var r = Plan.rec(m.key); return "<button data-k='" + m.key + "' class='" + (r.done ? "done" : "") + (m.key === nk ? " next" : "") + "' title='" + esc(m.name) + "'>" + m.key + (r.done ? " \u2713" : "") + "</button>"; }).join("");
   $("foundInfo").textContent = "Secrets found: " + S.found.length + " of 5"; assessHome();
 }
-function homeGo() { Sound.wake(); if (S.current) { renderQ(); say("Welcome back! You were on round " + (S.current.i + 1) + " of " + S.current.qs.length + "."); return; } var nk = Plan.nextKey(); if (!nk) { Plan.rec("Self").pageDone = false; nk = "Self"; } startMission(nk); }
+function homeGo() { Sound.wake(); if (S.current) { renderQ(); if (!(S.current.qs[S.current.i] || {}).pre) say("Welcome back! You were on round " + (S.current.i + 1) + " of " + S.current.qs.length + "."); return; } var nk = Plan.nextKey(); if (!nk) { Plan.rec("Self").pageDone = false; nk = "Self"; } startMission(nk); }
 function pickSection(k) {
   var c = S.current;
   if (c && c.mis !== k) { var m = c.mis && Plan.byKey(c.mis); card("You have a set going", "<p>You are on round " + (c.i + 1) + " of " + c.qs.length + (m ? " in " + m.name : "") + ".</p>", [["Continue that set", "gold", function () { renderQ(); }], ["Start " + Plan.byKey(k).name, "soft", function () { S.current = null; startMission(k); }], ["Home", "blue", goHome]]); return; }
@@ -9578,7 +9613,7 @@ var reportFilesPlain = reportFiles; reportFiles = function () { return Behavior.
     KJV: KJV, VERSE_REFS: VERSE_REFS, CARD_REFS: CARD_REFS, LESSONS: LESSONS, PASSAGES: PASSAGES, EXACT: EXACT, SENT_SHORT: SENT_SHORT, SENT_SILLY: SENT_SILLY, PARAS: PARAS, ASK9: ASK9, PARA_PLANS: PARA_PLANS, EDIT_SENT: EDIT_SENT, FOLLOW: FOLLOW, DIRECTIONS: DIRECTIONS, EXAMPLES: EXAMPLES, TARGET: TARGET, plantMistake: plantMistake, lessonChunks: lessonChunks };
   Plan.ensureGoal();
   if (S.current) { var c = S.current; if (c.a.doneRight) { c.i++; c.a = attempt(); c.pending = null; if (c.i >= c.qs.length) { S.current = null; } } }
-  if (S.current) { renderQ(); say("Welcome back! You were on round " + (S.current.i + 1) + " of " + S.current.qs.length + ". Everything is right where you left it."); }
+  if (S.current) { renderQ(); if (!(S.current.qs[S.current.i] || {}).pre) say("Welcome back! You were on round " + (S.current.i + 1) + " of " + S.current.qs.length + ". Everything is right where you left it."); }
   else { show("home"); renderHome(); say(imported ? "Welcome back, Ezra! Your lessons, stars and keys from Ezra's Typing came with you. Now there are 9 units, all the way to the Grade 6 target. Tap Let's type." : S.events.length ? "Welcome back to Ezra's Typing, Ezra! Chomper, Elafee and Mommy Bear are ready." : "Welcome to Ezra's Typing, Ezra! Every round you type adds a glowing block to the tower. We start with a quick home row review. Tap Let's type."); }
   if (repaired) toast("Your save was fixed from the backup copy. Nothing was lost.", 5000);
   save();
@@ -10905,7 +10940,7 @@ html.ez-touch #ezTalk.near span { font-size: 17px; }
     V.say(text, { kind: "prompt", who: (q.kind === "kind") ? "elafee" : undefined });
     var btnHear = $("btnHear");
     if (btnHear && !btnHear.classList.contains("hide") && q.say && q.kind !== "first" && q.kind !== "shortv") setTimeout(function () { try { btnHear.click(); } catch (e) {} }, 40);
-    setTimeout(function () { var cs = choicesSentence(); if (cs) V.say(cs, { kind: "prompt", append: true, force: true }); }, 90);
+    if (!q.pre) setTimeout(function () { var cs = choicesSentence(); if (cs) V.say(cs, { kind: "prompt", append: true, force: true }); }, 90);  /* preschool: keep the read-along line short */
   }
   V.watch("qText", readQuestion, { delay: 120 });
   V.watch("say", function (el) { V.say(el.innerHTML, { kind: "line", who: "bear" }); }, { delay: 80 });
@@ -10979,7 +11014,7 @@ html.ez-touch #ezTalk.near span { font-size: 17px; }
       var o = $("ov"), parts = [];
       if (o && !o.classList.contains("hide") && V.visible(o)) return [V.txt($("cardT")) + ". " + V.txt($("cardB")).slice(0, 300)];
       var p = $("party"); if (p && !p.classList.contains("hide")) return [V.txt($("partyT")) + ". " + V.txt($("partyB")).slice(0, 260)];
-      if (show("panel")) { var sy = V.txt($("say")); if (sy) parts.push(sy); parts.push(questionParts().join(" ")); var cs = choicesSentence(); if (cs) parts.push(cs); return [parts.join(" ")]; }
+      if (show("panel")) { var sy = V.txt($("say")); if (sy) parts.push(sy); parts.push(questionParts().join(" ")); var cs = (curQ() || {}).pre ? "" : choicesSentence(); if (cs) parts.push(cs); return [parts.join(" ")]; }
       if (show("homeMain")) return [V.txt($("homeSay")) + " " + V.txt($("nextT")) + ". " + V.txt($("nextS")).slice(0, 100) + " Tap " + V.txt($("btnGo")) + "."];
       return "";
     },

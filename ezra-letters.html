@@ -142,6 +142,19 @@ h3{margin:4px 0;font-size:16px;color:#135a94}
 .verse{font-family:Georgia,serif;font-size:21px;line-height:1.45;padding:10px 14px;border-radius:14px;background:linear-gradient(180deg,#fffdf2,#fff3cf);border:2px solid #ffd36a;color:#3a2300}
 .verse b{display:inline-block;min-width:70px;border-bottom:3px solid #f0a81c;text-align:center}
 </style>
+<style id="ezPreCss">
+.preChoices{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin:10px 0}
+.choices .btn.preBtn,.preBtn{min-width:96px;min-height:84px;padding:6px 18px;font-size:54px;font-weight:900;line-height:1;border-radius:22px}
+.preBtn .preEmo{font-size:54px;line-height:1}
+.preBtn.dim{animation:preShake .45s;opacity:.45}
+@keyframes preShake{0%,100%{transform:translateX(0)}20%{transform:translateX(-9px)}40%{transform:translateX(9px)}60%{transform:translateX(-5px)}80%{transform:translateX(5px)}}
+.prePic{font-size:76px;line-height:1.1;text-align:center;margin:4px 0}
+.preBigL{font-size:88px;font-weight:900;line-height:1.05;text-align:center;color:#1f6fc0;margin:2px 0}
+.preWord{font-size:34px;font-weight:800;text-align:center;color:#174a7a}.preWord b{color:#d0458a;font-size:1.25em}
+.preShow{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;font-size:clamp(40px,10vw,56px);line-height:1.1;margin:6px auto;max-width:380px}
+.preShow span{display:inline-flex;flex-direction:column;align-items:center}.preShow small{font-size:20px;font-weight:900;color:#d0458a}
+@media (orientation:landscape) and (max-height:520px){.prePic{font-size:52px}.preBigL{font-size:60px}.preShow{font-size:34px;max-width:none}.choices .btn.preBtn,.preBtn{min-height:62px;min-width:80px;font-size:40px}.preBtn .preEmo{font-size:40px}}
+</style>
 <script id="ezAudioJs">
 /* EzraWorld phone sound fix (Dec 12, 2026): unlock sound, music and the reading voice on phones and tablets.
    Phones only let sound start from a real touch. iPhone Safari does not always count "pointerdown", and it mutes
@@ -5358,14 +5371,22 @@ var Behavior = (function () {
     on("bhvSaveFor", function () { setSaving(it.id); openShop("Saving for the " + it.name + ". Every right answer gets you closer."); }); on("bhvBack", function () { openShop(); });
   }
   function askMath(it) {
-    var bal = st().bank.acct.checking, left = bal - it.price, who = pick(["Elafee", "Mommy Bear", "Chomper"]);
-    var ch = [left, left + 100, left >= 10 ? left - 10 : left + 10].filter(function (v, i, a) { return a.indexOf(v) === i; }).sort(function (a, b) { return a - b; });
-    showPanel("math", "<h3>Money math</h3>" + line(who, "You have " + money(bal) + " and the " + it.name + " costs " + money(it.price) + ". How much will you have left?") + "<p class='bhvSmall'>Just for fun. You can buy either way.</p>" +
-      "<div class='bhvBtns'>" + ch.map(function (v) { return "<button class='bhvBtn' data-ans='" + v + "'>" + money(v) + "</button>"; }).join("") + "</div>" + btns([["bhvSkip", "Skip", "s"]]));
+    /* PRESCHOOL (Dec 12, 2026): count 1 to 5 coins with 3 big buttons, instead of subtracting dollars */
+    var who = pick(["Elafee", "Mommy Bear", "Chomper"]), n = 1 + Math.floor(Math.random() * 5), coins = "";
+    for (var i = 0; i < n; i++) coins += "\uD83E\uDE99";
+    var c = [n - 1, n + 1, n + 2, n - 2].filter(function (x) { return x >= 1 && x <= 5 && x !== n; }).sort(function () { return Math.random() - 0.5; });
+    var ch = [n, c[0], c[1]].sort(function (a, b) { return a - b; });
+    function say1(t) { try { if (window.EZVoice) EZVoice.say(t, { kind: "ui", force: true }); } catch (e) {} }
+    showPanel("math", "<h3>Coin counting</h3>" + line(who, "Count the coins! How many?") + "<div style='font-size:46px;line-height:1.2;text-align:center;margin:6px 0'>" + coins + "</div>" +
+      "<div class='bhvBtns' style='justify-content:center'>" + ch.map(function (v) { return "<button class='bhvBtn' style='min-width:80px;min-height:64px;font-size:36px;font-weight:900' data-ans='" + v + "'>" + v + "</button>"; }).join("") + "</div><p class='bhvSmall' id='bhvPreHint' style='min-height:1.3em;font-size:18px'></p>" + btns([["bhvSkip", "Skip", "s"]]));
+    say1("Count the coins! How many?");
     panel.querySelectorAll("[data-ans]").forEach(function (b) { b.onclick = function () {
-      var v = +b.getAttribute("data-ans"), right = v === left, g = 0; if (right) g = earn(PAY.MATH_RIGHT, "other", "Money math");
-      change(function (B) { B.log.push({ at: Date.now(), game: cfg.game, k: "math", stars: 0, right: right }); });
-      showPanel("math", "<h3>Money math</h3>" + (right ? "<p>That's right! " + money(bal) + " minus " + money(it.price) + " is " + money(left) + ". Nice subtracting.</p><p class='act'>Bonus: +" + money(g) + " direct deposit.</p>" : "<p>Not yet. " + money(bal) + " minus " + money(it.price) + " is " + money(left) + ".</p>") + btns([["bhvGoPay", "Pay with my card", "t"], ["bhvBack", "Back to the shop", "s"]]));
+      var v = +b.getAttribute("data-ans");
+      if (v !== n) { b.style.opacity = ".5"; var hh = $b("bhvPreHint"); if (hh) hh.textContent = "Almost! Try counting again!"; say1("Almost! Try counting again!"); return; }
+      var g = earn(PAY.MATH_RIGHT, "other", "Coin counting");
+      change(function (B) { B.log.push({ at: Date.now(), game: cfg.game, k: "math", stars: 0, right: true }); });
+      showPanel("math", "<h3>Coin counting</h3><p>" + "Yes! Great counting, Ezra!" + "</p><p style='font-size:40px;text-align:center'>" + coins + "</p><p class='act'>Bonus: +" + money(g) + "</p>" + btns([["bhvGoPay", "Pay with my card", "t"], ["bhvBack", "Back to the shop", "s"]]));
+      say1("Yes! Great counting, Ezra!");
       on("bhvGoPay", function () { confirmPay(it); }); on("bhvBack", function () { openShop(); }); }; });
     on("bhvSkip", function () { confirmPay(it); });
   }
@@ -8092,6 +8113,7 @@ var CURSIVE_LOOKALIKE = { a: "doqg", b: "flhk", c: "aeo", d: "alqb", e: "ilc", f
 var TALL = "bdfhklt", BELOW = "fgjpqyz";
 function shapeOf(l) { return (TALL.indexOf(l) >= 0 ? "reaches up to the top line" : "stays below the middle line") + (BELOW.indexOf(l) >= 0 ? " and dips below the baseline" : ""); }
 var SKILLS = {
+  preFind: "Find the letter", preMatch: "Big and little letters", preFirst: "First letter of a picture", preSound: "Pictures that start with a letter", preCount: "Counting 1 to 10",
   first: "Beginning letter sounds", shortv: "Short vowel sounds", vc: "Vowel or consonant?", vcPick: "Find the vowels",
   next: "Letter before, after or between", order: "Letters in ABC order", words: "Words in ABC order",
   cread: "Read print letters", trace: "Trace the letters", kind: "Copy a kind message exactly", verse: "Memory verse, Psalm 37:5",
@@ -8101,39 +8123,16 @@ var SKILLS = {
 /* The 13 parts in PACE order. seen = read in his ACE account (Dec 8, read only); guess = built from the Goal Page goals.
    ace = finished in ACE before the game (2.2 scored 100 on Dec 7; 2.3 is in progress in ACE). snd = ACE sounds for that part. */
 var MISSIONS = [
-  { key: "1.1", cur: "english.u01.s01", name: "Section 1.1", kind: "section", src: "seen", ace: true, cl: "abcdefgh", mix: [["trace", 3], ["first", 2]],
-    what: "ACE: handwriting worksheets with a grown-up and the Psalm 37:5 fill in (Trust also in him). Here: on-screen print tracing a to h and the verse" },
-  { key: "1.2", cur: "english.u01.s01", name: "Section 1.2", kind: "section", src: "seen", ace: true, cl: "abcdefgh", snd: SND_12, mix: [["sound", 8], ["copy", 1], ["trace", 1]],
-    what: "Select the picture with the right sound in each box: the 23 ACE sounds (long and short a, e, i, o, b, c as k and as s, d to s); With God's help, I will do my best!" },
-  { key: "1.3", cur: "english.u01.s01", name: "Section 1.3", kind: "section", src: "seen", ace: true, cl: "abcdefgh", snd: SND_13, mix: [["sound", 3], ["typeVC", 2], ["vcount", 1], ["longshort", 3], ["vc", 1], ["trace", 1]],
-    what: "8 more picture sounds (t, long and short u, v, w, x, y, z); type the vowels (5) and the consonants (21); vowels in Jesus loves you.; long or short vowels" },
-  { key: "C1", cur: "english.u01.c1", n: 8, name: "Checkup 1 practice", kind: "checkup", src: "seen", ace: true, two: true, cl: "abcdefgh", snd: SND_12.concat(SND_13), mix: [["sound", 6], ["longshort", 1], ["typeVC", 1], ["vc", 1]],
-    what: "Two-choice picture sounds a to z (ACE has 32) and Psalm 37:5, then the Checkup" },
-  { key: "2.1", cur: "english.u01.s02", name: "Section 2.1", kind: "section", src: "seen", ace: true, cl: "ijklmnopq", w21: true, mix: [["nextT", 6], ["wordsT", 2], ["trace", 1]],
-    what: "Type the letter that comes after; type the letter that comes before; type words in a-b-c order by the first letter; Psalm 37:5 blanks" },
-  { key: "2.2", cur: "english.u01.s02", name: "Section 2.2", kind: "section", src: "seen", ace: true, cl: "ijklmnopq", mix: [["fixList", 6], ["wordsT", 2], ["trace", 1]],
-    what: "A word is crossed out in each list because it is not in alphabetical order: put the list in order (4 and 5 word lists); type words in alphabetical order; Psalm 37:5" },
-  { key: "2.3", cur: "english.u01.s02", name: "Section 2.3", kind: "section", src: "guess", cl: "ijklmnopq", mix: [["fixList", 2], ["wordsT", 1], ["words", 2], ["vcPick", 2], ["trace", 1], ["kind", 1]],
-    what: "Guess: review of ABC order and vowels, reading cursive letters, a kind message for Elafee" },
-  { key: "C2", cur: "english.u01.c1", n: 8, name: "Checkup 2 practice", kind: "checkup", src: "guess", cl: "abcdefghijklmnopq", mix: [["nextT", 2], ["order", 1], ["fixList", 2], ["wordsT", 1], ["vc", 1], ["trace", 1]],
-    what: "Guess: mixed review of 2.1 to 2.3, then the Checkup" },
-  { key: "3.1", cur: "", name: "Section 3.1", kind: "section", src: "guess", cl: "abcdefghijklm", mix: [["trace", 4], ["sound", 1], ["kind", 1]],
-    what: "Guess: print letters a to m, trace them and read them" },
-  { key: "3.2", cur: "", name: "Section 3.2", kind: "section", src: "guess", cl: "nopqrstuvwxyz", mix: [["trace", 4], ["fixList", 1]],
-    what: "Guess: print letters n to z, trace them and read them" },
-  { key: "3.3", cur: "english.u01.s01, english.u01.s02", name: "Section 3.3", kind: "section", src: "guess", cl: "abcdefghijklmnopqrstuvwxyz", mix: [["fixList", 2], ["vcPick", 1], ["longshort", 2], ["sound", 1], ["trace", 2], ["kind", 1]],
-    what: "Guess: review of everything, sounds, vowels, ABC order and all 26 print letters" },
-  { key: "C3", cur: "", n: 8, name: "Checkup 3 practice", kind: "checkup", src: "guess", cl: "abcdefghijklmnopqrstuvwxyz", mix: [["trace", 2], ["fixList", 2], ["vc", 1], ["longshort", 1], ["nextT", 1], ["kind", 1]],
-    what: "Guess: mixed review of 3.1 to 3.3, then the Checkup" },
-  { key: "Self", cur: "english.u01.self", n: 9, name: "Self Test practice", kind: "self", src: "guess", cl: "abcdefghijklmnopqrstuvwxyz", mix: [["sound", 2], ["longshort", 1], ["typeVC", 1], ["vcount", 1], ["nextT", 2], ["fixList", 2], ["wordsT", 1], ["trace", 2], ["kind", 1]],
-    what: "Guess: every kind of question from the whole PACE, then the Self Test" }
+  { key: "P1", cur: "", name: "Find the Letter", kind: "section", src: "ours", pre: true, max: 5, mix: [["preFind", 3], ["preMatch", 1]], what: "Tap the big letter Mommy Bear says (3 big buttons)" },
+  { key: "P2", cur: "", name: "Big and Little Letters", kind: "section", src: "ours", pre: true, max: 5, mix: [["preMatch", 3], ["preFind", 1]], what: "Match big and little letters, like B and b" },
+  { key: "P3", cur: "", name: "Counting Fun", kind: "section", src: "ours", pre: true, max: 5, mix: [["preCount", 3], ["preFind", 1]], what: "Count 1 to 5 pictures and tap the number" },
+  { key: "P4", cur: "", name: "Letter Pictures", kind: "section", src: "ours", pre: true, max: 5, mix: [["preFirst", 2], ["preSound", 2]], what: "Which letter starts the picture? Which picture starts with the letter?" },
+  { key: "P5", cur: "", name: "Count to 10", kind: "section", src: "ours", pre: true, max: 10, mix: [["preCount", 3], ["preMatch", 1]], what: "Count up to 10 pictures" },
+  { key: "P6", cur: "", name: "Letter Party", kind: "section", src: "ours", pre: true, max: 10, mix: [["preFind", 1], ["preMatch", 1], ["preFirst", 1], ["preSound", 1], ["preCount", 1]], what: "A little bit of everything" }
 ];
-/* Our own Final Exam (curriculum.json english.u01.final): 15 questions, 1 sitting, 80% to pass, opens only when the readiness check says he is ready. No test-out (Barb). */
-(function () { var mix = {}; MISSIONS.forEach(function (m) { if (m.kind === "section") m.mix.forEach(function (x) { mix[x[0]] = (mix[x[0]] || 0) + x[1]; }); });
-  MISSIONS.push({ key: "Final", cur: "english.u01.final", n: 15, name: "Final Exam", kind: "final", src: "ours", cl: "abcdefghijklmnopqrstuvwxyz", snd: SND_12.concat(SND_13),
-    mix: Object.keys(mix).map(function (k) { return [k, mix[k]]; }), what: "Our own Final Exam for the whole PACE: 15 questions in 1 sitting, 80% to pass, only after the readiness check" }); })();
 /* worked examples for the Repair Bay */
 var EXAMPLES = {
+  preFind: "Mommy Bear says a letter. Look at the 3 buttons and tap that letter.", preMatch: "Big B and little b are the same letter.", preFirst: "Apple starts with A.", preSound: "Ball starts with B.", preCount: "Touch each picture and count: 1, 2, 3.",
   first: "Leaf. Say it slowly: l... eaf. The first sound is l, so leaf starts with the letter l.",
   shortv: "Cat. Say it in sounds: c... a... t. The middle sound is short a.",
   vc: "The vowels are a, e, i, o and u. The letter m is not one of them, so m is a consonant.",
@@ -8168,7 +8167,37 @@ function pickW(list, used, keyFn) {
   for (var k = 0; k < c.length; k++) { r -= ws[k]; if (r <= 0) { used[keyFn(c[k])] = 1; return c[k]; } } used[keyFn(c[c.length - 1])] = 1; return c[c.length - 1];
 }
 function letterChoices(ans, n, pool) { var near = [], i = abcIdx(ans); [-2, -1, 1, 2, 3, -3].forEach(function (d) { var l = ABC[i + d]; if (l && l !== ans) near.push(l); }); var out = [ans].concat(shuffle(near).slice(0, n - 1)); while (out.length < n) { var x = pickOne(pool || ABC); if (out.indexOf(x) < 0) out.push(x); } return shuffle(out); }
+/* ===== PRESCHOOL (Dec 12, 2026, Mom: "this all needs to be pre-school level"). Every question is 3 big tap buttons: find a letter,
+   big and little letters, first letters with pictures, counting 1 to 10. No typing, no cursive, no ABC-order lists, no timers. ===== */
+var PRE_UP = ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "R", "S", "T", "U", "V", "W", "Y", "Z"], PRE_LOOK = {"B": "DPR", "D": "BOP", "P": "BRD", "R": "PB", "E": "FL", "F": "EP", "M": "NW", "N": "MH", "W": "M", "U": "V", "V": "UY", "O": "C", "C": "O", "I": "L", "L": "I", "H": "N", "Y": "V"}, PRE_PICS = [["apple", "🍎"], ["ball", "🏀"], ["cat", "🐱"], ["dog", "🐶"], ["egg", "🥚"], ["fish", "🐟"], ["goat", "🐐"], ["hat", "🎩"], ["jeans", "👖"], ["key", "🔑"], ["lion", "🦁"], ["moon", "🌙"], ["nose", "👃"], ["owl", "🦉"], ["pig", "🐷"], ["rabbit", "🐰"], ["sun", "☀️"], ["tree", "🌳"], ["umbrella", "☂️"], ["van", "🚐"], ["watch", "⌚"], ["yarn", "🧶"], ["zebra", "🦓"], ["bee", "🐝"], ["duck", "🦆"], ["fox", "🦊"], ["mouse", "🐭"], ["pizza", "🍕"], ["sock", "🧦"], ["bus", "🚌"], ["house", "🏠"], ["tent", "⛺"], ["ring", "💍"], ["leaf", "🍃"], ["nut", "🥜"]], PRE_COUNT = [["apples", "🍎"], ["stars", "⭐"], ["dinosaurs", "🦕"], ["ducks", "🦆"], ["hearts", "❤️"], ["cupcakes", "🧁"]], PRE_YAY = ["Yes! Great job, Ezra!", "You got it! Hooray!", "Yay! That's right!", "Super! You did it!"], PRE_MISS = ["Almost! Try again!", "Oops! Try another one!", "So close! Try again!"];
+function preOthers(ans, pool, n) { var bad = PRE_LOOK[ans.toUpperCase()] || ""; return shuffle(pool.filter(function (x) { return x.toUpperCase() !== ans.toUpperCase() && bad.indexOf(x.toUpperCase()) < 0; })).slice(0, n); }
+function preQ(kind, key, t, ans, choices, labels, big, miss, extra) {
+  var q = { kind: kind, sk: kind, pre: true, key: key, word: String(ans), ans: ans, choices: choices, labels: labels, t: t, big: big || "", miss: miss || pickOne(PRE_MISS), yay: pickOne(PRE_YAY), src: "ours" };
+  for (var k in extra || {}) q[k] = extra[k]; return q;
+}
+function preRowHTML(e, n) { var s = "<div class='preShow'>"; for (var i = 0; i < n; i++) s += "<span>" + e + "</span>"; return s + "</div>"; }
+function preRowNum(e, n) { var s = "<div class='preShow'>"; for (var i = 0; i < n; i++) s += "<span>" + e + "<small>" + (i + 1) + "</small></span>"; return s + "</div>"; }
+var PRE_GEN = {
+  preFind: function (m, used) { var Lr = pickW(PRE_UP, used, function (x) { return "preFind:" + x; }), ch = shuffle([Lr].concat(preOthers(Lr, PRE_UP, 2)));
+    return preQ("preFind", "preFind:" + Lr, "Find the letter " + Lr + "!", Lr, ch, ch, "<div class='prePic'>\uD83D\uDD0E</div>"); },
+  preMatch: function (m, used) { var Lr = pickW(PRE_UP, used, function (x) { return "preMatch:" + x; }), toLittle = Math.random() < .6;
+    var ch = shuffle([Lr].concat(preOthers(Lr, PRE_UP, 2))), labs = ch.map(function (x) { return toLittle ? x.toLowerCase() : x; });
+    return preQ("preMatch", "preMatch:" + Lr, toLittle ? "Find the little " + Lr.toLowerCase() + "!" : "Find the big " + Lr + "!", Lr, ch, labs, "<div class='preBigL'>" + (toLittle ? Lr : Lr.toLowerCase()) + "</div>"); },
+  preFirst: function (m, used) { var p = pickW(PRE_PICS, used, function (x) { return "preFirst:" + x[0]; }), Lr = p[0][0].toUpperCase(), ch = shuffle([Lr].concat(preOthers(Lr, PRE_UP, 2)));
+    return preQ("preFirst", "preFirst:" + p[0], "What does " + p[0] + " start with?", Lr, ch, ch, "<div class='prePic'>" + p[1] + "</div>", "Almost! Say it slowly and try again!",
+      { bigMiss: "<div class='prePic'>" + p[1] + "</div><div class='preWord'><b>" + Lr + "</b>" + p[0].slice(1) + "</div>" }); },
+  preSound: function (m, used) {
+    var p = pickW(PRE_PICS, used, function (x) { return "preSound:" + x[0]; }), Lr = p[0][0].toUpperCase(), firsts = {}, others = [];
+    firsts[p[0][0]] = 1; shuffle(PRE_PICS).forEach(function (x) { if (others.length < 2 && !firsts[x[0][0]]) { firsts[x[0][0]] = 1; others.push(x); } });
+    var ch = shuffle([p].concat(others));
+    return preQ("preSound", "preSound:" + p[0], "Which one starts with " + Lr + "?", p[0], ch.map(function (x) { return x[0]; }), ch.map(function (x) { return "<span class='preEmo'>" + x[1] + "</span>"; }),
+      "<div class='preBigL'>" + Lr + " " + Lr.toLowerCase() + "</div>", null, { aria: ch.map(function (x) { return x[0]; }) }); },
+  preCount: function (m, used) { var max = (m && m.max) || 5, n = 1 + rnd(max), it = pickOne(PRE_COUNT);
+    var c = shuffle([n - 1, n + 1, n + 2, n - 2].filter(function (x) { return x >= 1 && x <= max && x !== n; })), ch = [n, c[0], c[1]].sort(function (a, b) { return a - b; }).map(String);
+    return preQ("preCount", "preCount:" + it[0] + ":" + n, "How many " + it[0] + "?", String(n), ch, ch, preRowHTML(it[1], n), "Almost! Try counting again!", { bigMiss: preRowNum(it[1], n) }); }
+};
 var GEN = {
+  preFind: PRE_GEN.preFind, preMatch: PRE_GEN.preMatch, preFirst: PRE_GEN.preFirst, preSound: PRE_GEN.preSound, preCount: PRE_GEN.preCount,
   first: function (m, used) { var p = pickW(PICS, used, function (x) { return "first:" + x.w; }), a = p.w[0];
     var ch = [a].concat(shuffle(ABC.filter(function (l) { return l !== a && l !== "x" && l !== "q"; })).slice(0, 3));
     return { kind: "first", sk: "first", key: "first:" + p.w, word: p.w, pic: p.pic, ans: a, choices: shuffle(ch), say: p.w, src: "goal" }; },
@@ -8604,6 +8633,11 @@ var S = null, screen = "home", busy = false, wrongRun = 0, lastAct = Date.now(),
 var SUBJECT = "English";
 function validState(d) { return !!d && typeof d === "object" && d.version === 1 && d.settings && typeof d.settings === "object" && d.plan && typeof d.plan === "object" && Array.isArray(d.events) && d.words && typeof d.words === "object"; }
 function upgradeState(d) {
+  /* PRESCHOOL (Dec 12, 2026): an older save may hold a set of the old school questions; drop it so he starts on the new preschool parts */
+  (function () { var ok = {}; MISSIONS.forEach(function (m) { ok[m.key] = 1; });
+    var c = d.current; if (c && (!c.qs || !c.qs.length || c.qs.some(function (q) { return !q || !q.pre; }) || (c.mis && !ok[c.mis]))) d.current = null;
+    var p0 = d.plan || {}; ["revisit", "review"].forEach(function (k) { var o = p0[k]; if (o) Object.keys(o).forEach(function (sk) { if (sk.indexOf("pre") !== 0) delete o[sk]; }); });
+    if (p0.today && p0.today.goal && p0.today.goal.mission && !ok[p0.today.goal.mission]) p0.today = { date: "" }; })();
   d.cursive = d.cursive || {};
   d.found = d.found || []; d.sent = d.sent || []; d.reports = d.reports || {}; d.time = d.time || {}; d.taps = d.taps || {};
   var p = d.plan; p.mis = p.mis || {}; p.today = p.today || { date: "" }; p.days = p.days || {}; p.revisit = p.revisit || {}; p.helper = p.helper || {}; p.celebrations = p.celebrations || []; p.checkups = p.checkups || [];
@@ -8776,6 +8810,7 @@ function renderQ() {
     t = "Fill in the missing word of the memory verse.";
     h = "<div class='verse'>" + esc(q.before) + "<b>" + (c.a.shown ? esc(q.ans) : "&nbsp;") + "</b>" + esc(q.after) + "<div style='font-size:15px;margin-top:4px'>Psalm 37:5</div></div>" + choicesHTML(q, c);
   }
+  if (q.pre) { t = q.t; sub = ""; h = (c.a.tries && q.bigMiss ? q.bigMiss : q.big) + "<div class='choices preChoices' id='choices'>" + q.choices.map(function (x, i) { return "<button class='btn soft preBtn" + (c.a.dim.indexOf(i) >= 0 ? " dim" : "") + "' data-ch='" + i + "' aria-label='" + esc(q.aria ? q.aria[i] : q.labels[i]) + "'>" + q.labels[i] + "</button>"; }).join("") + "</div>"; }
   if (typed) h += "<input id='ans' autocomplete='off' autocorrect='off' autocapitalize='off' spellcheck='false' placeholder='" + ({ typeVC: "Type the letters here", nextT: "Type one letter", wordsT: "Type the words here" }[q.kind] || "Type the message here") + "'>";
   $("qText").textContent = t; $("qSub").innerHTML = esc(sub); $("qBox").innerHTML = h;
   var inp = $("ans");
@@ -8843,7 +8878,8 @@ function choose(i) {
   if (q.choices[i] === q.ans) { right(); return; }
   c.a.tries++; wrongRun++; c.a.dim.push(i); Sound.notYet();
   var g = q.choices[i], m;
-  if (q.kind === "first") m = c.a.tries === 1 ? "Say it slowly: " + q2(q.word) + ". Listen to the very first sound. Tap Hear it." : q2(q.word) + " starts with the letter " + q2(q.ans) + ".";
+  if (q.pre) m = q.miss;
+  else if (q.kind === "first") m = c.a.tries === 1 ? "Say it slowly: " + q2(q.word) + ". Listen to the very first sound. Tap Hear it." : q2(q.word) + " starts with the letter " + q2(q.ans) + ".";
   else if (q.kind === "shortv") m = c.a.tries === 1 ? "Say it in sounds: " + q.word.split("").join("... ") + ". Which vowel is in the middle?" : "The middle sound in " + q2(q.word) + " is the short " + q.ans + " sound.";
   else if (q.kind === "vc") m = q2(q.word) + (q.ans === "vowel" ? " is one of the five vowels: a, e, i, o, u." : " is not a, e, i, o or u, so it is a consonant.");
   else if (q.kind === "next") m = q2(g) + " is close. Say the alphabet from " + q2(q.dir === "after" ? q.shown : q.dir === "before" ? ABC[Math.max(0, abcIdx(q.shown) - 3)] : q.shown.split(",")[0]) + " and listen for the one you need. The alphabet strip can help.";
@@ -8854,7 +8890,7 @@ function choose(i) {
   else if (q.kind === "longshort") m = q.ans === "long" ? "Listen: in " + q2(q.word) + " the " + q.v + " says its own name, " + q2(q.v.toUpperCase()) + "." : "Listen: in " + q2(q.word) + " the " + q.v + " does not say its name. It makes its short sound.";
   else if (q.kind === "vcount") m = "Look for a, e, i, o and u, one letter at a time. The vowels are pink now.";
   else m = "Try another one.";
-  say(m + " Try another button."); save(); renderQ(); maybeBreath();
+  say(q.pre ? m : m + " Try another button."); save(); renderQ(); maybeBreath();
 }
 function checkNow() {
   var c = S.current, q = curQ(); if (!q || busy) return; tick(); Sound.wake();
@@ -8930,6 +8966,7 @@ function maybeBreath() { if (wrongRun >= 3 && !breathOffered) { breathOffered = 
 var PRAISE_END = { ".": "the period", "!": "the exclamation mark", "?": "the question mark" };
 function praiseFor(q, first) {
   var p, c = S.current;
+  if (q.pre) return q.yay;
   if (q.kind === "first") p = "You heard it: " + q2(q.word) + " starts with " + q2(q.ans) + ".";
   else if (q.kind === "shortv") p = q2(q.word) + " has the short " + q.ans + " sound in the middle.";
   else if (q.kind === "vc") p = q2(q.word) + (q.ans === "vowel" ? " is a vowel, one of a, e, i, o and u." : " is a consonant.");
@@ -9200,7 +9237,7 @@ function renderHome() {
   $("secs").innerHTML = MISSIONS.map(function (m) { var r = Plan.rec(m.key); return "<button data-k='" + m.key + "' class='" + (r.done ? "done" : "") + (m.key === nk ? " next" : "") + "' title='" + esc(m.name + (r.ace && !r.answered ? " (done in ACE, open for review)" : "")) + "'>" + m.key + (r.done ? " \u2713" : "") + "</button>"; }).join("");
   $("foundInfo").textContent = "Secrets found: " + S.found.length + " of 5"; assessHome();
 }
-function homeGo() { Sound.wake(); if (S.current) { renderQ(); say("Welcome back! You were on question " + (S.current.i + 1) + " of " + S.current.qs.length + "."); return; } var nk = Plan.nextKey(); if (!nk) { Plan.rec("Self").pageDone = false; nk = "Self"; } startMission(nk); }
+function homeGo() { Sound.wake(); if (S.current) { renderQ(); if (!(S.current.qs[S.current.i] || {}).pre) say("Welcome back! You were on question " + (S.current.i + 1) + " of " + S.current.qs.length + "."); return; } var nk = Plan.nextKey(); if (!nk) { Plan.rec("Self").pageDone = false; nk = "Self"; } startMission(nk); }
 function pickSection(k) {
   var c = S.current;
   if (c && c.mis !== k) { var m = c.mis && Plan.byKey(c.mis); card("You have a set going", "<p>You are on question " + (c.i + 1) + " of " + c.qs.length + (m ? " in " + m.name : "") + ".</p>", [["Continue that set", "gold", function () { renderQ(); }], ["Start " + Plan.byKey(k).name, "soft", function () { S.current = null; startMission(k); }], ["Home", "blue", goHome]]); return; }
@@ -9527,7 +9564,7 @@ var reportFilesPlain = reportFiles; reportFiles = function () { return Behavior.
     forceQs: function (qs) { if (!S.current) startMission('2.3'); S.current.qs = qs; S.current.i = 0; S.current.res = []; S.current.a = attempt(); save(); renderQ(); }, openGrown: openGrown, miniDance: miniDance, onPick: onPick };
   Plan.ensureGoal();
   if (S.current) { var c = S.current; if (c.a.doneRight) { c.i++; c.a = attempt(); c.pending = null; if (c.i >= c.qs.length) { S.current = null; } } }
-  if (S.current) { renderQ(); say("Welcome back! You were on question " + (S.current.i + 1) + " of " + S.current.qs.length + ". Everything is right where you left it."); }
+  if (S.current) { renderQ(); if (!(S.current.qs[S.current.i] || {}).pre) say("Welcome back! You were on question " + (S.current.i + 1) + " of " + S.current.qs.length + ". Everything is right where you left it."); }
   else { show("home"); renderHome(); say(S.events.length ? "Welcome back to Signal Station, Ezra! Chomper, Elafee and Mommy Bear are ready." : "Welcome to Signal Station, Ezra! Every right answer is sent out as a message from the big dish. Let's learn letters and their sounds. Tap Let's send."); }
   if (repaired) toast("Your save was fixed from the backup copy. Nothing was lost.", 5000);
   save();
@@ -10854,7 +10891,7 @@ html.ez-touch #ezTalk.near span { font-size: 17px; }
     V.say(text, { kind: "prompt", who: (q.kind === "kind") ? "elafee" : undefined });
     var btnHear = $("btnHear");
     if (btnHear && !btnHear.classList.contains("hide") && q.say && q.kind !== "first" && q.kind !== "shortv") setTimeout(function () { try { btnHear.click(); } catch (e) {} }, 40);
-    setTimeout(function () { var cs = choicesSentence(); if (cs) V.say(cs, { kind: "prompt", append: true, force: true }); }, 90);
+    if (!q.pre) setTimeout(function () { var cs = choicesSentence(); if (cs) V.say(cs, { kind: "prompt", append: true, force: true }); }, 90);  /* preschool: keep the read-along line short */
   }
   V.watch("qText", readQuestion, { delay: 120 });
   V.watch("say", function (el) { V.say(el.innerHTML, { kind: "line", who: "bear" }); }, { delay: 80 });
@@ -10928,7 +10965,7 @@ html.ez-touch #ezTalk.near span { font-size: 17px; }
       var o = $("ov"), parts = [];
       if (o && !o.classList.contains("hide") && V.visible(o)) return [V.txt($("cardT")) + ". " + V.txt($("cardB")).slice(0, 300)];
       var p = $("party"); if (p && !p.classList.contains("hide")) return [V.txt($("partyT")) + ". " + V.txt($("partyB")).slice(0, 260)];
-      if (show("panel")) { var sy = V.txt($("say")); if (sy) parts.push(sy); parts.push(questionParts().join(" ")); var cs = choicesSentence(); if (cs) parts.push(cs); return [parts.join(" ")]; }
+      if (show("panel")) { var sy = V.txt($("say")); if (sy) parts.push(sy); parts.push(questionParts().join(" ")); var cs = (curQ() || {}).pre ? "" : choicesSentence(); if (cs) parts.push(cs); return [parts.join(" ")]; }
       if (show("homeMain")) return [V.txt($("homeSay")) + " " + V.txt($("nextT")) + ". " + V.txt($("nextS")).slice(0, 100) + " Tap " + V.txt($("btnGo")) + "."];
       return "";
     },
