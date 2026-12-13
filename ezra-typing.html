@@ -8611,6 +8611,7 @@ var S = null, screen = "home", busy = false, wrongRun = 0, lastAct = Date.now(),
 var SUBJECT = "Typing";
 function validState(d) { return !!d && typeof d === "object" && d.version === 1 && d.settings && typeof d.settings === "object" && d.plan && typeof d.plan === "object" && Array.isArray(d.events) && d.words && typeof d.words === "object"; }
 function upgradeState(d) {
+  try { var cS = d.current; if (cS && cS.a && cS.a.doneRight && cS.qs) { cS.i++; cS.a = attempt(); cS.pending = null; if (cS.i >= cS.qs.length) d.current = null; } } catch (e) {}  /* a save made in the 1.6 s after a right answer must not freeze that question */
   /* PRESCHOOL (Dec 12, 2026): an older save may hold a set of the old school questions; drop it so he starts on the new preschool parts */
   (function () { var ok = {}; MISSIONS.forEach(function (m) { ok[m.key] = 1; });
     var c = d.current; if (c && (!c.qs || !c.qs.length || c.qs.some(function (q) { return !q || !q.pre; }) || (c.mis && !ok[c.mis]))) d.current = null;
@@ -8763,7 +8764,7 @@ function hear(slow) {
 function right() {
   var c = S.current, q = curQ(), a = c && c.a; if (!q || busy || a.doneRight) return;
   var first = a.tries === 0 && a.wrongTaps === 0, m = curMission();
-  busy = true; if (first) Sound.right(); else Sound.tap(); if (first) wrongRun = 0; breathOffered = false; try { Behavior.answered(first); } catch (e) {}   /* Body Check counts problems done */
+  busy = true; window.__ezBusyAt = Date.now(); if (first) Sound.right(); else Sound.tap(); if (first) wrongRun = 0; breathOffered = false; try { Behavior.answered(first); } catch (e) {}   /* Body Check counts problems done */
   var ev = { t: Date.now(), k: q.key, w: q.word || "", sk: q.sk, kind: q.kind, ok: first, m: c.mode, mis: c.mis || null, tries: a.tries + a.wrongTaps, hints: a.hints, d: today() };
   if (a.st) { ev.acc = a.st.acc; ev.wpm = a.st.wpm; if (a.st.net != null) ev.net = a.st.net; if (a.st.secs) ev.secs = a.st.secs; }
   S.events.push(ev);
@@ -8778,7 +8779,7 @@ function right() {
   if (c.mode === "page" && m && c.i === c.qs.length - 1) c.result = typingScore(c, m);
   var evs = Plan.noteAnswer(m, first, c.mode);
   var st = sendText(q); S.sent.push(st); if (S.sent.length > 300) S.sent.shift();
-  Scene.send(st, false); Scene.key(null);
+  try { Scene.send(st, false); Scene.key(null); } catch (e) { try { console.warn("EZ scene", e && e.message); } catch (x) {} }
   if (first && (q.kind === "compose" || q.kind === "edit")) Scene.hug();
   var T0 = Plan.ensureToday(); var tail = T0.goal && T0.goal.met && !evs.some(function (e) { return e.type === "goal"; }) ? " Extra progress counts!" : "";
   say(praiseFor(q, first) + (extra.length ? " " + extra.join(" ") : "") + tail, q.kind === "compose" ? "Elafee" : "Chomper");
@@ -8814,15 +8815,15 @@ function begin(mode, m, qs, sk) {
   S.current = { mode: mode, mis: m ? m.key : null, sk: sk || null, qs: qs, i: 0, res: [], a: attempt(), at: Date.now() };
   wrongRun = 0; breathOffered = false; save(); renderQ();
   var n = qs.length;
-  if (mode !== "page") say((m ? m.name + ". " : "Repair Bay. ") + (n === 1 ? "One round. Take your time." : "A set of " + n + " rounds. One at a time."));
+  if (qs[0] && qs[0].pre) { /* the question itself is read aloud */ } else if (mode !== "page") say((m ? m.name + ". " : "Repair Bay. ") + (n === 1 ? "One round. Take your time." : "A set of " + n + " rounds. One at a time."));
   else say(m.name + ": " + n + " rounds, 5 at a time. It saves as you go.");
 }
 function startMission(key) {
   var m = Plan.byKey(key) || MISSIONS[0]; Plan.ensureGoal(); Sound.wake();
   if (m.kind !== "section" && Plan.wantsPage(m)) { startAssess(m); return; }
-  var mode = m.kind === "section" ? "section" : "warm", n2 = Plan.setSize();
+  var mode = m.kind === "section" ? "section" : "warm", n2 = m.pre ? 5 : Plan.setSize(); if (m.pre) { try { if (window.EZVoice && EZVoice.stop) EZVoice.stop(); } catch (e) {} }
   if (mode === "warm") n2 = Plan.warmN(m);
-  if (Plan.quickDue(m)) { begin("section", m, missionQs(m, 5)); S.current.quick = true; save(); say("Quick Review: a few things you may already know."); return; }
+  if (!m.pre && Plan.quickDue(m)) { begin("section", m, missionQs(m, 5)); S.current.quick = true; save(); say("Quick Review: a few things you may already know."); return; }
   begin(mode, m, missionQs(m, n2));
 }
 function startFix() { startRepair(); }
@@ -8838,6 +8839,7 @@ function finishSet() {
   if (st.grew) lines.push("<p>That went well, so the next sets have " + st.next + " questions.</p>");
   if (c.quick && m) { var fast = Plan.noteQuick(m, right, n); lines.unshift("<p><b>Quick Review.</b> " + (fast ? "You already know most of this, so this section goes by in short, easy rounds." : "This one is new for you, so we will build it step by step with help.") + "</p>"); }
   var wasMode = c.mode; S.current = null; save();
+  if (m && m.pre && wasMode !== "fix" && wasMode !== "page") { try { writeReport("auto"); } catch (e) {} var pk = !Plan.rec(m.key).done ? m.key : (Plan.nextKey() || m.key); card("Great job, Ezra!", "<p class='preDoneP'>You are a typing star!</p>", [["Play more! \u2B50", "gold", function () { startMission(pk); }], ["Home", "blue", goHome]]); return; }
   if (wasMode === "page" && c.result && m) { writeReport("auto"); assessResult(m, c.result); return; }
   if (wasMode === "fix" && c.sk) { var rb = repairFinished(c.sk, lines); rb.push(["Calm break", "soft", function () { goHome(); calmBreak(); }]); rb.push(["Home", "blue", goHome]); card("Repair Bay power-up done", lines.join(""), rb); return; }
   writeReport("auto");
@@ -8854,6 +8856,7 @@ function goHome() { save(); show("home"); renderHome(); }
 /* ---------- celebrations ---------- */
 var partyOn = false, partyTimer = null;
 function celebrate(evs, then) {
+  if ((curQ() || {}).pre) { var lv0 = Math.max.apply(0, evs.map(function (e) { return e.lv || 1; }).concat([1])); partyScreen(lv0, "Hooray, Ezra!", ["You are a typing star!"], [["Keep playing! \u2B50", "gold", function () { endParty(); if (S.current) { show("play"); } then(); }]]); return; }
   var lvl = Math.max.apply(0, evs.map(function (e) { return e.lv; })), goal = evs.filter(function (e) { return e.type === "goal"; })[0], secs = evs.filter(function (e) { return e.type === "section"; }), pace = evs.filter(function (e) { return e.type === "pace"; })[0];
   var title = pace ? "Grade 6 typing target reached!" : secs.length ? secs[secs.length - 1].name + " complete!" : "Goal complete!", lines = [];
   if (pace) { lines.push("You finished every part of Ezra's Typing: all 9 units and the Final Exam, with the Grade 6 timing: " + TARGET.mins + " minutes at " + bestNet(180) + " net WPM."); lines.push("Your typing is ready for every ePACE answer."); }
@@ -9685,6 +9688,20 @@ html.ez-touch.ez-kb-open #dock { display: none !important; }
 }
 
 html.ez-touch.ez-kb-open #kb { display: none !important; }
+
+/* Dec 12, 2026: preschool end-of-set card + on a sideways phone Mommy Bear's bar sits in the free scene area at the left, never over the question */
+.preDoneP { font-size: 30px; font-weight: 900; text-align: center; color: #2f7d34; margin: 10px 0; }
+.preDoneP::before { content: "\2B50  \2B50  \2B50"; display: block; font-size: 44px; margin-bottom: 6px; }
+@media (orientation: landscape) and (max-height: 560px) {
+  html.ez-touch:not(.ez-kb-open) .ezRA:not(.ezRA-flow) { left: calc(6px + env(safe-area-inset-left, 0px)); transform: none; width: calc(100vw - min(470px, 52vw) - 22px - env(safe-area-inset-left, 0px)); max-width: 440px; }
+  html.ez-touch:not(.ez-kb-open) .ezRA.on:not(.ezRA-flow) { transform: none; }
+  html.ez-touch:not(.ez-kb-open) .ezRA.pop:not(.ezRA-flow) { animation: none; }
+  html.ez-touch:not(.ez-kb-open) .ezVRow.ezv-fl { top: var(--ezFlTop, 138px); transform: scale(.84); transform-origin: top left; }
+}
+
+html.ez-pre-flow #say { display: none !important; }
+html.ez-pre-flow #panel .ezRA.ezRA-flow { width: 100%; margin: 0 0 4px; }
+@media (orientation: landscape) and (max-height: 560px) { html.ez-touch.ez-pre-play #bhvPath { display: none !important; } }
 </style>
 <script id="ezMobileJs">
 /* EzraWorld phone helpers (Dec 11, 2026): touch detection, Home link, grown-up press-and-hold, no double-tap zoom. Keyboard and mouse keep working exactly as before. */
@@ -9861,6 +9878,24 @@ html.ez-touch.ez-kb-open #kb { display: none !important; }
     if (t && !t.querySelector(".ezHomeLink")) { var a = window.EZ_homeLink(t, "small"); var g = document.getElementById("grownBtn"); if (a && g) t.insertBefore(a, g); }
   }
   render(); layout(); update(); setInterval(function () { layout(); update(); }, 150);
+
+  /* Dec 12, 2026: on a phone held upright, Mommy Bear's reading bar sits in the panel's own flow at the top (in place of the small "Chomper says" line),
+     so it never covers the question or the big letter buttons */
+  function raPlace() {
+    var R = window.EZReadAlong; if (!R || !R.el) return; var bar = R.el(); if (!bar) return;
+    var port = false; try { port = matchMedia("(orientation: portrait)").matches; } catch (e) {}
+    var q = null; try { q = API && API.q && API.q(); } catch (e) {}
+    var sc = document.querySelector("#panel .ezVScroll");
+    var flow = !!(port && sc && q && q.pre && screenName() === "play");
+    root.classList.toggle("ez-pre-flow", flow);
+    root.classList.toggle("ez-pre-play", !!(q && q.pre && screenName() === "play"));
+    var land = false; try { land = matchMedia("(orientation: landscape) and (max-height: 560px)").matches; } catch (e) {}
+    var vrow = document.querySelector(".ezVRow.ezv-fl");
+    if (vrow) { if (land && !root.classList.contains("ez-kb-open") && bar.classList.contains("on") && !bar.classList.contains("ezRA-flow")) { var bb = bar.getBoundingClientRect(); root.style.setProperty("--ezFlTop", Math.max(138, Math.round(bb.bottom + 4)) + "px"); } else root.style.removeProperty("--ezFlTop"); }
+    if (flow) { if (sc.firstChild !== bar) sc.insertBefore(bar, sc.firstChild); bar.classList.add("ezRA-flow"); }
+    else if (bar.classList.contains("ezRA-flow")) { bar.classList.remove("ezRA-flow"); document.body.appendChild(bar); }
+  }
+  setInterval(raPlace, 150);
   window.EZ_KB = { press: press, isOpen: function () { return open; }, update: update };
 })();
 </script>
