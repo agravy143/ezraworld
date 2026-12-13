@@ -229,6 +229,407 @@ html:has(#ovGift.open) #bhvPath{display:none!important}
 @media (orientation:landscape) and (max-height:520px){#ovGift.open{align-items:flex-start;padding-top:calc(84px + env(safe-area-inset-top,0px))}#ovGift .card{max-height:calc(100vh - 92px);padding:8px 18px}#ovGift .card:has(#giftLock:not([hidden])) #giftTitle{display:none}}
 @media (orientation:landscape) and (max-height:520px){.preShow{font-size:40px;margin:2px 0}.preBtn{min-height:60px;min-width:80px;font-size:36px}.preBtn.preEmo{font-size:38px}#giftAsk{font-size:22px;margin:2px 0}#giftHint{font-size:18px;margin:2px 0}#giftForm.preOpts{margin:4px 0 2px}}
 </style>
+<script id="ezToonJs">/* EzraWorld Dino Island cartoon makeover (Dec 13, 2026, Amanda: "make the graphics more like Island Saver").
+   Cel-shaded (3-step toon) lighting on every Lambert material, dark ink inverted-hull outlines (models, pals, eggs, coins, palms and
+   the silhouettes of the block world), brighter tropical block colors, a pastel sky with puffy clouds and soft horizon haze,
+   a sandy beach + sparkling turquoise sea around the island, curved palm trees and tropical flowers near the campfire plaza,
+   floating spinning coins with soft contact shadows. Loaded in <head>; build.py patches call these hooks from the game code.
+   The bundled THREE build has no MeshToonMaterial / DataTexture, so the toon gradient is a 3-step ramp in the Lambert shader. */
+(function () {
+  if (window.EZToon) return;
+  var T = null, SCENE = null, R = null, OLMAT = null, errs = [], frame = 0;
+  var INK = 0x2b2350;
+  var THICK = { value: 0.034 }, OL_NEAR = 38;
+  var reg = [], chunkOls = [], decor = { sea: null, foam: null, waterTex: null, t0: 0 };
+  var Z = window.EZToon = { errs: errs, on: true, cfg: { olNear: 26 } };
+  function safe(fn) { return function () { try { return fn.apply(this, arguments); } catch (e) { errs.push(String((e && e.message) || e).slice(0, 200)); } }; }
+
+  /* ---------- 3-step toon ramp for Lambert ---------- */
+  var TOON_PARS = [
+    "varying vec3 vViewPosition;",
+    "struct LambertMaterial { vec3 diffuseColor; float specularStrength; };",
+    "float ezRamp( float d ) { float w = 0.025; return mix( mix( 0.16, 0.6, smoothstep( 0.05 - w, 0.05 + w, d ) ), 1.0, smoothstep( 0.5 - w, 0.5 + w, d ) ); }",
+    "void RE_Direct_Lambert( const in IncidentLight directLight, const in vec3 geometryPosition, const in vec3 geometryNormal, const in vec3 geometryViewDir, const in vec3 geometryClearcoatNormal, const in LambertMaterial material, inout ReflectedLight reflectedLight ) {",
+    "  float dotNL = ezRamp( dot( geometryNormal, directLight.direction ) );",
+    "  vec3 irradiance = dotNL * directLight.color;",
+    "  reflectedLight.directDiffuse += irradiance * BRDF_Lambert( material.diffuseColor );",
+    "}",
+    "void RE_IndirectDiffuse_Lambert( const in vec3 irradiance, const in vec3 geometryPosition, const in vec3 geometryNormal, const in vec3 geometryViewDir, const in vec3 geometryClearcoatNormal, const in LambertMaterial material, inout ReflectedLight reflectedLight ) {",
+    "  reflectedLight.indirectDiffuse += irradiance * BRDF_Lambert( material.diffuseColor );",
+    "}",
+    "#define RE_Direct RE_Direct_Lambert",
+    "#define RE_IndirectDiffuse RE_IndirectDiffuse_Lambert"].join("\n");
+  function toonCompile(sh) { sh.fragmentShader = sh.fragmentShader.replace("#include <lights_lambert_pars_fragment>", TOON_PARS); }
+  function toonKey() { return "ezToon1"; }
+  var toonN = 0;
+  Z.toonify = safe(function (m) {
+    (Array.isArray(m) ? m : [m]).forEach(function (mm) {
+      if (!mm || !mm.isMeshLambertMaterial || mm.userData.ezToon || Object.prototype.hasOwnProperty.call(mm, "onBeforeCompile")) return;
+      mm.userData.ezToon = 1; mm.onBeforeCompile = toonCompile; mm.customProgramCacheKey = toonKey; mm.needsUpdate = true; toonN++;
+    });
+    return m;
+  });
+
+  /* ---------- ink outlines (inverted hull pushed out along aOut) ---------- */
+  function olCompile(sh) {
+    sh.uniforms.ezThick = THICK;
+    sh.vertexShader = "attribute vec3 aOut;\nuniform float ezThick;\n" + sh.vertexShader.replace("#include <begin_vertex>",
+      "vec3 transformed = vec3( position );\n" +
+      "vec4 ezMv = modelViewMatrix * vec4( position, 1.0 );\n" +
+      "float ezSc = max( length( modelMatrix[0].xyz ), 0.0001 );\n" +
+      "float ezK = clamp( -ezMv.z / 9.0, 1.0, 4.0 );\n" +
+      "transformed += aOut * ( ezThick * ezK / ezSc );");
+  }
+  function olKey() { return "ezOutline1"; }
+  function olMat() {
+    if (OLMAT) return OLMAT;
+    OLMAT = new T.MeshBasicMaterial({ color: INK, side: 1 });
+    OLMAT.onBeforeCompile = olCompile; OLMAT.customProgramCacheKey = olKey;
+    return OLMAT;
+  }
+  function noRay() {}
+  function olMesh(mesh) {
+    var o = new T.Mesh(mesh.geometry, olMat());
+    o.userData.ezOL = 1; o.userData.ezOLdone = 1; o.raycast = noRay; o.renderOrder = mesh.renderOrder || 0; o.frustumCulled = mesh.frustumCulled;
+    return o;
+  }
+  var PRIM = { BoxGeometry: 1, SphereGeometry: 1, CylinderGeometry: 1, CapsuleGeometry: 1, ConeGeometry: 1, IcosahedronGeometry: 1, OctahedronGeometry: 1, DodecahedronGeometry: 1 };
+  function addAOut(g) {
+    if (!g || !g.attributes) return false;
+    if (g.attributes.aOut) return true;
+    if (!PRIM[g.type]) return false;
+    var p = g.attributes.position; if (!p) return false;
+    g.computeBoundingBox();
+    var bb = g.boundingBox, cx = (bb.min.x + bb.max.x) / 2, cy = (bb.min.y + bb.max.y) / 2, cz = (bb.min.z + bb.max.z) / 2;
+    var hx = (bb.max.x - bb.min.x) / 2, hy = (bb.max.y - bb.min.y) / 2, hz = (bb.max.z - bb.min.z) / 2;
+    var pr = g.parameters || {}, a = new Float32Array(p.count * 3), i, x, y, z, l;
+    for (i = 0; i < p.count; i++) {
+      x = p.getX(i) - cx; y = p.getY(i) - cy; z = p.getZ(i) - cz;
+      var ox = 0, oy = 0, oz = 0;
+      if (g.type === "BoxGeometry") { ox = x > hx * 0.5 ? 1 : x < -hx * 0.5 ? -1 : 0; oy = y > hy * 0.5 ? 1 : y < -hy * 0.5 ? -1 : 0; oz = z > hz * 0.5 ? 1 : z < -hz * 0.5 ? -1 : 0; }
+      else if (g.type === "CylinderGeometry" || g.type === "ConeGeometry") { l = Math.hypot(x, z); if (l > 1e-5) { ox = x / l; oz = z / l; } oy = y > hy * 0.98 ? 1 : y < -hy * 0.98 ? -1 : 0; }
+      else if (g.type === "CapsuleGeometry") { var L = Math.max(0, hy - (pr.radius || hx)); var yy = y - Math.max(-L, Math.min(L, y)); l = Math.hypot(x, yy, z) || 1; ox = x / l; oy = yy / l; oz = z / l; }
+      else { l = Math.hypot(x, y, z) || 1; ox = x / l; oy = y / l; oz = z / l; }
+      a[i * 3] = ox; a[i * 3 + 1] = oy; a[i * 3 + 2] = oz;
+    }
+    g.setAttribute("aOut", new T.BufferAttribute(a, 3));
+    return true;
+  }
+  function track(mesh, ol, d, fade) { reg.push({ m: mesh, o: ol, d: d || 60, f: !!fade }); }
+  Z.modelOutline = safe(function (mesh, scale) { if (!T || !mesh.geometry.attributes.aOut || (scale || 1) < 0.5) return; var o = olMesh(mesh); mesh.add(o); mesh.userData.ezOLdone = 1; track(mesh, o, 24, false); });
+  Z.chunkOutline = safe(function (mesh) {
+    if (!T || !mesh.geometry.attributes.aOut) return null;
+    var o = olMesh(mesh); o.matrixAutoUpdate = false; o.matrix.copy(mesh.matrix); o.visible = false; chunkOls.push(o); return o;
+  });
+  /* chunk (block-world) outlines only on High graphics: medium and low skip them to stay light on phones */
+  function highQ() { try { return !!(window.__DW && /^high/.test(window.__DW.quality())); } catch (e) { return false; } }
+  function lowQ() { try { return !!(window.__DW && /^low/.test(window.__DW.quality())); } catch (e) { return false; } }
+
+  /* ---------- merged decor geometry (one draw call for many primitives) ---------- */
+  var TMP = null, WS = null;
+  function Merger() { this.p = []; this.n = []; this.c = []; this.o = []; this.i = []; }
+  Merger.prototype.add = function (geo, pos, rot, scl, hex) {
+    addAOut(geo);
+    TMP.position.set(pos[0], pos[1], pos[2]); TMP.rotation.order = "YXZ"; TMP.rotation.set(rot[0], rot[1], rot[2]); TMP.scale.set(scl[0], scl[1], scl[2]); TMP.updateMatrix();
+    var e = TMP.matrix.elements, col = new T.Color(hex); col.convertSRGBToLinear();
+    var P = geo.attributes.position, N = geo.attributes.normal, A = geo.attributes.aOut, base = this.p.length / 3, k, sx2 = scl[0] * scl[0], sy2 = scl[1] * scl[1], sz2 = scl[2] * scl[2];
+    function lin(x, y, z) { return [e[0] * x + e[4] * y + e[8] * z, e[1] * x + e[5] * y + e[9] * z, e[2] * x + e[6] * y + e[10] * z]; }
+    for (k = 0; k < P.count; k++) {
+      var x = P.getX(k), y = P.getY(k), z = P.getZ(k);
+      this.p.push(e[0] * x + e[4] * y + e[8] * z + e[12], e[1] * x + e[5] * y + e[9] * z + e[13], e[2] * x + e[6] * y + e[10] * z + e[14]);
+      var n = lin(N.getX(k) / sx2, N.getY(k) / sy2, N.getZ(k) / sz2), nl = Math.hypot(n[0], n[1], n[2]) || 1;
+      this.n.push(n[0] / nl, n[1] / nl, n[2] / nl);
+      var ax = A.getX(k), ay = A.getY(k), az = A.getZ(k), al = Math.hypot(ax, ay, az);
+      var d = lin(ax / sx2, ay / sy2, az / sz2), dl = Math.hypot(d[0], d[1], d[2]) || 1;
+      this.o.push(d[0] / dl * al, d[1] / dl * al, d[2] / dl * al);
+      this.c.push(col.r, col.g, col.b);
+    }
+    if (geo.index) { var I = geo.index; for (k = 0; k < I.count; k++) this.i.push(I.getX(k) + base); }
+    else for (k = 0; k < P.count; k++) this.i.push(base + k);
+  };
+  Merger.prototype.geo = function () {
+    var g = new T.BufferGeometry();
+    g.setAttribute("position", new T.Float32BufferAttribute(this.p, 3)); g.setAttribute("normal", new T.Float32BufferAttribute(this.n, 3));
+    g.setAttribute("color", new T.Float32BufferAttribute(this.c, 3)); g.setAttribute("aOut", new T.Float32BufferAttribute(this.o, 3));
+    g.setIndex(this.i); g.computeBoundingSphere(); return g;
+  };
+  var GEO = {};
+  function geo(k) {
+    if (GEO[k]) return GEO[k];
+    var g = k === "sph" ? new T.SphereGeometry(1, 8, 6) : k === "sphS" ? new T.SphereGeometry(1, 6, 4) : k === "leaf" ? new T.SphereGeometry(1, 5, 3) : k === "cyl" ? new T.CylinderGeometry(0.86, 1, 1, 7, 1, true) : k === "box" ? new T.BoxGeometry(1, 1, 1) : k === "shadow" ? new T.BoxGeometry(0.62, 0.002, 0.62) : new T.CylinderGeometry(0, 1, 1, 6);
+    addAOut(g); return (GEO[k] = g);
+  }
+  var decoMat = null;
+  function decoMaterial() { if (!decoMat) { decoMat = new T.MeshLambertMaterial({ vertexColors: true }); Z.toonify(decoMat); } return decoMat; }
+  function mergedMesh(mg, outline) {
+    var m = new T.Mesh(mg.geo(), decoMaterial()); m.userData.ezOLdone = 1; m.userData.ezDecor = 1;
+    if (outline) m.add(olMesh(m));
+    return m;
+  }
+
+  /* ---------- palette: brighter, cleaner, sunnier block colors ---------- */
+  function rgb2hsl(r, g, b) { var mx = Math.max(r, g, b), mn = Math.min(r, g, b), h = 0, s = 0, l = (mx + mn) / 2, d = mx - mn; if (d) { s = l > 0.5 ? d / (2 - mx - mn) : d / (mx + mn); h = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h /= 6; } return [h, s, l]; }
+  function hue2(p, q, t) { if (t < 0) t += 1; if (t > 1) t -= 1; return t < 1 / 6 ? p + (q - p) * 6 * t : t < 0.5 ? q : t < 2 / 3 ? p + (q - p) * (2 / 3 - t) * 6 : p; }
+  function hsl2rgb(h, s, l) { if (!s) return [l, l, l]; var q = l < 0.5 ? l * (1 + s) : l + s - l * s, p = 2 * l - q; return [hue2(p, q, h + 1 / 3), hue2(p, q, h), hue2(p, q, h - 1 / 3)]; }
+  Z.atlas = safe(function (atlas, TL, TILE, ATW) {
+    var c = atlas.canvas, x = c.getContext("2d");
+    function tile(i, sat, lit, smooth, hue) {
+      var ox = (i % ATW) * TILE, oy = Math.floor(i / ATW) * TILE, im = x.getImageData(ox, oy, TILE, TILE), d = im.data, n = TILE * TILE, k, mr = 0, mg = 0, mb = 0;
+      for (k = 0; k < n; k++) { mr += d[k * 4]; mg += d[k * 4 + 1]; mb += d[k * 4 + 2]; } mr /= n; mg /= n; mb /= n;
+      for (k = 0; k < n; k++) {
+        var r = d[k * 4] + (mr - d[k * 4]) * smooth, g = d[k * 4 + 1] + (mg - d[k * 4 + 1]) * smooth, b = d[k * 4 + 2] + (mb - d[k * 4 + 2]) * smooth;
+        var h = rgb2hsl(r / 255, g / 255, b / 255), o = hsl2rgb((h[0] + (hue || 0) + 1) % 1, Math.min(1, h[1] * sat), Math.min(0.97, h[2] * lit));
+        d[k * 4] = o[0] * 255; d[k * 4 + 1] = o[1] * 255; d[k * 4 + 2] = o[2] * 255;
+      }
+      x.putImageData(im, ox, oy);
+    }
+    function sand(i) {
+      var ox = (i % ATW) * TILE, oy = Math.floor(i / ATW) * TILE, s = 7;
+      x.fillStyle = "#F8DFA2"; x.fillRect(ox, oy, TILE, TILE);
+      for (var k = 0; k < 22; k++) { s = (s * 1103515245 + 12345) & 0x7fffffff; var px = s % TILE; s = (s * 1103515245 + 12345) & 0x7fffffff; var py = s % TILE; x.fillStyle = k % 3 ? "#FCEBC0" : "#EBCB86"; x.fillRect(ox + px, oy + py, 1, 1); }
+    }
+    tile(TL.grassTop, 1.32, 1.07, 0.55, -0.012); tile(TL.flowers, 1.3, 1.06, 0.15, -0.012); tile(TL.grassSide, 1.25, 1.05, 0.35, 0);
+    tile(TL.dirt, 1.2, 1.06, 0.45, 0); tile(TL.leaves, 1.35, 1.12, 0.45, -0.01); tile(TL.vine, 1.25, 1.1, 0.3, 0);
+    tile(TL.barkSide, 1.2, 1.08, 0.25, 0); tile(TL.stumpTop, 1.15, 1.06, 0.3, 0); tile(TL.planks, 1.18, 1.07, 0.3, 0);
+    tile(TL.logSide, 1.2, 1.08, 0.25, 0); tile(TL.logTop, 1.15, 1.06, 0.3, 0); tile(TL.stone, 1.1, 1.1, 0.45, 0); tile(TL.mossy, 1.2, 1.08, 0.3, 0);
+    tile(TL.roof, 1.25, 1.1, 0.35, 0); tile(TL.greenwool, 1.25, 1.06, 0.45, 0); tile(TL.bluewool, 1.2, 1.06, 0.45, 0); tile(TL.hay, 1.2, 1.06, 0.3, 0);
+    tile(TL.brick, 1.1, 1.04, 0.3, 0); tile(TL.rug, 1.2, 1.05, 0.3, 0);
+    sand(TL.path);
+    atlas.tex.needsUpdate = true;
+  });
+
+  /* ---------- sky, haze and clouds ---------- */
+  Z.sky = safe(function (lv) {
+    if (!T || !lv || !lv.home) return null;
+    var c = document.createElement("canvas"); c.width = 4; c.height = 256;
+    var x = c.getContext("2d"), g = x.createLinearGradient(0, 0, 0, 256);
+    g.addColorStop(0, "#58B6FF"); g.addColorStop(0.32, "#8ED0FF"); g.addColorStop(0.52, "#C9E5FF"); g.addColorStop(0.7, "#E6E6FF"); g.addColorStop(1, "#FFEFF6");
+    x.fillStyle = g; x.fillRect(0, 0, 4, 256);
+    var t = new T.CanvasTexture(c); t.colorSpace = "srgb"; return t;
+  });
+  var HAZE = null;
+  Z.fogNear = function (far) { return Math.max(28, far * 0.3); };
+  Z.fogColor = safe(function (col, ex) {
+    if (!HAZE) { HAZE = new T.Color(0xDCE6FF); }
+    var f = Math.min(1, (ex.fog || 0) * 1.2), p = ex.prism || 0;
+    col.setRGB(HAZE.r + (1 - HAZE.r) * f, HAZE.g + (1 - HAZE.g) * f, HAZE.b + (1 - HAZE.b) * f);
+    if (p) col.setRGB(col.r - 0.1 * p, col.g - 0.16 * p, col.b);
+  });
+  Z.clouds = safe(function (sky) {
+    var mat = new T.MeshLambertMaterial({ vertexColors: true, emissive: 0xE9ECFF, emissiveIntensity: 0.4, fog: false }); Z.toonify(mat);
+    var s = 99;
+    function rnd() { s = (s * 16807) % 2147483647; return s / 2147483647; }
+    sky.children.forEach(function (g) {
+      while (g.children.length) { var ch = g.children[0]; g.remove(ch); }
+      var mg = new Merger(), n = 4 + Math.floor(rnd() * 3), w = 5 + rnd() * 4;
+      for (var k = 0; k < n; k++) {
+        var t = n === 1 ? 0.5 : k / (n - 1), r = 1.5 + Math.sin(t * Math.PI) * (1.3 + rnd() * 0.9);
+        mg.add(geo("sph"), [(t - 0.5) * w, r * 0.35, (rnd() - 0.5) * 1.6], [0, 0, 0], [r, r * 0.82, r], k % 2 ? "#FFFFFF" : "#F7F8FF");
+      }
+      mg.add(geo("sph"), [0, 0.1, 0], [0, 0, 0], [w * 0.55, 0.9, 1.9], "#DCE1FA");
+      var m = new T.Mesh(mg.geo(), mat); m.userData.ezOLdone = 1; m.userData.ezSkip = 1; g.add(m);
+    });
+  });
+
+  /* ---------- coins ---------- */
+  var SHADOW_TEX = null, shadowMat = null;
+  function shadowMaterial() {
+    if (shadowMat) return shadowMat;
+    var c = document.createElement("canvas"); c.width = c.height = 64;
+    var x = c.getContext("2d"), g = x.createRadialGradient(32, 32, 2, 32, 32, 31);
+    g.addColorStop(0, "rgba(120,40,90,0.55)"); g.addColorStop(0.55, "rgba(140,60,110,0.32)"); g.addColorStop(1, "rgba(150,70,120,0)");
+    x.fillStyle = g; x.fillRect(0, 0, 64, 64);
+    SHADOW_TEX = new T.CanvasTexture(c); SHADOW_TEX.colorSpace = "srgb";
+    shadowMat = new T.MeshBasicMaterial({ map: SHADOW_TEX, transparent: true, depthWrite: false });
+    return shadowMat;
+  }
+  Z.coin = safe(function (g) {
+    if (!T) return;
+    g.children.forEach(function (m, i) { if (!m.isMesh) return; m.userData.ezOLdone = 1; if (i === 0 && addAOut(m.geometry)) { var ol = olMesh(m); m.add(ol); track(m, ol, 15, false); } });
+  });
+  Z.coinShadow = safe(function (g, gy) {
+    if (!T || typeof gy !== "number" || !isFinite(gy) || g.position.y - gy > 6) return;
+    var s = new T.Mesh(geo("shadow"), shadowMaterial()); s.userData.ezOLdone = 1; s.userData.ezSkip = 1; s.renderOrder = 1;
+    s.position.y = gy + 0.03 - g.position.y; g.add(s); track(g, s, 15, false); g.userData.ezGround = gy; g.userData.ezShadow = s;
+  });
+  Z.bob = function (o) {
+    var u = o.userData; if (u.ezBy === undefined) { u.ezBy = o.position.y; u.ezPh = (o.position.x * 1.7 + o.position.z) % 6.28; }
+    var t = performance.now() / 1000; o.position.y = u.ezBy + Math.sin(t * 2.6 + u.ezPh) * 0.09;
+    if (u.ezShadow) { u.ezShadow.position.y = u.ezGround + 0.03 - o.position.y; var k = 1 - (o.position.y - u.ezGround - 0.5) * 0.25; u.ezShadow.scale.set(k, 1, k); }
+  };
+  Z.coinPop = safe(function () {
+    var row = document.querySelector("#topright .row2"); if (!row) return;
+    row.classList.remove("ezCoinPop"); void row.offsetWidth; row.classList.add("ezCoinPop");
+  });
+  Z.extraCoins = function (groundY, solidAt) {
+    var out = [];
+    try {
+      var cx = 24.5, cz = 39.5, k;
+      for (k = 0; k < 10; k++) { var a = k / 10 * Math.PI * 2 + 0.3, x = cx + Math.cos(a) * 6.5, z = cz + Math.sin(a) * 6.5; out.push([x, z]); }
+      [[18.5, 44.5], [30.5, 46.5], [14.5, 33.5], [34.5, 33.5]].forEach(function (p) { out.push(p); });
+      out = out.map(function (p) { var y = groundY(p[0], p[1], 7); return [p[0], y + 0.6, p[1]]; }).filter(function (c) { return c[1] > 3 && c[1] < 7 && !solidAt(Math.floor(c[0]), Math.floor(c[1]), Math.floor(c[2])); });
+    } catch (e) { errs.push("coins " + e.message); out = []; }
+    return out;
+  };
+
+  /* ---------- island decor: beach, sea, palms, flowers ---------- */
+  function rng(seed) { var s = seed >>> 0; return function () { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
+  function palm(mg, x, y, z, R) {
+    var phi = R() * Math.PI * 2, lean = 0.9 + R() * 0.9, hgt = 4.6 + R() * 1.4, segs = 6, r0 = 0.24, px = x, py = y, pz = z;
+    var dx = Math.cos(phi), dz = -Math.sin(phi), top = null;
+    for (var k = 0; k < segs; k++) {
+      var t0 = k / segs, t1 = (k + 1) / segs;
+      var o0 = lean * t0 * t0, o1 = lean * t1 * t1, y0 = y + hgt * t0, y1 = y + hgt * t1;
+      var ax = x + dx * o0, az = z + dz * o0, bx = x + dx * o1, bz = z + dz * o1;
+      var len = Math.hypot(bx - ax, y1 - y0, bz - az), th = Math.atan2(Math.hypot(bx - ax, bz - az), y1 - y0), rr = r0 * (1 - t0 * 0.35);
+      mg.add(geo("cyl"), [(ax + bx) / 2, (y0 + y1) / 2, (az + bz) / 2], [0, phi, -th], [rr, len * 1.02, rr], k % 2 ? "#9C6738" : "#C48A4E");
+      top = [bx, y1, bz];
+    }
+    var nf = 7 + Math.floor(R() * 2);
+    for (var f = 0; f < nf; f++) {
+      var al = f / nf * Math.PI * 2 + R() * 0.4, ux = Math.cos(al), uz = -Math.sin(al);
+      for (var p = 0; p < 2; p++) {
+        var d = 0.75 + p * 1.15, drop = 0.1 + p * 0.42, beta = 0.22 + p * 0.5, wdt = 0.46 - p * 0.08;
+        mg.add(geo("leaf"), [top[0] + ux * d, top[1] + 0.15 - drop, top[2] + uz * d], [0, al, -beta], [0.92, 0.08, wdt], (f + p) % 2 ? "#36C24A" : "#5BDB4E");
+      }
+    }
+    for (var c = 0; c < 3; c++) { var ca = c / 3 * Math.PI * 2 + 0.5; mg.add(geo("sphS"), [top[0] + Math.cos(ca) * 0.22, top[1] - 0.2, top[2] - Math.sin(ca) * 0.22], [0, 0, 0], [0.17, 0.17, 0.17], "#7A4A22"); }
+  }
+  var PETALS = ["#FF5FA2", "#FF8A3D", "#B36BFF", "#FF4D6D", "#FFFFFF", "#FFD23F", "#4DB3FF"];
+  function tuft(mg, x, y, z, R) {
+    for (var l = 0; l < 3; l++) { var a = l / 3 * Math.PI * 2 + R(); mg.add(geo("leaf"), [x + Math.cos(a) * 0.16, y + 0.12, z - Math.sin(a) * 0.16], [0, a, -0.75], [0.3, 0.05, 0.11], l % 2 ? "#2FB54A" : "#49CF52"); }
+    var nfl = 1 + Math.floor(R() * 2);
+    for (var k = 0; k < nfl; k++) {
+      var fx = x + (R() - 0.5) * 0.3, fz = z + (R() - 0.5) * 0.3, fy = y + 0.32 + R() * 0.16, col = PETALS[Math.floor(R() * PETALS.length)];
+      mg.add(geo("leaf"), [fx, fy, fz], [0, 0, 0], [0.17, 0.06, 0.17], col);
+      mg.add(geo("leaf"), [fx, fy + 0.04, fz], [0, 0, 0], [0.06, 0.05, 0.06], "#FFE14D");
+    }
+  }
+  function waterTexture() {
+    var c = document.createElement("canvas"); c.width = c.height = 128;
+    var x = c.getContext("2d"), g = x.createLinearGradient(0, 0, 128, 128);
+    g.addColorStop(0, "#2ED3E0"); g.addColorStop(0.5, "#3FE0E6"); g.addColorStop(1, "#27C6DA"); x.fillStyle = g; x.fillRect(0, 0, 128, 128);
+    var R = rng(5); x.lineCap = "round";
+    for (var k = 0; k < 16; k++) {
+      var cx = R() * 128, cy = R() * 128, w = 10 + R() * 16;
+      x.strokeStyle = k % 3 ? "rgba(255,255,255,0.75)" : "rgba(200,255,255,0.6)"; x.lineWidth = 2 + R() * 1.5;
+      x.beginPath(); x.moveTo(cx - w / 2, cy); x.quadraticCurveTo(cx, cy - 4, cx + w / 2, cy); x.stroke();
+      if (cx + w / 2 > 128) { x.beginPath(); x.moveTo(cx - w / 2 - 128, cy); x.quadraticCurveTo(cx - 128, cy - 4, cx + w / 2 - 128, cy); x.stroke(); }
+    }
+    for (k = 0; k < 18; k++) { x.fillStyle = "rgba(255,255,255,0.9)"; x.fillRect(Math.floor(R() * 128), Math.floor(R() * 128), 2, 2); }
+    var t = new T.CanvasTexture(c); t.colorSpace = "srgb"; t.wrapS = t.wrapT = 1000; return t;
+  }
+  Z.level = safe(function (lv, group, api) {
+    decor.sea = decor.foam = null;
+    if (!T || !lv || !lv.home) return;
+    var W = api.W, D = api.D, B = api.B, R = rng(4242), k;
+    /* sea + beach ring around the whole island */
+    decor.waterTex = decor.waterTex || waterTexture();
+    var sea = new T.Mesh(new T.BoxGeometry(W + 900, 0.02, D + 900), new T.MeshBasicMaterial({ map: decor.waterTex }));
+    decor.waterTex.repeat.set((W + 900) / 9, (D + 900) / 9);
+    sea.position.set(W / 2, 3.38, D / 2); sea.userData.ezOLdone = 1; sea.userData.ezSkip = 1; group.add(sea); decor.sea = sea;
+    var sm = new Merger(), bw = 7;
+    sm.add(geo("box"), [W / 2, 1.86, -bw / 2], [0, 0, 0], [W + bw * 2, 3.72, bw], "#F7DC9C");
+    sm.add(geo("box"), [W / 2, 1.86, D + bw / 2], [0, 0, 0], [W + bw * 2, 3.72, bw], "#F7DC9C");
+    sm.add(geo("box"), [-bw / 2, 1.86, D / 2], [0, 0, 0], [bw, 3.72, D], "#F7DC9C");
+    sm.add(geo("box"), [W + bw / 2, 1.86, D / 2], [0, 0, 0], [bw, 3.72, D], "#F7DC9C");
+    var beach = mergedMesh(sm, false); group.add(beach);
+    var fm = new Merger(), fw = 1.3;
+    [[W / 2, -bw - fw / 2, W + bw * 2 + fw * 2, fw], [W / 2, D + bw + fw / 2, W + bw * 2 + fw * 2, fw], [-bw - fw / 2, D / 2, fw, D + bw * 2], [W + bw + fw / 2, D / 2, fw, D + bw * 2]].forEach(function (q) { fm.add(geo("box"), [q[0], 3.41, q[1]], [0, 0, 0], [q[2], 0.02, q[3]], "#FFFFFF"); });
+    var foam = new T.Mesh(fm.geo(), new T.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.8, depthWrite: false }));
+    foam.userData.ezOLdone = 1; foam.userData.ezSkip = 1; group.add(foam); decor.foam = foam;
+    /* palms + flowers */
+    var pm = new Merger(), fl = new Merger(), placed = [];
+    var avoid = [[24.5, 39.5, 5.5], [24.5, 21.5, 11.5], [24.2, 17.4, 3], [22.2, 19.6, 3]];
+    [[20.5, 33.5], [28.5, 33.5], [18.5, 39.5], [30.5, 40.5], [14.5, 36.5], [34.5, 36.5], [21.5, 30.5], [27.5, 30.5], [12.5, 27.5], [37.5, 26.5], [8.5, 17.5], [40.5, 38.5]].forEach(function (p) { avoid.push([p[0], p[1], 2.4]); });
+    function clear(x, z, r, y0, y1) { for (var xx = Math.floor(x - r); xx <= Math.floor(x + r); xx++) for (var zz = Math.floor(z - r); zz <= Math.floor(z + r); zz++) for (var yy = y0; yy <= y1; yy++) if (api.solidAt(xx, yy, zz)) return false; return true; }
+    function free(x, z, extra) { return avoid.every(function (a) { return Math.hypot(a[0] - x, a[1] - z) >= a[2] + extra; }); }
+    function grassAt(x, z) { var b = api.blockAt(Math.floor(x), 3, Math.floor(z)); return b === B.grass || b === B.flowers; }
+    function road(x, z) { return (Math.abs(x - 24.5) < 3 && z > 30) || (Math.abs(z - 40.5) < 2.6 && x > 27); }
+    var cands = [];
+    for (var cz = 26; cz <= 72; cz += 1) for (var cx = 4; cx <= 60; cx += 1) cands.push([cx + 0.5, cz + 0.5, R()]);
+    cands.sort(function (a, b) { return a[2] - b[2]; });
+    var palms = 0;
+    for (k = 0; k < cands.length && palms < 8; k++) {
+      var c = cands[k], x = c[0], z = c[1];
+      if (road(x, z) || !free(x, z, 1) || !grassAt(x, z) || api.groundY(x, z, 12) !== 4 || !clear(x, z, 1, 4, 8) || !clear(x, z, 2.6, 8, 14)) continue;
+      if (placed.some(function (p) { return Math.hypot(p[0] - x, p[1] - z) < 7; })) continue;
+      placed.push([x, z]); palm(pm, x, 4, z, R); palms++;
+    }
+    for (k = 0; k < 5; k++) { palm(pm, -2.5 - R() * 3, 3.72, 6 + k * 13 + R() * 4, R); palm(pm, 8 + k * 11 + R() * 4, 3.72, -2.5 - R() * 3, R); }
+    var tufts = 0, tp = [];
+    for (k = 0; k < cands.length && tufts < 46; k++) {
+      var c2 = cands[(k * 7919) % cands.length], x2 = c2[0] + (R() - 0.5) * 0.5, z2 = c2[1] + (R() - 0.5) * 0.5;
+      if (road(x2, z2) || !free(x2, z2, 0.2) || !grassAt(x2, z2) || api.groundY(x2, z2, 12) !== 4 || !clear(x2, z2, 0, 4, 5)) continue;
+      if (tp.some(function (p) { return Math.hypot(p[0] - x2, p[1] - z2) < 1.8; })) continue;
+      tp.push([x2, z2]); tuft(fl, x2, 4, z2, R); tufts++;
+    }
+        group.add(mergedMesh(pm, true)); group.add(mergedMesh(fl, true));
+    Z.decorInfo = { palms: palms, tufts: tufts, placed: placed };
+  });
+
+  /* ---------- scan: toon + outlines for things made later (pals, Egg Nest, Find Chomper) ---------- */
+  Z.scan = safe(function () {
+    if (!SCENE) return;
+    SCENE.traverse(function (o) {
+      if (!o.isMesh || o.userData.ezOLdone || o.userData.ezSkip || o.userData.ezOL) return;
+      o.userData.ezOLdone = 1;
+      var m = Array.isArray(o.material) ? o.material[0] : o.material; if (!m) return;
+      if (m.isMeshLambertMaterial) Z.toonify(o.material);
+      if (!m.isMeshLambertMaterial || m.transparent || m.opacity < 1 || Array.isArray(o.material)) return;
+      if (!PRIM[o.geometry.type]) return;
+      if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
+      var ws = o.getWorldScale(WS), rad = o.geometry.boundingSphere.radius * Math.max(ws.x, ws.y, ws.z);
+      if (rad < 0.085) return;   /* eyes, cheeks, tiny spots: no ring */
+      if (!addAOut(o.geometry)) return;
+      var ol = olMesh(o); o.add(ol); track(o, ol, 28, true);
+    });
+  });
+  function inScene(o) { while (o) { if (o === SCENE) return true; o = o.parent; } return false; }
+  function tick() {
+    requestAnimationFrame(tick); frame++;
+    try {
+      var t = performance.now() / 1000;
+      if (decor.waterTex && decor.sea && decor.sea.parent) {
+        decor.waterTex.offset.set((t * 0.018) % 1, (t * 0.011) % 1);
+        var ex = null; try { ex = window.__DW && window.__DW.extras().ex; } catch (e) {}
+        decor.sea.visible = !(ex && (ex.vd > 0.01 || ex.fog > 0.4));
+        if (decor.foam) { decor.foam.material.opacity = 0.55 + Math.sin(t * 1.6) * 0.3; decor.foam.visible = decor.sea.visible; }
+      }
+      if (frame % 12 === 0) {
+        var p0 = null; try { p0 = window.__DW.player.pos; } catch (e) {}
+        var prune = frame % 240 === 0, lowNow = lowQ();
+        for (var i = reg.length - 1; i >= 0; i--) {
+          var r = reg[i];
+          if (prune && !inScene(r.m)) { reg.splice(i, 1); continue; }
+          var vis = true, me = r.m.matrixWorld.elements;
+          if (p0) vis = Math.abs(me[12] - p0.x) < r.d && Math.abs(me[14] - p0.z) < r.d;
+          if (vis && r.f) { var m = Array.isArray(r.m.material) ? r.m.material[0] : r.m.material; vis = !(m && m.transparent && m.opacity < 0.98); }
+          r.o.visible = vis && (!lowNow || r.d <= 15);
+        }
+      }
+      if (frame % 20 === 0) {
+        var low = lowQ(), pp = null; try { pp = window.__DW.player.pos; } catch (e) {}
+        for (var j = chunkOls.length - 1; j >= 0; j--) { var co = chunkOls[j]; if (!co.parent) { chunkOls.splice(j, 1); continue; } var bs = co.geometry.boundingSphere; co.visible = highQ() && (!pp || !bs || Math.hypot(bs.center.x - pp.x, bs.center.z - pp.z) < Z.cfg.olNear + bs.radius); }
+      }
+      if (frame % 75 === 5) Z.scan();
+    } catch (e) { if (errs.length < 20) errs.push("tick " + e.message); }
+  }
+  Z.init = safe(function (THREE_, renderer, scene, mats) {
+    T = THREE_; R = renderer; SCENE = scene; TMP = new T.Group(); WS = new T.Vector3();
+    document.documentElement.classList.add("ez-toon");
+    Z.toonify([mats.world, mats.glass, mats.model]);
+    scene.children.forEach(function (c) {
+      if (c.isHemisphereLight) { c.intensity = 1.15; c.color.set(0xF4F8FF); c.groundColor.set(0xE8F4D8); }
+      else if (c.isAmbientLight) c.intensity = 1.2;
+      else if (c.isDirectionalLight) { c.intensity = 2.35; c.color.set(0xFFF4DE); c.position.set(0.5, 1, 0.38); }
+    });
+    requestAnimationFrame(tick);
+  });
+  Z.stats = function () { var n = 0; if (SCENE) SCENE.traverse(function (o) { if (o.userData && o.userData.ezOL) n++; }); return { toon: toonN, outlines: n, chunkOutlines: chunkOls.length, tracked: reg.length, errs: errs.slice(), decor: Z.decorInfo || null, sea: !!(decor.sea && decor.sea.parent) }; };
+  Z.ink = INK; Z.thick = THICK;
+})();
+</script>
 <script id="ezAudioJs">
 /* EzraWorld phone sound fix (Dec 12, 2026): unlock sound, music and the reading voice on phones and tablets.
    Phones only let sound start from a real touch. iPhone Safari does not always count "pointerdown", and it mutes
@@ -9113,12 +9514,14 @@ var MHMotion = (function () {
   var sun = new T.DirectionalLight(0xFFF6E6, 1.9); sun.position.set(0.45, 1, 0.3); scene.add(sun);
   scene.add(new T.AmbientLight(0xFFFFFF, 0.95));
   var atlas = buildAtlas();
+  if (window.EZToon) EZToon.atlas(atlas, TL, TILE, ATW);
   var worldMat = new T.MeshLambertMaterial({ map: atlas.tex, vertexColors: true });
   var glassMat = new T.MeshLambertMaterial({ map: atlas.tex, vertexColors: true, transparent: true, opacity: 0.6, depthWrite: false });
   var glowMat = new T.MeshBasicMaterial({ map: atlas.tex, vertexColors: true });
   var glowGlassMat = new T.MeshBasicMaterial({ map: atlas.tex, vertexColors: true, transparent: true, opacity: 0.75, depthWrite: false });
   var modelMat = new T.MeshLambertMaterial({ vertexColors: true });
   var modelGlowMat = new T.MeshBasicMaterial({ vertexColors: true });
+  if (window.EZToon) EZToon.init(T, renderer, scene, { world: worldMat, glass: glassMat, model: modelMat });
 
   function haloTexture() {
     var c = document.createElement("canvas"); c.width = c.height = 64;
@@ -9166,6 +9569,7 @@ var MHMotion = (function () {
     }
   })();
 
+  if (window.EZToon) EZToon.clouds(skyClouds);
   function spreadSkyClouds() {
     var R = rng(99);
     skyClouds.children.forEach(function (g) {
@@ -9191,6 +9595,7 @@ var MHMotion = (function () {
       this.p.push(ox + cc[0] * sx, oy + cc[1] * sy, oz + cc[2] * sz);
       this.n.push(f.n[0], f.n[1], f.n[2]);
       this.c.push(col[0] * f.s, col[1] * f.s, col[2] * f.s);
+      if (this.o) this.o.push(cc[0] * 2 - 1, cc[1] * 2 - 1, cc[2] * 2 - 1);
       if (uvRect) { var uu = [[0, 0], [1, 0], [1, 1], [0, 1]][k]; this.u.push(uvRect[0] + uu[0] * uvRect[2], uvRect[1] + uu[1] * uvRect[3]); }
     }
     this.i.push(base, base + 1, base + 2, base, base + 2, base + 3);
@@ -9201,6 +9606,7 @@ var MHMotion = (function () {
     g.setAttribute("normal", new T.Float32BufferAttribute(this.n, 3));
     g.setAttribute("color", new T.Float32BufferAttribute(this.c, 3));
     if (this.u.length) g.setAttribute("uv", new T.Float32BufferAttribute(this.u, 2));
+    if (this.o && this.o.length) g.setAttribute("aOut", new T.BufferAttribute(new Int8Array(this.o), 3));
     g.setIndex(this.i); g.computeBoundingSphere();
     return g;
   };
@@ -9210,12 +9616,13 @@ var MHMotion = (function () {
   function buildModel(parts, scale) {
     scale = scale || 1;
     var a = new Buf(), g = new Buf(), s = scale / 16;
+    if (window.EZToon) a.o = [];
     parts.forEach(function (p) {
       var bb = p[7] ? g : a, col = hexCol(p[6]);
       FACES.forEach(function (f) { bb.quad(f, (p[0] - 8) * s, p[1] * s, (p[2] - 8) * s, p[3] * s, p[4] * s, p[5] * s, col, null); });
     });
     var grp = new T.Group();
-    if (a.p.length) grp.add(new T.Mesh(a.geo(), modelMat));
+    if (a.p.length) { var ezM = new T.Mesh(a.geo(), modelMat); grp.add(ezM); if (window.EZToon) EZToon.modelOutline(ezM, scale); }
     if (g.p.length) grp.add(new T.Mesh(g.geo(), modelGlowMat));
     return grp;
   }
@@ -9297,6 +9704,7 @@ var MHMotion = (function () {
     if (old) { old.meshes.forEach(function (m) { worldGroup.remove(m); m.geometry.dispose(); }); old.halos.forEach(function (h) { scene.remove(h); h.material.dispose(); }); }
     var ch = chunks[key] = { meshes: [], halos: [] };
     var op = new Buf(), gl = new Buf(), gs = new Buf(), gg = new Buf(), white = [1, 1, 1];
+    if (window.EZToon) op.o = [];
     var x0 = cx * CH, z0 = cz * CH, x1 = Math.min(W, x0 + CH), z1 = Math.min(D, z0 + CH);
     for (var y = 0; y < H; y++) for (var z = z0; z < z1; z++) for (var x = x0; x < x1; x++) {
       var b = blockAt(x, y, z);
@@ -9314,6 +9722,7 @@ var MHMotion = (function () {
       var m = new T.Mesh(buf.geo(), mat); if (order) m.renderOrder = order;
       m.geometry.computeBoundingSphere(); m.matrixAutoUpdate = false; m.updateMatrix();
       worldGroup.add(m); ch.meshes.push(m);
+      if (mat === worldMat && window.EZToon) { var ezO = EZToon.chunkOutline(m); if (ezO) { worldGroup.add(ezO); ch.meshes.push(ezO); } }
     }
     add(op, worldMat, 0); add(gl, glowMat, 0); add(gs, glassMat, 2); add(gg, glowGlassMat, 3);
   }
@@ -9536,7 +9945,7 @@ var MHMotion = (function () {
   }
   function sfx(name, pan, vol) {
     vol = vol === undefined ? 1 : vol;
-    if (name === "coin") { tone(988, 0.12, "square", 0.05 * vol); tone(1319, 0.2, "square", 0.05 * vol, 0.08); }
+    if (name === "coin") { tone(988, 0.12, "square", 0.05 * vol); tone(1319, 0.2, "square", 0.05 * vol, 0.08); tone(1976, 0.24, "sine", 0.045 * vol, 0.17); }
     else if (name === "ring") { tone(784, 0.25, "triangle", 0.12); tone(1047, 0.3, "triangle", 0.12, 0.12); tone(1568, 0.5, "triangle", 0.1, 0.26); }
     else if (name === "boing") { tone(220, 0.35, "sine", 0.12, 0, 520); }
     else if (name === "pop") { tone(660, 0.12, "sine", 0.12, 0, 990); }
@@ -9920,6 +10329,7 @@ var MHMotion = (function () {
     var g = new T.Group();
     var o = new T.Mesh(new T.CylinderGeometry(0.3, 0.3, 0.07, 20), COIN_MAT_OUT); o.rotation.x = Math.PI / 2; g.add(o);
     var i = new T.Mesh(new T.CylinderGeometry(0.19, 0.19, 0.09, 20), COIN_MAT_IN); i.rotation.x = Math.PI / 2; g.add(i);
+    if (window.EZToon) EZToon.coin(g);
     return g;
   }
   function coinSpots(id) {
@@ -9927,7 +10337,7 @@ var MHMotion = (function () {
     if (id === "home") {
       stepCells().forEach(function (c) { if (c[3] % 2 === 0 && out.length < 5 && !out.some(function (o) { return o[1] === c[1] + 1.6; })) out.push([c[0] + 0.5, c[1] + 1.6, c[2] + 0.5]); });
       out.push([24.5, 13.6, 22.5], [27.5, 13.6, 24.5], [34.5, 16.6, 21.5], [12.5, 4.6, 30.5], [36.5, 6.6, 31.5], [20.5, 4.6, 12.5]);
-      WORLD_COINS.forEach(function (c) { out.push(c); });   // the new sections add their coins after the old ones, so saved coins keep their place
+      WORLD_COINS.forEach(function (c) { out.push(c); }); if (window.EZToon) EZToon.extraCoins(groundY, solidAt).forEach(function (c) { out.push(c); });   // the new sections add their coins after the old ones, so saved coins keep their place
     } else if (id === "meadow") {
       for (z = 42; z >= 18; z -= 4) out.push([24.5, 4.6, z + 0.5]);
       out.push([18.5, 6.6, 30.5], [30.5, 5.6, 26.5], [24.5, 16.6, 8.5]);
@@ -9970,8 +10380,9 @@ var MHMotion = (function () {
     player.ride = null; player.flying = false; player.crouch = false; PH = PH_STAND; EYE = EYE_STAND;
     clearLevelObjects(); E = { obj: null, pos: null, real: null, funny: null, base: null, born: 0 };
     coinObjs = []; candyObjs = []; giftObjs = []; ringFx = []; bursts = []; beams = []; interact = []; swirlPts = null;
-    var sk = LEVELS[i].sky; scene.background = skyTexture(sk[0], sk[1]); 
+    var sk = LEVELS[i].sky; scene.background = (window.EZToon && EZToon.sky(LEVELS[i])) || skyTexture(sk[0], sk[1]); 
     rebuildWorld(); buildNPCs(); setupDecor(LEVELS[i]); musicArea(i);
+    if (window.EZToon) EZToon.level(LEVELS[i], levelGroup, { groundY: groundY, solidAt: solidAt, blockAt: blockAt, B: B, W: W, H: H, D: D });
   }
   function travel(i, mode) {
     if (!LEVELS[i] || !LEVELS[i].ready) { toast(LEVELS[i] ? LEVELS[i].name + " is coming soon!" : ""); return; }
@@ -10051,7 +10462,7 @@ var MHMotion = (function () {
       }
     }
     var spots = coinSpots(lv.id), lc = S.levels[curLevel].coins;
-    spots.forEach(function (c, idx) { if (lc[idx]) return; if (solidAt(Math.floor(c[0]), Math.floor(c[1]), Math.floor(c[2]))) return; var m = coinMesh(); m.position.set(c[0], c[1], c[2]); levelGroup.add(m); coinObjs.push({ o: m, idx: idx }); });
+    spots.forEach(function (c, idx) { if (lc[idx]) return; if (solidAt(Math.floor(c[0]), Math.floor(c[1]), Math.floor(c[2]))) return; var m = coinMesh(); m.position.set(c[0], c[1], c[2]); if (window.EZToon) EZToon.coinShadow(m, groundY(c[0], c[2], c[1])); levelGroup.add(m); coinObjs.push({ o: m, idx: idx }); });
   }
   function setupSwirl(list) {
     var n = 160, pos = new Float32Array(n * 3), per = list.length ? Math.floor(n / list.length) : n;
@@ -10403,9 +10814,10 @@ var MHMotion = (function () {
     }
     var k = ex.snap ? 1 : Math.min(1, dt * 2.2); ex.snap = false;
     ex.fog += (tf - ex.fog) * k; ex.prism += (tp - ex.prism) * k; ex.vd += (tv - ex.vd) * k; ex.purple += (tpu - ex.purple) * k;
-    var near = 500 + (3 - 500) * ex.fog, far = 1000 + (26 - 1000) * ex.fog;
+    var ezH = !!(window.EZToon && home), ezN0 = ezH ? EZToon.fogNear(Q.far) : 500, ezF0 = ezH ? Q.far * 0.98 : 1000;
+    var near = ezN0 + (3 - ezN0) * ex.fog, far = ezF0 + (26 - ezF0) * ex.fog;
     near += (36 - near) * ex.prism; far += (125 - far) * ex.prism;
-    scene.fog.near = near; scene.fog.far = far; scene.fog.color.setRGB(1 - 0.1 * ex.prism, 1 - 0.16 * ex.prism, 1);
+    scene.fog.near = near; scene.fog.far = far; scene.fog.color.setRGB(1 - 0.1 * ex.prism, 1 - 0.16 * ex.prism, 1); if (ezH) EZToon.fogColor(scene.fog.color, ex);
     var amt = Math.max(ex.fog, ex.vd), wf = ex.vd > 0.2 ? Math.max(Q.far, 300) : Q.far;
     if (camera.far !== wf) { camera.far = wf; camera.updateProjectionMatrix(); }
     voidDome.visible = domeStars.visible = amt > 0.01;
@@ -12909,8 +13321,8 @@ var MHMotion = (function () {
   function updatePickups() {
     var pc = PC_TMP.set(player.pos.x, player.pos.y + 0.8, player.pos.z), lc = LS().coins;
     for (var i = coinObjs.length - 1; i >= 0; i--) {
-      var c = coinObjs[i]; c.o.rotation.y += 0.05;
-      if (c.o.position.distanceTo(pc) < 1.0) { lc[c.idx] = true; S.coins += 1; levelGroup.remove(c.o); coinObjs.splice(i, 1); sfx("coin"); save(); updateHUD(); }
+      var c = coinObjs[i]; c.o.rotation.y += 0.05; if (window.EZToon) EZToon.bob(c.o);
+      if (c.o.position.distanceTo(pc) < 1.0) { lc[c.idx] = true; S.coins += 1; burst(c.o.position, 0xFFE27A, 34); burst(c.o.position, 0xFFFFFF, 14); if (window.EZToon) EZToon.coinPop(); levelGroup.remove(c.o); coinObjs.splice(i, 1); sfx("coin"); save(); updateHUD(); }
     }
     for (i = candyObjs.length - 1; i >= 0; i--) {
       var k = candyObjs[i]; k.o.rotation.y += 0.04; k.o.position.y = k.base + Math.sin(ui.t * 2 + i) * 0.08;
@@ -13508,6 +13920,30 @@ html.ezEggBarOn #nameTag { bottom: 74px; }
   .ezCareBtns2 .ezEggB { min-height: 54px; font-size: 18px; }
   #ezEggHud { right: auto; left: calc(196px + env(safe-area-inset-left, 0px)); top: 236px; width: 72px; height: 72px; }
 }
+/* Dino Island cartoon HUD (Dec 13, 2026): comic ink rings + chunky drop shadows. Uses outline (no layout change, keeps every tap target and position). */
+html.ez-toon .ezS, html.ez-toon .ezB, html.ez-toon .ezVBtn, html.ez-toon #ezEggHud, html.ez-toon #ezFC, html.ez-toon #bhvPath, html.ez-toon #kdMadBtn {
+  outline: 3px solid #2b2350; outline-offset: 0;
+}
+html.ez-toon .ezB { outline-width: 4px; }
+html.ez-toon .ezB { -webkit-text-stroke: 1.2px #2b2350; paint-order: stroke fill; text-shadow: 0 3px 0 #2b2350; }
+html.ez-toon .ezS { box-shadow: 0 5px 0 #2b2350, 0 7px 12px rgba(43,35,80,.28); }
+html.ez-toon .ezS.on { box-shadow: 0 1px 0 #2b2350; }
+html.ez-toon .ezS i { color: #2b2350; font-weight: 900; }
+html.ez-toon #ezJump { box-shadow: 0 7px 0 #2b2350, 0 10px 18px rgba(43,35,80,.32); }
+html.ez-toon #ezTalk { box-shadow: 0 7px 0 #2b2350, 0 10px 18px rgba(43,35,80,.32); }
+html.ez-toon #ezTalk.near { box-shadow: 0 7px 0 #2b2350, 0 0 0 7px rgba(255,230,120,.95), 0 0 26px #ffe27a; }
+html.ez-toon .ezB.on { box-shadow: 0 2px 0 #2b2350; }
+html.ez-toon #ezKnob { outline: 3px solid #2b2350; }
+html.ez-toon #ezStick { border-color: rgba(255,255,255,.9); }
+html.ez-toon .ezRA { outline: 3px solid #2b2350; outline-offset: 0; box-shadow: 0 6px 0 #2b2350, 0 10px 22px rgba(43,35,80,.3); }
+html.ez-toon .ezRA.idle { outline-color: transparent; }
+html.ez-toon .panelbox { background: linear-gradient(180deg, rgba(58,70,178,.93), rgba(40,38,124,.94)); border-color: #2b2350; outline: 2px solid #2b2350; outline-offset: 0; box-shadow: 0 5px 0 rgba(43,35,80,.75), 0 10px 22px rgba(20,16,60,.28); }
+html.ez-toon #topright .row2:first-child { background: linear-gradient(180deg, #FFF7C4, #FFD23F); color: #3a2600; border-radius: 999px; padding: 0 10px 0 3px; box-shadow: 0 0 0 2px #2b2350, 0 3px 0 2px #2b2350; font-weight: 900; }
+html.ez-toon #topright .row2:first-child .coin { box-shadow: 0 0 0 2px #2b2350; background: radial-gradient(circle at 38% 32%, #FFF6B8 0 22%, #FFD23F 24% 60%, #F2A91C 62%); margin-right: 6px; }
+html.ez-toon #topright .row2:first-child b { color: #3a2600; }
+html.ez-toon #topright .row2.ezCoinPop { animation: ezCoinPop .45s ease-out; }
+@keyframes ezCoinPop { 0% { transform: scale(1); } 35% { transform: scale(1.14); filter: brightness(1.15); } 100% { transform: scale(1); } }
+html.ez-toon #topright .bar { box-shadow: 0 0 0 2px #2b2350; }
 </style>
 <script id="ezMobileJs">
 /* EzraWorld phone helpers (Dec 11, 2026): touch detection, Home link, grown-up press-and-hold, no double-tap zoom. Keyboard and mouse keep working exactly as before. */
