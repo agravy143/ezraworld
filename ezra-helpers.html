@@ -36,13 +36,15 @@ body.calm #title{color:#bfefff}
 .view.on{display:flex}
 /* home */
 #home{justify-content:center}
-.hcards{display:flex;flex-direction:column;gap:12px;width:100%;max-width:620px;margin:0 auto}
-.hcard{flex:1 1 0;min-height:118px;border:0;border-radius:28px;display:flex;align-items:center;justify-content:center;gap:14px;padding:12px;font-weight:900;font-size:26px;color:#3a1f00;box-shadow:0 6px 0 rgba(0,0,0,.18),inset 0 3px 0 rgba(255,255,255,.7)}
-.hcard .e{font-size:58px;line-height:1}
+.hcards{display:flex;flex-direction:column;gap:9px;width:100%;max-width:620px;margin:0 auto}
+.hcard{flex:1 1 0;min-height:88px;border:0;border-radius:26px;display:flex;align-items:center;justify-content:center;gap:14px;padding:8px 12px;font-weight:900;font-size:24px;color:#3a1f00;box-shadow:0 5px 0 rgba(0,0,0,.18),inset 0 3px 0 rgba(255,255,255,.7)}
+.hcard .e{font-size:46px;line-height:1}
 .hcard:active{transform:translateY(4px);box-shadow:0 2px 0 rgba(0,0,0,.18)}
 #cClean{background:linear-gradient(180deg,#d9ffcf,#7fdc6b)}
 #cStory{background:linear-gradient(180deg,#fff3b8,#ffc845)}
 #cCalm{background:linear-gradient(180deg,#d4f4ff,#6cc8e8)}
+#cTaste{background:linear-gradient(180deg,#ffe3d1,#ff9f7a)}
+#cFeel{background:linear-gradient(180deg,#ffe0f2,#ff9fd0)}
 /* clean-up */
 .cl{display:flex;flex-direction:column;gap:12px;align-items:stretch;width:100%;max-width:620px;margin:0 auto;flex:1 1 auto;justify-content:center}
 .mCard{background:#fff;border-radius:28px;padding:12px;text-align:center;box-shadow:0 6px 18px rgba(120,60,20,.18);border:4px solid #ffe2b8}
@@ -134,6 +136,90 @@ body.calm #title{color:#bfefff}
 @keyframes wave{to{background-position:120px 0}}
 .ripple{position:absolute;width:20px;height:20px;margin:-10px 0 0 -10px;border-radius:50%;border:3px solid rgba(255,240,170,.9);pointer-events:none;animation:rip .9s ease-out forwards}
 @keyframes rip{to{transform:scale(6);opacity:0}}
+
+/* Dec 13, 2026 (Amanda approved): Dino Brave Taster */
+.ts{display:flex;flex-direction:column;gap:10px;width:100%;max-width:620px;margin:0 auto;flex:1 1 auto;justify-content:center}
+.tsL,.tsR{display:flex;flex-direction:column;gap:10px}
+.tCard{background:#fff;border-radius:28px;padding:8px 10px 10px;text-align:center;box-shadow:0 6px 18px rgba(120,60,20,.18);border:4px solid #ffd9c4;position:relative}
+.tN{font-size:17px;font-weight:900;color:#a8541a}
+.tRow{display:flex;align-items:center;justify-content:center;gap:14px;position:relative}
+.tIc{font-size:78px;line-height:1.1}
+.tChomp{font-size:74px;line-height:1.1;display:inline-block;transform-origin:50% 90%;animation:chIdle 2.4s ease-in-out infinite}
+.tChomp.cheer{animation:chCheer .8s ease-out}
+.tChomp.crunch{animation:chCrunch .42s ease-in-out 3}
+@keyframes chIdle{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+@keyframes chCheer{0%{transform:translateY(0) rotate(0)}30%{transform:translateY(-26px) rotate(-12deg)}60%{transform:translateY(-8px) rotate(10deg)}100%{transform:translateY(0) rotate(0)}}
+@keyframes chCrunch{0%,100%{transform:scale(1,1)}50%{transform:scale(1.18,.78)}}
+.tBub{position:absolute;right:2px;top:-6px;background:#fff6c9;border:3px solid #ffb84a;border-radius:14px;padding:2px 8px;font-size:18px;font-weight:900;color:#a8541a;opacity:0;transition:opacity .2s}
+.tBub.on{opacity:1}
+.tTx{font-size:27px;font-weight:900;color:#6b3a12;line-height:1.1}
+.tStarRow{display:flex;justify-content:center;align-items:center;gap:7px}
+.tStarRow .slot{width:44px;height:44px;font-size:27px}
+.tCount{font-size:24px;font-weight:900;color:#a8541a;margin-left:4px}
+.tTot{text-align:center;font-weight:900;font-size:16px;color:#8a4a12}
+.holdBtn{position:relative;overflow:hidden;min-height:88px;border:0;border-radius:28px;font-weight:900;font-size:27px;color:#fff;background:linear-gradient(180deg,#c9d3dd,#93a3b3);box-shadow:0 6px 0 #6d7c8b;padding:6px 14px;touch-action:none;transition:background .3s}
+.holdBtn .hFill{position:absolute;left:0;top:0;bottom:0;width:0;background:rgba(255,255,255,.5);pointer-events:none}
+.holdBtn .hIn{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;line-height:1.1}
+.holdBtn .hSub{font-size:15px;font-weight:800;opacity:.9}
+.holdBtn.ready{background:linear-gradient(180deg,#ffd98a,#f2ad2e);box-shadow:0 6px 0 #c4861a;color:#5a3500}
+.holdBtn.holding{background:linear-gradient(180deg,#8df0b9,#13a865);box-shadow:0 3px 0 #0d7a49;transform:translateY(3px);color:#fff}
+.holdBtn.nudge{animation:nudge .5s}
+@keyframes nudge{0%,100%{transform:translateX(0)}25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.doneBtn{min-height:64px;border:0;border-radius:24px;font-weight:900;font-size:21px;color:#6b3a12;background:linear-gradient(180deg,#fff0f6,#ffc9de);box-shadow:0 4px 0 #e08aa8;padding:6px 14px}
+.doneBtn:active{transform:translateY(3px);box-shadow:0 1px 0 #e08aa8}
+.tFin{display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;flex:1 1 auto;width:100%;max-width:620px;margin:0 auto;text-align:center}
+.tFin.on{display:flex}
+.tFin .fE{font-size:84px;line-height:1}
+.tFin .fT{font-size:30px;font-weight:900;color:#c0392b;line-height:1.15}
+.tFin .fS{font-size:21px;font-weight:900;color:#8a4a12}
+.tFin .fDino{font-size:72px;animation:chIdle 1.4s ease-in-out infinite}
+.tFin .fBtns{display:flex;flex-direction:column;gap:10px;width:100%}
+/* Dec 13, 2026: Daily Feelings Check-In */
+.fPane{display:none;flex-direction:column;gap:10px;flex:1 1 auto;min-height:0;width:100%;max-width:640px;margin:0 auto}
+.fPane.on{display:flex}
+.fHead{display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:900;font-size:22px;color:#a8541a;line-height:1.1}
+.heartCt{flex:0 0 auto;background:#fff;border-radius:18px;padding:4px 12px;font-size:20px;box-shadow:0 2px 6px rgba(0,0,0,.14);color:#c0392b}
+.fGrid{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:minmax(80px,1fr);gap:10px}
+.fCard{min-height:80px;border:0;border-radius:26px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;font-weight:900;font-size:25px;color:#3a1f00;box-shadow:0 5px 0 rgba(0,0,0,.18),inset 0 3px 0 rgba(255,255,255,.65);line-height:1.05}
+.fCard .e{font-size:54px;line-height:1.05}
+.fCard.wide{grid-column:span 2;flex-direction:row;gap:14px}
+.fCard:active{transform:translateY(4px);box-shadow:0 1px 0 rgba(0,0,0,.18)}
+.fCard.picked{outline:5px solid #6b3a12;outline-offset:-5px}
+.f-happy{background:linear-gradient(180deg,#fff9b8,#ffd93d)}
+.f-calm{background:linear-gradient(180deg,#d7fff0,#7fe0bd)}
+.f-silly{background:linear-gradient(180deg,#ffe2bf,#ff9f43)}
+.f-sad{background:linear-gradient(180deg,#d6e8ff,#7fb0ee)}
+.f-worried{background:linear-gradient(180deg,#eadcff,#b595f2)}
+.f-mad{background:linear-gradient(180deg,#ffd3cf,#ff7b6e)}
+.f-loud{background:linear-gradient(180deg,#ffdff6,#f08fd2)}
+.fRes{flex:1 1 auto;min-height:0;border-radius:28px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;box-shadow:0 6px 0 rgba(0,0,0,.16);color:#3a1f00}
+.fRes .rE{font-size:92px;line-height:1.05}
+.fRes .rW{font-size:32px;font-weight:900}
+.fRb{display:flex;flex-direction:column;gap:10px;justify-content:center}
+.fRb .bigBtn{font-size:24px;min-height:80px}
+.bigBtn.glow{background:linear-gradient(180deg,#8fb8ff,#3d63d6);box-shadow:0 6px 0 #26408f;animation:glowP 1.8s ease-in-out infinite}
+@keyframes glowP{0%,100%{box-shadow:0 6px 0 #26408f,0 0 8px rgba(143,184,255,.6)}50%{box-shadow:0 6px 0 #26408f,0 0 26px rgba(143,184,255,1)}}
+.bigBtn.stf{background:linear-gradient(180deg,#ffb86b,#e8761c);box-shadow:0 6px 0 #a8500d}
+.stage{position:relative;border-radius:28px;background:linear-gradient(180deg,#fff,#ffeede);box-shadow:0 6px 18px rgba(120,60,20,.18);border:4px solid #ffd9c4;padding:6px 10px 8px;display:flex;flex-direction:column;align-items:center;gap:2px;overflow:hidden;transition:background .5s}
+.stage.m-mad,.stage.m-frustrated{background:linear-gradient(180deg,#fff,#ffd9d4)}
+.stage.m-sad{background:linear-gradient(180deg,#fff,#d8e8ff)}
+.stage.m-worried,.stage.m-scared{background:linear-gradient(180deg,#fff,#e8dcff)}
+.stage.m-overwhelmed{background:linear-gradient(180deg,#fff,#ffdcf3)}
+.stage.m-happy{background:linear-gradient(180deg,#fffbd6,#ffeb85)}
+.stage .fHead{width:100%;font-size:22px}
+#stuffFace{width:170px;height:170px;position:relative}
+#stuffFace svg{width:100%;height:100%;display:block}
+#stuffFace.pop{animation:popF .7s ease-out}
+@keyframes popF{0%{transform:scale(.85)}50%{transform:scale(1.18)}100%{transform:scale(1)}}
+#stage.squish #stuffFace{animation:squishF .7s ease-in-out}
+@keyframes squishF{0%,100%{transform:scale(1,1)}40%{transform:scale(1.16,.82)}70%{transform:scale(.94,1.06)}}
+.moodChip{font-size:24px;font-weight:900;color:#6b3a12;background:#fff;border-radius:18px;padding:2px 14px;box-shadow:0 2px 6px rgba(0,0,0,.14)}
+.pBub{position:absolute;left:50%;top:50%;width:150px;height:150px;margin:-75px 0 0 -75px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.9),rgba(191,239,255,.75) 60%,rgba(127,210,238,.25));animation:pb 3s ease-in-out 1 forwards;pointer-events:none;opacity:0}
+@keyframes pb{0%{transform:scale(.5);opacity:.9}50%{transform:scale(1.35);opacity:.9}100%{transform:scale(.6);opacity:0}}
+.stage .heart{z-index:5}
+.sBr{display:flex;flex-direction:column;gap:10px;justify-content:center}
+.sBr .sAfter{flex-direction:column}
+.sBr .sAfter button{flex:0 0 auto}
 @media (orientation:landscape) and (max-height:560px){
   #top{flex-direction:row;align-items:center}
   #hdr{flex:0 0 auto}
@@ -141,7 +227,27 @@ body.calm #title{color:#bfefff}
   #raSlot{flex:1 1 auto}
   .hb{min-height:60px;font-size:17px;padding:4px 10px}
   .hcards{flex-direction:row;max-width:none}
-  .hcard{flex-direction:column;min-height:0;height:100%;max-height:230px;font-size:23px;gap:6px}
+  .hcards{gap:8px}
+  .hcard{flex-direction:column;min-height:0;height:100%;max-height:230px;font-size:18px;gap:4px;text-align:center;line-height:1.1;padding:6px}
+  .hcard .e{font-size:42px}
+  .ts{flex-direction:row;max-width:none;align-items:center;gap:14px}
+  .tsL{flex:1 1 55%}.tsR{flex:1 1 45%}
+  .tIc{font-size:56px}.tChomp{font-size:54px}.tTx{font-size:23px}.tN{font-size:15px}.tCard{padding:4px 8px 6px}
+  .tStarRow .slot{width:38px;height:38px;font-size:23px}.tCount{font-size:21px}
+  .holdBtn{min-height:80px;font-size:24px}
+  .tFin{flex-direction:row;flex-wrap:wrap;max-width:none;gap:6px 18px}
+  .tFin .fE{font-size:60px}.tFin .fT{font-size:25px}.tFin .fDino{font-size:54px}
+  .tFin .fBtns{flex-direction:row;flex:1 1 100%}.tFin .fBtns button{flex:1 1 0}
+  .fHead{font-size:19px}
+  .fGrid{grid-template-columns:repeat(4,1fr)}
+  .fCard{font-size:20px;min-height:70px}.fCard .e{font-size:40px}
+  .fPane{max-width:none}
+  #fR.on,#fB.on{flex-direction:row;align-items:stretch;gap:12px}
+  #fR .fRes{flex:1 1 45%}#fR .fRb{flex:1 1 55%}
+  .fRes .rE{font-size:70px}
+  #fB .stage{flex:1 1 42%;justify-content:center}#fB .sBr{flex:1 1 58%}
+  #stuffFace{width:130px;height:130px}
+  .moodChip{font-size:20px}
   .cl{flex-direction:row;max-width:none;align-items:center;gap:14px}
   .cl .left{flex:1 1 55%;display:flex;flex-direction:column;gap:8px}
   .cl .cBtns{flex:1 1 45%}
@@ -552,6 +658,8 @@ html.ez-ra-flow .sub { display: none !important; }
       <button id="cClean" class="hcard" type="button"><span class="e">&#129528;</span><span>Clean-Up Missions</span></button>
       <button id="cStory" class="hcard" type="button"><span class="e">&#127829;</span><span>Different Is Okay</span></button>
       <button id="cCalm" class="hcard" type="button"><span class="e">&#128524;</span><span>Calm Down</span></button>
+      <button id="cTaste" class="hcard" type="button"><span class="e">&#129430;</span><span>Dino Brave Taster</span></button>
+      <button id="cFeel" class="hcard" type="button"><span class="e">&#128155;</span><span>Daily Feelings <span style="white-space:nowrap">Check-In</span></span></button>
     </div>
   </section>
   <section id="clean" class="view">
@@ -579,6 +687,55 @@ html.ez-ra-flow .sub { display: none !important; }
       </div>
     </div>
   </section>
+  <section id="taste" class="view">
+    <div class="ts" id="tMain">
+      <div class="tsL">
+        <div class="tCard">
+          <div class="tN" id="tN">Step 1 of 5</div>
+          <div class="tRow"><span class="tIc" id="tIc">&#128064;</span><span class="tChomp" id="tChomp">&#129430;</span><div class="tBub" id="tBub">Crunch!</div></div>
+          <div class="tTx" id="tTx">Look at it</div>
+        </div>
+        <div class="tStarRow"><span id="tStars" class="tStarRow"></span><span class="tCount" id="tCount">0/5</span></div>
+        <div class="tTot" id="tTot"></div>
+      </div>
+      <div class="tsR">
+        <button id="btnHold" class="holdBtn" type="button" aria-disabled="true"><span class="hFill" id="hFill"></span><span class="hIn"><span id="hLbl">&#127911; Listen first&#8230;</span><span class="hSub" id="hSub"></span></span></button>
+        <button id="btnTStop" class="doneBtn" type="button">All Done Being Brave! &#128155;</button>
+      </div>
+    </div>
+    <div class="tFin" id="tFin">
+      <div class="fE" id="fEmoji">&#128155;</div>
+      <div class="fT" id="fTitle"></div>
+      <div class="fDino">&#129430;</div>
+      <div class="fS" id="fSub"></div>
+      <div class="fBtns"><button id="btnTMore" class="bigBtn" type="button">&#127869;&#65039; Try Another Food</button><button id="btnTHome" class="midBtn" type="button">&#11013;&#65039; Back to Helpers</button></div>
+    </div>
+  </section>
+  <section id="feelings" class="view">
+    <div id="fA" class="fPane">
+      <div class="fHead"><span>How are you feeling today?</span><span class="heartCt"></span></div>
+      <div class="fGrid" id="fGrid"></div>
+    </div>
+    <div id="fR" class="fPane">
+      <div class="fRes" id="fRes"><div class="rE" id="rE"></div><div class="rW" id="rW"></div></div>
+      <div class="fRb">
+        <button id="btnCalmGo" class="bigBtn glow" type="button">&#127769; Go to Calm Down</button>
+        <button id="btnStuffGo" class="bigBtn stf" type="button">&#129528; Check on Your Stuffies!</button>
+        <button id="btnPick" class="midBtn" type="button">&#8617;&#65039; Pick a different feeling</button>
+      </div>
+    </div>
+    <div id="fB" class="fPane">
+      <div class="stage" id="stage">
+        <div class="fHead"><span id="sName"></span><span class="heartCt"></span></div>
+        <div id="stuffFace"></div>
+        <div class="moodChip" id="moodChip"></div>
+      </div>
+      <div class="sBr">
+        <div class="sCh" id="stuffBtns"></div>
+        <div class="sAfter" id="stuffAfter"><button id="btnAnother" class="midBtn" type="button">&#129528; Check on Another Stuffy!</button><button id="btnFHome" class="midBtn" type="button">&#11013;&#65039; Back to Helpers</button></div>
+      </div>
+    </div>
+  </section>
   <section id="calm" class="view">
     <div class="calmWrap" style="display:flex;flex-direction:column;gap:10px;flex:1 1 auto;min-height:0">
       <div class="tabs">
@@ -597,10 +754,10 @@ html.ez-ra-flow .sub { display: none !important; }
 <script>
 (function () {
   "use strict";
-  var DATA = {"lines": {"home": ["Hi Ezra! Mommy Bear is here to help. Pick a helper!"], "card_clean": ["Clean up missions!"], "card_story": ["Different is okay stories!"], "card_calm": ["Calm down!"], "clean_intro": ["Here is your mission!"], "clean_yay": ["Awesome job, Ezra! You earned a dino star!", "Great helping, Ezra! You earned a dino star!", "You did it! You earned a dino star!"], "clean_party": ["Five dino stars! Dino dance party! You are a super helper, Ezra!"], "clean_again": ["Let's do more missions!"], "story_home": ["Pick a silly story!"], "story_ask": ["What can we say?"], "story_breath": ["Good idea! Let's take a slow dino breath."], "story_star": ["You earned a brave flex star!"], "calm_intro": ["Let's calm down together.", "Pick Dino Breath, Squeeze Mommy Bear, or the Calm Star Jar."], "breath_tab": ["Dino breath! Watch the flower and breathe with Chomper."], "breath_in": ["Smell the flower... breathe in slow..."], "breath_out": ["Now blow out slow like a gentle dino..."], "hug_tab": ["Press and hold Mommy Bear for a big squishy hug!"], "hug": ["Big squishy hug! Mommy Bear loves you, Ezra.", "Mommy Bear is right here. You are safe.", "Squeeze, squeeze! Hugs help big feelings get smaller."], "jar_tab": ["Tap the stars to make soft music.", "Big feelings get smaller, little by little."], "music_on": ["Soft music is on."], "music_off": ["Soft music is off."], "start_cards": ["Calm Down! Let's go!", "Mommy Bear Helpers! Let's go!"], "clean_mission": ["Pick up 3 toys right by your feet!", "Put 2 big toys in the toy bin!", "Find 3 cars or blocks and put them away!", "Put 1 stuffed animal on your bed!", "Put 2 books back on the shelf!", "Pick up 3 red or blue toys!", "Put 2 shoes where they belong!", "Pick up 3 things and put them away!", "Find 2 dinosaurs and put them in their home!", "Put 1 shirt or sock in the laundry basket!"], "stories": ["Pizza Crust First!", "Silly Toot!", "Silly Socks!", "Wiggly Tower!", "Plans Changed!", "Elafee eats her pizza crust first! That looks funny and different.", "Oops! Chomper made a silly toot next to you and said excuse me!", "Spiny is wearing two different socks! One green and one red!", "Chomper stacked his blocks in a funny, wiggly way!", "Oh no, it started raining before the park! Plans changed!", "Different is okay!", "Take a dino breath", "It's just a silly sound!", "Take a dino breath", "Different is okay!", "Different is okay!", "We can pick a fun Plan B!", "Take a dino breath", "Yes! People can eat pizza their own way, and I am still safe and okay!", "Good job! Sounds and smells pass fast. You can step back and take a deep breath!", "Yep! Spiny loves silly socks. Different ways can still be fun!", "Great thinking! Everyone gets to build their own way!", "Way to be flexible, Ezra! Changing plans feels big, and you can handle it!"]}, "missions": [["🧸🧩🚗", "Pick up 3 toys right by your feet!"], ["📦🧸🧸", "Put 2 big toys in the toy bin!"], ["🚗🧱🚚", "Find 3 cars or blocks and put them away!"], ["🧸➡️🛏️", "Put 1 stuffed animal on your bed!"], ["📚📚", "Put 2 books back on the shelf!"], ["🔴🔵🔴", "Pick up 3 red or blue toys!"], ["👟👟", "Put 2 shoes where they belong!"], ["✨🧸✨", "Pick up 3 things and put them away!"], ["🦕🦖", "Find 2 dinosaurs and put them in their home!"], ["👕🧺", "Put 1 shirt or sock in the laundry basket!"]], "stories": [{"id": "pizza", "title": "Pizza Crust First", "pic": "🐘🍕", "line": "Elafee eats her pizza crust first! That looks funny and different.", "choices": ["Different is okay!", "Take a dino breath"], "yay": "Yes! People can eat pizza their own way, and I am still safe and okay!"}, {"id": "toot", "title": "Silly Toot", "pic": "🦖💨", "line": "Oops! Chomper made a silly toot next to you and said excuse me!", "choices": ["It's just a silly sound!", "Take a dino breath"], "yay": "Good job! Sounds and smells pass fast. You can step back and take a deep breath!"}, {"id": "socks", "title": "Silly Socks", "pic": "🦕🧦🧦", "line": "Spiny is wearing two different socks! One green and one red!", "choices": ["Different is okay!"], "yay": "Yep! Spiny loves silly socks. Different ways can still be fun!"}, {"id": "tower", "title": "Wiggly Tower", "pic": "🦖🧱", "line": "Chomper stacked his blocks in a funny, wiggly way!", "choices": ["Different is okay!"], "yay": "Great thinking! Everyone gets to build their own way!"}, {"id": "rain", "title": "Plans Changed", "pic": "🌧️☂️", "line": "Oh no, it started raining before the park! Plans changed!", "choices": ["We can pick a fun Plan B!", "Take a dino breath"], "yay": "Way to be flexible, Ezra! Changing plans feels big, and you can handle it!"}]}, LN = DATA.lines;
+  var DATA = {"lines": {"home": ["Hi Ezra! Mommy Bear is here to help. Pick a helper!"], "card_clean": ["Clean up missions!"], "card_story": ["Different is okay stories!"], "card_calm": ["Calm down!"], "clean_intro": ["Here is your mission!"], "clean_yay": ["Awesome job, Ezra! You earned a dino star!", "Great helping, Ezra! You earned a dino star!", "You did it! You earned a dino star!"], "clean_party": ["Five dino stars! Dino dance party! You are a super helper, Ezra!"], "clean_again": ["Let's do more missions!"], "story_home": ["Pick a silly story!"], "story_ask": ["What can we say?"], "story_breath": ["Good idea! Let's take a slow dino breath."], "story_star": ["You earned a brave flex star!"], "calm_intro": ["Let's calm down together.", "Pick Dino Breath, Squeeze Mommy Bear, or the Calm Star Jar."], "breath_tab": ["Dino breath! Watch the flower and breathe with Chomper."], "breath_in": ["Smell the flower... breathe in slow..."], "breath_out": ["Now blow out slow like a gentle dino..."], "hug_tab": ["Press and hold Mommy Bear for a big squishy hug!"], "hug": ["Big squishy hug! Mommy Bear loves you, Ezra.", "Mommy Bear is right here. You are safe.", "Squeeze, squeeze! Hugs help big feelings get smaller."], "jar_tab": ["Tap the stars to make soft music.", "Big feelings get smaller, little by little."], "music_on": ["Soft music is on."], "music_off": ["Soft music is off."], "start_cards": ["Calm Down! Let's go!", "Mommy Bear Helpers! Let's go!"], "clean_mission": ["Pick up 3 toys right by your feet!", "Put 2 big toys in the toy bin!", "Find 3 cars or blocks and put them away!", "Put 1 stuffed animal on your bed!", "Put 2 books back on the shelf!", "Pick up 3 red or blue toys!", "Put 2 shoes where they belong!", "Pick up 3 things and put them away!", "Find 2 dinosaurs and put them in their home!", "Put 1 shirt or sock in the laundry basket!"], "stories": ["Pizza Crust First!", "Silly Toot!", "Silly Socks!", "Wiggly Tower!", "Plans Changed!", "Elafee eats her pizza crust first! That looks funny and different.", "Oops! Chomper made a silly toot next to you and said excuse me!", "Spiny is wearing two different socks! One green and one red!", "Chomper stacked his blocks in a funny, wiggly way!", "Oh no, it started raining before the park! Plans changed!", "Different is okay!", "Take a dino breath", "It's just a silly sound!", "Take a dino breath", "Different is okay!", "Different is okay!", "We can pick a fun Plan B!", "Take a dino breath", "Yes! People can eat pizza their own way, and I am still safe and okay!", "Good job! Sounds and smells pass fast. You can step back and take a deep breath!", "Yep! Spiny loves silly socks. Different ways can still be fun!", "Great thinking! Everyone gets to build their own way!", "Way to be flexible, Ezra! Changing plans feels big, and you can handle it!"], "cards_new": ["Dino brave taster!", "Daily feelings check-in!"], "taste_intro": ["Let's be brave tasters with Chomper!", "Tiny steps, one at a time."], "taste_steps": ["Step one! Look at the new food and check out its color!", "Step two! Sniff it like a curious T-Rex!", "Step three! Give it a gentle finger boop or a little kiss!", "Step four! Try a tiny dino lick!", "Step five! Take one tiny brave nibble!"], "taste_star": ["Brave star! Great job, Ezra!", "You did it! Brave taster star!", "So brave! You earned a star!", "Wow! Another brave taster star!", "Brave star! Chomper is cheering!"], "taste_stop": ["You were so brave trying today, Ezra! Stopping is always okay!", "That is okay, Ezra! We can try again another day."], "taste_all": ["Super Brave Dino Taster! You did all five steps, Ezra!"], "taste_more": ["Let's try another food!"], "feel_ask": ["How are you feeling today, Ezra?"], "feel_say": ["You feel happy! I love that, Ezra. Happy feels so good!", "You feel calm. That feels cozy, Ezra. Nice and slow.", "You feel silly! Let's giggle together, Ezra!", "It is okay to feel sad, Ezra.", "It is okay to feel worried, Ezra.", "It is okay to feel mad, Ezra.", "Too loud is a big feeling, Ezra."], "feel_tail": ["Big feelings come and go, and Mommy Bear is right here."], "feel_next": ["Calm down, or check on your stuffies?", "Let's check on your stuffies!"], "stuffy_say": ["Chomper feels mad. His block tower fell down!", "Elafee feels worried. Plans changed today!", "Chomper feels overwhelmed. The room is too loud!", "Elafee feels sad. She misses her friend.", "Chomper feels frustrated. His puzzle is tricky!", "Elafee feels scared. She heard a loud noise!", "Chomper feels happy! He wants to share a dino high-five!", "Elafee feels happy! She found her cozy blanket!"], "stuffy_ask": ["Can you help Chomper? Pick a way to help!", "Can you help Elafee? Pick a way to help!"], "stuffy_help": ["Let's take a slow dino breath with Chomper.", "Let's take a slow dino breath with Elafee.", "Big squishy hug for Chomper!", "Big squishy hug for Elafee!", "You are safe, Chomper!", "You are safe, Elafee!"], "stuffy_cheer": ["You helped Chomper feel better! You are such a kind helper, Ezra!", "You helped Elafee feel better! You are such a kind helper, Ezra!"], "stuffy_hi5": ["High five! Chomper loves that you checked on him!", "High five! Elafee loves that you checked on her!"], "stuffy_heart": ["You earned a kind helper heart!"]}, "missions": [["🧸🧩🚗", "Pick up 3 toys right by your feet!"], ["📦🧸🧸", "Put 2 big toys in the toy bin!"], ["🚗🧱🚚", "Find 3 cars or blocks and put them away!"], ["🧸➡️🛏️", "Put 1 stuffed animal on your bed!"], ["📚📚", "Put 2 books back on the shelf!"], ["🔴🔵🔴", "Pick up 3 red or blue toys!"], ["👟👟", "Put 2 shoes where they belong!"], ["✨🧸✨", "Pick up 3 things and put them away!"], ["🦕🦖", "Find 2 dinosaurs and put them in their home!"], ["👕🧺", "Put 1 shirt or sock in the laundry basket!"]], "stories": [{"id": "pizza", "title": "Pizza Crust First", "pic": "🐘🍕", "line": "Elafee eats her pizza crust first! That looks funny and different.", "choices": ["Different is okay!", "Take a dino breath"], "yay": "Yes! People can eat pizza their own way, and I am still safe and okay!"}, {"id": "toot", "title": "Silly Toot", "pic": "🦖💨", "line": "Oops! Chomper made a silly toot next to you and said excuse me!", "choices": ["It's just a silly sound!", "Take a dino breath"], "yay": "Good job! Sounds and smells pass fast. You can step back and take a deep breath!"}, {"id": "socks", "title": "Silly Socks", "pic": "🦕🧦🧦", "line": "Spiny is wearing two different socks! One green and one red!", "choices": ["Different is okay!"], "yay": "Yep! Spiny loves silly socks. Different ways can still be fun!"}, {"id": "tower", "title": "Wiggly Tower", "pic": "🦖🧱", "line": "Chomper stacked his blocks in a funny, wiggly way!", "choices": ["Different is okay!"], "yay": "Great thinking! Everyone gets to build their own way!"}, {"id": "rain", "title": "Plans Changed", "pic": "🌧️☂️", "line": "Oh no, it started raining before the park! Plans changed!", "choices": ["We can pick a fun Plan B!", "Take a dino breath"], "yay": "Way to be flexible, Ezra! Changing plans feels big, and you can handle it!"}], "taste": [["👀", "Look at it", "Step one! Look at the new food and check out its color!"], ["👃", "Smell it", "Step two! Sniff it like a curious T-Rex!"], ["🖐️", "Touch or kiss it", "Step three! Give it a gentle finger boop or a little kiss!"], ["👅", "Tiny dino lick", "Step four! Try a tiny dino lick!"], ["🦖", "Tiny nibble", "Step five! Take one tiny brave nibble!"]], "feelings": [{"id": "happy", "e": "😊", "w": "Happy", "tough": false, "say": "You feel happy! I love that, Ezra. Happy feels so good!"}, {"id": "calm", "e": "😌", "w": "Calm", "tough": false, "say": "You feel calm. That feels cozy, Ezra. Nice and slow."}, {"id": "silly", "e": "🤪", "w": "Silly", "tough": false, "say": "You feel silly! Let's giggle together, Ezra!"}, {"id": "sad", "e": "😢", "w": "Sad", "tough": true, "say": "It is okay to feel sad, Ezra."}, {"id": "worried", "e": "😟", "w": "Worried", "tough": true, "say": "It is okay to feel worried, Ezra."}, {"id": "mad", "e": "😠", "w": "Mad", "tough": true, "say": "It is okay to feel mad, Ezra."}, {"id": "loud", "e": "🤯", "w": "Too Loud", "tough": true, "say": "Too loud is a big feeling, Ezra."}], "stuffies": [{"id": "chomper_mad", "who": "chomper", "mood": "mad", "say": "Chomper feels mad. His block tower fell down!"}, {"id": "elafee_worried", "who": "elafee", "mood": "worried", "say": "Elafee feels worried. Plans changed today!"}, {"id": "chomper_loud", "who": "chomper", "mood": "overwhelmed", "say": "Chomper feels overwhelmed. The room is too loud!"}, {"id": "elafee_sad", "who": "elafee", "mood": "sad", "say": "Elafee feels sad. She misses her friend."}, {"id": "chomper_puzzle", "who": "chomper", "mood": "frustrated", "say": "Chomper feels frustrated. His puzzle is tricky!"}, {"id": "elafee_scared", "who": "elafee", "mood": "scared", "say": "Elafee feels scared. She heard a loud noise!"}, {"id": "chomper_happy", "who": "chomper", "mood": "happy", "say": "Chomper feels happy! He wants to share a dino high-five!"}, {"id": "elafee_happy", "who": "elafee", "mood": "happy", "say": "Elafee feels happy! She found her cozy blanket!"}]}, LN = DATA.lines;
   function $(id) { return document.getElementById(id); }
   function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
-  var KEY = "ezraHelpers.v1", S = { stars: 0, flex: 0, mi: 0, done: {} };
+  var KEY = "ezraHelpers.v1", S = { stars: 0, flex: 0, mi: 0, done: {}, taste: 0, hearts: 0, feel: null, si: 0 };
   try { var o = JSON.parse(localStorage.getItem(KEY) || "null"); if (o && typeof o === "object") { for (var k in S) if (o[k] != null) S[k] = o[k]; } } catch (e) {}
   function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
   /* ---------- Mommy Bear's voice: recorded clips + word-by-word read-along (never the browser voice) ---------- */
@@ -651,21 +808,26 @@ html.ez-ra-flow .sub { display: none !important; }
   var view = "home";
   function show(v, opt) {
     if (v !== "clean") { lockNow(); readyAfterYay = false; $("party").classList.remove("on"); }
-    view = v; ["home", "clean", "story", "calm"].forEach(function (x) { $(x).classList.toggle("on", x === v); });
+    view = v; ["home", "clean", "story", "calm", "taste", "feelings"].forEach(function (x) { $(x).classList.toggle("on", x === v); });
+    if (v !== "taste") { tGen++; hold.on = false; clearInterval(hold.iv); clearTimeout(tFailsafe); }
     document.body.classList.toggle("calm", v === "calm");
     $("btnBack").classList.toggle("hide", v === "home");
-    $("title").innerHTML = v === "calm" ? "&#128524; Calm Down" : v === "clean" ? "&#129528; Clean-Up Missions" : v === "story" ? "&#127829; Different Is Okay" : "&#128059; Mommy Bear Helpers";
+    $("title").innerHTML = v === "calm" ? "&#128524; Calm Down" : v === "clean" ? "&#129528; Clean-Up Missions" : v === "story" ? "&#127829; Different Is Okay" : v === "taste" ? "&#129430; Dino Brave Taster" : v === "feelings" ? "&#128155; Daily Feelings" : "&#128059; Mommy Bear Helpers";
     try { history.replaceState(null, "", v === "home" ? location.pathname : "#" + v); } catch (e) {}
     if (v !== "calm") { stopBreath(); hugUp(true); }
     if (v === "home") speak(LN.home[0]);
     if (v === "clean") { renderStars(); mission(false); }
     if (v === "story") storyHome(!(opt && opt.quiet));
     if (v === "calm") calmTab(opt && opt.tab || "breath", true);
+    if (v === "taste") tasteStart(true);
+    if (v === "feelings") feelHome(!(opt && opt.quiet));
   }
   $("btnBack").addEventListener("click", function () { show("home"); });
   $("cClean").addEventListener("click", function () { chime(); show("clean"); });
   $("cStory").addEventListener("click", function () { chime(); show("story"); });
   $("cCalm").addEventListener("click", function () { softBell(523); show("calm"); });
+  $("cTaste").addEventListener("click", function () { chime(); show("taste"); });
+  $("cFeel").addEventListener("click", function () { chime(); show("feelings"); });
   /* ---------- 1. Clean-Up Missions ---------- */
   function renderStars() { var h = ""; for (var i = 0; i < 5; i++) h += "<div class='slot" + (i < S.stars ? " got" : "") + "'>&#11088;</div>"; $("starBar").innerHTML = h; }
   /* ---- I Did It lock: listen -> 15 s countdown -> ready (no new spoken lines, chime only) ---- */
@@ -833,10 +995,181 @@ html.ez-ra-flow .sub { display: none !important; }
       if (b) { b.classList.remove("ping"); void b.offsetWidth; b.classList.add("ping"); }
     });
   }
+
+  /* ---------- 4. Dino Brave Taster (Dec 13, 2026): five baby steps, Mom confirms each one with a 2 s press-and-hold ---------- */
+  var TS = DATA.taste, HOLD_MS = 2000;
+  var tI = 0, tGot = 0, tLock = true, tGen = 0, tFin = false, tFailsafe = 0, hold = { on: false, t0: 0, iv: 0 }, tNudge = 0;
+  function confetti(n) {
+    for (var i = 0; i < (n || 18); i++) (function (i) { setTimeout(function () { var c = document.createElement("div"); c.className = "confetti"; c.textContent = pick(["\u2B50", "\uD83E\uDD96", "\uD83C\uDF89", "\uD83E\uDD95", "\u2728"]); c.style.left = (Math.random() * 92) + "vw"; document.body.appendChild(c); setTimeout(function () { if (c.parentNode) c.parentNode.removeChild(c); }, 2700); }, i * 120); })(i);
+  }
+  function fanfare() { [523, 659, 784, 1047, 784, 1047].forEach(function (f, i) { tone(f, i * 0.16, .5, .12, "triangle"); }); }
+  function crunchSnd() {
+    var c = actx(); if (!c) return;
+    try { for (var i = 0; i < 3; i++) { var n = Math.floor(c.sampleRate * 0.04), buf = c.createBuffer(1, n, c.sampleRate), d = buf.getChannelData(0); for (var k = 0; k < n; k++) d[k] = (Math.random() * 2 - 1) * Math.pow(1 - k / n, 2);
+      var s = c.createBufferSource(); s.buffer = buf; var f = c.createBiquadFilter(); f.type = "bandpass"; f.frequency.value = 1800 + i * 400; var g = c.createGain(); g.gain.value = 0.4; s.connect(f); f.connect(g); g.connect(c.destination); s.start(c.currentTime + i * 0.13); } } catch (e) {}
+  }
+  function tasteSlots() { var h = ""; for (var i = 0; i < 5; i++) h += "<div class='slot" + (i < tGot ? " got" : "") + "'>&#11088;</div>"; $("tStars").innerHTML = h; $("tCount").textContent = tGot + "/5"; $("tTot").innerHTML = "&#127775; Brave Taster Stars saved: " + S.taste; }
+  function tBtn() {
+    var b = $("btnHold"); b.classList.toggle("ready", !tLock); b.setAttribute("aria-disabled", tLock ? "true" : "false");
+    if (!hold.on && !tNudge) { $("hLbl").innerHTML = tLock ? "&#127911; Listen first&#8230;" : "Hold to earn star &#11088;"; $("hSub").textContent = tLock ? "" : "press and hold 2 seconds"; }
+    if (!hold.on) $("hFill").style.width = "0%";
+  }
+  function tPaint() { var s = TS[tI]; $("tN").textContent = "Step " + (tI + 1) + " of 5"; $("tIc").textContent = s[0]; $("tTx").textContent = s[1]; tasteSlots(); tBtn(); }
+  function tUnlock(g) { if (g !== tGen || view !== "taste" || tFin) return; if (!tLock) return; tLock = false; tBtn(); softBell(880); }
+  /* the button stays locked while Mommy Bear reads (then a short pause); a failsafe keeps it from ever staying stuck */
+  function tLockFor(list) {
+    tGen++; var g = tGen; tLock = true; tBtn(); clearTimeout(tFailsafe);
+    tFailsafe = setTimeout(function () { tUnlock(g); }, 24000);
+    speakSeq(list, function () { setTimeout(function () { tUnlock(g); }, 300); });
+  }
+  function tasteStart(first) {
+    tFin = false; tI = 0; tGot = 0; hold.on = false; clearInterval(hold.iv);
+    $("tMain").style.display = ""; $("tFin").classList.remove("on"); tPaint();
+    tLockFor(first ? [LN.taste_intro[0], LN.taste_intro[1], LN.taste_steps[0]] : [LN.taste_more[0], LN.taste_steps[0]]);
+  }
+  function chompAct(k) {
+    var c = $("tChomp"); c.classList.remove("cheer", "crunch"); void c.offsetWidth; c.classList.add(k);
+    if (k === "crunch") { crunchSnd(); var b = $("tBub"); b.classList.add("on"); setTimeout(function () { b.classList.remove("on"); }, 1300); }
+  }
+  function tStepDone() {
+    tGot++; S.taste++; save(); chime();
+    flyStar($("btnHold"), $("tStars").children[tGot - 1] || $("tStars"));
+    chompAct(tI >= 3 ? "crunch" : "cheer");
+    if (tGot >= 5) { tGen++; tLock = true; setTimeout(function () { tasteFinish(true); }, 900); return; }
+    tI++; tPaint();
+    tLockFor([pick(LN.taste_star), LN.taste_steps[tI]]);
+  }
+  function tasteFinish(all) {
+    if (view !== "taste") return;
+    tFin = true; hold.on = false; clearInterval(hold.iv); tGen++; clearTimeout(tFailsafe); tLock = true;
+    $("tMain").style.display = "none"; $("tFin").classList.add("on");
+    $("fEmoji").innerHTML = all ? "&#127942;" : "&#128155;";
+    $("fTitle").textContent = all ? "Super Brave Dino Taster!" : "You were so brave today!";
+    $("fSub").innerHTML = "&#11088; " + tGot + " brave star" + (tGot === 1 ? "" : "s") + " today &middot; " + S.taste + " saved";
+    if (all) { confetti(22); fanfare(); speak(LN.taste_all[0]); } else { warm(); speak(tGot > 0 ? LN.taste_stop[0] : LN.taste_stop[1]); }
+  }
+  function holdStart(e) {
+    if (e) e.preventDefault();
+    if (view !== "taste" || tFin || hold.on) return;
+    if (tLock) return;                               /* locked while Mommy Bear is reading: nothing happens */
+    var b = $("btnHold"); try { if (e && e.pointerId != null) b.setPointerCapture(e.pointerId); } catch (x) {}
+    hold.on = true; hold.t0 = Date.now(); clearTimeout(tNudgeT); tNudge = 0; b.classList.remove("nudge"); b.classList.add("holding");
+    $("hLbl").innerHTML = "Keep holding&#8230; &#11088;"; $("hSub").textContent = "";
+    clearInterval(hold.iv);
+    hold.iv = setInterval(function () {
+      var p = Math.min(1, (Date.now() - hold.t0) / HOLD_MS); $("hFill").style.width = (p * 100).toFixed(1) + "%";
+      if (p >= 1) { clearInterval(hold.iv); hold.on = false; b.classList.remove("holding"); $("hFill").style.width = "0%"; tLock = true; tStepDone(); }
+    }, 40);
+  }
+  var tNudgeT = 0;
+  function holdEnd() {
+    if (!hold.on) return;
+    clearInterval(hold.iv); hold.on = false; var b = $("btnHold"); b.classList.remove("holding"); $("hFill").style.width = "0%";
+    tNudge = 1; b.classList.remove("nudge"); void b.offsetWidth; b.classList.add("nudge");
+    $("hLbl").innerHTML = "Keep holding a little longer! &#9203;"; $("hSub").textContent = "";
+    clearTimeout(tNudgeT); tNudgeT = setTimeout(function () { tNudge = 0; b.classList.remove("nudge"); tBtn(); }, 1500);
+  }
+  (function () { var b = $("btnHold");
+    b.addEventListener("pointerdown", holdStart); ["pointerup", "pointercancel"].forEach(function (n) { b.addEventListener(n, holdEnd); });
+    b.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+    b.addEventListener("click", function (e) { e.preventDefault(); });   /* a quick tap never earns anything */
+  })();
+  $("btnTStop").addEventListener("click", function () { tone(600, 0, .3, .1); if (tFin) return; tasteFinish(false); });
+  $("btnTMore").addEventListener("click", function () { chime(); tasteStart(false); });
+  $("btnTHome").addEventListener("click", function () { tone(600, 0, .3, .1); show("home"); });
+
+  /* ---------- 5. Daily Feelings Check-In (Dec 13, 2026): Part A how Ezra feels, Part B Ezra helps Chomper and Elafee ---------- */
+  var FE = DATA.feelings, SF = DATA.stuffies, sCur = null, sDone = false;
+  function today() { var d = new Date(); function z(n) { return (n < 10 ? "0" : "") + n; } return d.getFullYear() + "-" + z(d.getMonth() + 1) + "-" + z(d.getDate()); }
+  function heartsPaint() { [].forEach.call(document.querySelectorAll(".heartCt"), function (e) { e.innerHTML = "&#10084;&#65039; " + S.hearts; }); }
+  function fPane(p) { ["fA", "fR", "fB"].forEach(function (x) { $(x).classList.toggle("on", x === p); }); }
+  function feelHome(talk) {
+    fPane("fA"); var td = S.feel && S.feel.d === today() ? S.feel.f : "";
+    $("fGrid").innerHTML = FE.map(function (f) { return "<button class='fCard f-" + f.id + (f.id === td ? " picked" : "") + (f.id === "loud" ? " wide" : "") + "' type='button' data-f='" + f.id + "'><span class='e'>" + f.e + "</span><span>" + f.w + (f.id === td ? " &#10003;" : "") + "</span></button>"; }).join("");
+    heartsPaint(); if (talk) speak(LN.feel_ask[0]);
+  }
+  $("fGrid").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-f]"); if (!b) return; var id = b.getAttribute("data-f"), f = null;
+    FE.forEach(function (x) { if (x.id === id) f = x; }); if (!f) return;
+    tone(700, 0, .25, .1); S.feel = { d: today(), f: f.id }; save();
+    fPane("fR"); $("rE").textContent = f.e; $("rW").textContent = f.w; $("fRes").className = "fRes f-" + f.id;
+    $("btnCalmGo").style.display = f.tough ? "" : "none";
+    speakSeq(f.tough ? [f.say, LN.feel_tail[0], LN.feel_next[0]] : [f.say, LN.feel_next[1]]);
+  });
+  $("btnCalmGo").addEventListener("click", function () { softBell(523); show("calm"); });
+  $("btnStuffGo").addEventListener("click", function () { chime(); stuffyShow(); });
+  $("btnPick").addEventListener("click", function () { tone(600, 0, .25, .1); feelHome(true); });
+  var MOODS = { mad: ["\uD83D\uDE20", "Mad"], worried: ["\uD83D\uDE1F", "Worried"], overwhelmed: ["\uD83E\uDD2F", "Overwhelmed"], sad: ["\uD83D\uDE22", "Sad"], frustrated: ["\uD83D\uDE24", "Frustrated"], scared: ["\uD83D\uDE28", "Scared"], happy: ["\uD83D\uDE0A", "Happy"] };
+  /* Chomper and Elafee are drawn as faces so the mood can really change */
+  function stuffySVG(who, mood) {
+    var dk = "#3a2418", s = "<svg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'>";
+    if (who === "chomper") {
+      s += "<path d='M58 56 L70 18 L90 50Z M88 46 L100 10 L114 46Z M112 50 L130 18 L142 56Z' fill='#ffb84a' stroke='#e08a1a' stroke-width='4' stroke-linejoin='round'/>";
+      s += "<ellipse cx='100' cy='112' rx='84' ry='72' fill='#6cc96b' stroke='#3f9a45' stroke-width='6'/><ellipse cx='100' cy='150' rx='46' ry='26' fill='#9be39a'/><circle cx='86' cy='138' r='4' fill='#3f9a45'/><circle cx='114' cy='138' r='4' fill='#3f9a45'/>";
+    } else {
+      s += "<ellipse cx='28' cy='100' rx='30' ry='46' fill='#8fb0dc' stroke='#5f84b8' stroke-width='5'/><ellipse cx='28' cy='100' rx='17' ry='32' fill='#f6b9c9'/><ellipse cx='172' cy='100' rx='30' ry='46' fill='#8fb0dc' stroke='#5f84b8' stroke-width='5'/><ellipse cx='172' cy='100' rx='17' ry='32' fill='#f6b9c9'/>";
+      s += "<ellipse cx='100' cy='108' rx='66' ry='72' fill='#a9c3e8' stroke='#5f84b8' stroke-width='6'/><path d='M86 130 Q86 156 100 158 Q114 156 114 130Z' fill='#a9c3e8' stroke='#5f84b8' stroke-width='5' stroke-linejoin='round'/>";
+    }
+    var ex1 = who === "chomper" ? 68 : 78, ex2 = who === "chomper" ? 132 : 122, ey = 96, wide = mood === "scared" || mood === "overwhelmed", pr = wide ? 3.5 : mood === "mad" || mood === "frustrated" ? 6 : 7, er = wide ? 17 : 14;
+    if (mood === "happy") { s += "<path d='M" + (ex1 - 13) + " " + (ey + 5) + " Q" + ex1 + " " + (ey - 14) + " " + (ex1 + 13) + " " + (ey + 5) + "M" + (ex2 - 13) + " " + (ey + 5) + " Q" + ex2 + " " + (ey - 14) + " " + (ex2 + 13) + " " + (ey + 5) + "' fill='none' stroke='" + dk + "' stroke-width='6' stroke-linecap='round'/>"; }
+    else { var dy = mood === "sad" ? 4 : 0; s += "<circle cx='" + ex1 + "' cy='" + ey + "' r='" + er + "' fill='#fff' stroke='" + dk + "' stroke-width='3'/><circle cx='" + ex2 + "' cy='" + ey + "' r='" + er + "' fill='#fff' stroke='" + dk + "' stroke-width='3'/><circle cx='" + ex1 + "' cy='" + (ey + dy) + "' r='" + pr + "' fill='" + dk + "'/><circle cx='" + ex2 + "' cy='" + (ey + dy) + "' r='" + pr + "' fill='" + dk + "'/>"; }
+    var br = "";
+    if (mood === "mad" || mood === "frustrated") br = "M" + (ex1 - 18) + " " + (ey - 26) + " L" + (ex1 + 16) + " " + (ey - 12) + "M" + (ex2 + 18) + " " + (ey - 26) + " L" + (ex2 - 16) + " " + (ey - 12);
+    else if (mood === "worried" || mood === "sad" || mood === "scared") br = "M" + (ex1 - 16) + " " + (ey - 12) + " L" + (ex1 + 16) + " " + (ey - 26) + "M" + (ex2 + 16) + " " + (ey - 12) + " L" + (ex2 - 16) + " " + (ey - 26);
+    else if (mood === "overwhelmed") br = "M" + (ex1 - 14) + " " + (ey - 28) + " L" + (ex1 + 12) + " " + (ey - 28) + "M" + (ex2 - 12) + " " + (ey - 28) + " L" + (ex2 + 14) + " " + (ey - 28);
+    if (br) s += "<path d='" + br + "' fill='none' stroke='" + dk + "' stroke-width='6' stroke-linecap='round'/>";
+    var my = who === "chomper" ? 166 : 172, mx = 100;
+    if (mood === "happy") s += "<path d='M" + (mx - 30) + " " + (my - 14) + " Q" + mx + " " + (my + 22) + " " + (mx + 30) + " " + (my - 14) + "Z' fill='#fff' stroke='" + dk + "' stroke-width='5' stroke-linejoin='round'/><circle cx='" + (ex1 - 8) + "' cy='" + (ey + 28) + "' r='9' fill='#ff9db8' opacity='.8'/><circle cx='" + (ex2 + 8) + "' cy='" + (ey + 28) + "' r='9' fill='#ff9db8' opacity='.8'/>";
+    else if (mood === "mad") s += "<path d='M" + (mx - 22) + " " + (my + 4) + " Q" + mx + " " + (my - 16) + " " + (mx + 22) + " " + (my + 4) + "' fill='none' stroke='" + dk + "' stroke-width='6' stroke-linecap='round'/>";
+    else if (mood === "frustrated") s += "<path d='M" + (mx - 24) + " " + (my - 2) + " L" + (mx - 12) + " " + (my + 4) + " L" + mx + " " + (my - 2) + " L" + (mx + 12) + " " + (my + 4) + " L" + (mx + 24) + " " + (my - 2) + "' fill='none' stroke='" + dk + "' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/>";
+    else if (mood === "worried") s += "<path d='M" + (mx - 24) + " " + (my) + " Q" + (mx - 12) + " " + (my - 10) + " " + mx + " " + (my) + " T" + (mx + 24) + " " + (my) + "' fill='none' stroke='" + dk + "' stroke-width='6' stroke-linecap='round'/>";
+    else if (mood === "sad") s += "<path d='M" + (mx - 18) + " " + (my + 4) + " Q" + mx + " " + (my - 12) + " " + (mx + 18) + " " + (my + 4) + "' fill='none' stroke='" + dk + "' stroke-width='6' stroke-linecap='round'/><path d='M" + (ex1 - 4) + " " + (ey + 20) + " Q" + (ex1 - 12) + " " + (ey + 36) + " " + (ex1 - 4) + " " + (ey + 42) + " Q" + (ex1 + 6) + " " + (ey + 36) + " " + (ex1 - 4) + " " + (ey + 20) + "Z' fill='#6ec1ff'/>";
+    else if (mood === "scared") s += "<ellipse cx='" + mx + "' cy='" + (my - 2) + "' rx='10' ry='13' fill='#5a2a2a' stroke='" + dk + "' stroke-width='3'/>";
+    else if (mood === "overwhelmed") s += "<path d='M" + (mx - 28) + " " + (my) + " L" + (mx - 18) + " " + (my - 8) + " L" + (mx - 8) + " " + (my) + " L" + (mx + 2) + " " + (my - 8) + " L" + (mx + 12) + " " + (my) + " L" + (mx + 22) + " " + (my - 8) + " L" + (mx + 30) + " " + (my) + "' fill='none' stroke='" + dk + "' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/>";
+    var sym = { mad: "\uD83D\uDCA2", frustrated: "\uD83D\uDCA2", overwhelmed: "\uD83D\uDCA6", scared: "\uD83D\uDCA6", sad: "", worried: "\uD83D\uDCA7", happy: "\u2728" }[mood];
+    if (sym) s += "<text x='168' y='40' font-size='34' text-anchor='middle'>" + sym + "</text>";
+    return s + "</svg>";
+  }
+  function paintStuffy(who, mood) {
+    var m = MOODS[mood], stage = $("stage");
+    $("stuffFace").innerHTML = stuffySVG(who, mood); $("moodChip").textContent = m[0] + " " + m[1];
+    stage.className = "stage m-" + mood;
+  }
+  function stuffyShow() {
+    var s = SF[S.si % SF.length]; S.si = (S.si + 1) % SF.length; save(); sCur = s; sDone = false;
+    var nm = s.who === "chomper" ? "Chomper" : "Elafee", em = s.who === "chomper" ? "&#129430;" : "&#128024;", idx = s.who === "chomper" ? 0 : 1, tough = s.mood !== "happy";
+    fPane("fB"); $("sName").innerHTML = em + " " + nm; paintStuffy(s.who, s.mood); heartsPaint();
+    $("stuffFace").classList.remove("pop"); $("stage").classList.remove("squish");
+    var old = $("stage").querySelectorAll(".pBub,.heart"); [].forEach.call(old, function (o) { o.parentNode.removeChild(o); });
+    $("stuffBtns").style.display = "flex"; $("stuffAfter").classList.remove("on");
+    $("stuffBtns").innerHTML = tough
+      ? "<button class='chBtn br' type='button' data-h='breath'><span class='e'>&#127788;&#65039;</span>Dino Breath together</button><button class='chBtn' type='button' data-h='hug'><span class='e'>&#129303;</span>Big Squishy Hug</button><button class='chBtn' type='button' data-h='safe'><span class='e'>&#128155;</span>Say &ldquo;You are safe!&rdquo;</button>"
+      : "<button class='chBtn' type='button' data-h='hi5'><span class='e'>&#128588;</span>High-five!</button>";
+    speakSeq(tough ? [s.say, LN.stuffy_ask[idx]] : [s.say]);
+  }
+  function floatHeart(txt) { var p = $("stage"), h = document.createElement("div"); h.className = "heart"; h.textContent = txt || pick(["\uD83D\uDC96", "\u2764\uFE0F", "\uD83D\uDC97", "\uD83D\uDC95"]); h.style.left = (15 + Math.random() * 70) + "%"; h.style.top = (30 + Math.random() * 30) + "%"; p.appendChild(h); setTimeout(function () { if (h.parentNode) h.parentNode.removeChild(h); }, 1900); }
+  $("stuffBtns").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-h]"); if (!b || sDone || !sCur) return; sDone = true;
+    var k = b.getAttribute("data-h"), s = sCur, idx = s.who === "chomper" ? 0 : 1, line, at = 700, stage = $("stage");
+    S.hearts++; save(); heartsPaint();
+    if (k === "breath") { var bb = document.createElement("div"); bb.className = "pBub"; stage.appendChild(bb); softBell(523); setTimeout(function () { softBell(392); }, 1500); at = 3000; line = LN.stuffy_help[idx]; }
+    else if (k === "hug") { stage.classList.add("squish"); warm(); for (var i = 0; i < 5; i++) setTimeout(floatHeart, i * 120); line = LN.stuffy_help[2 + idx]; }
+    else if (k === "safe") { warm(); for (var j = 0; j < 4; j++) setTimeout(function () { floatHeart("\u2728"); }, j * 140); line = LN.stuffy_help[4 + idx]; }
+    else { at = 150; line = LN.stuffy_hi5[idx]; }
+    $("stuffBtns").style.display = "none"; $("stuffAfter").classList.add("on");
+    setTimeout(function () {
+      if (sCur !== s) return;
+      paintStuffy(s.who, "happy"); var f = $("stuffFace"); f.classList.remove("pop"); void f.offsetWidth; f.classList.add("pop"); stage.classList.remove("squish");
+      chime(); for (var q = 0; q < 6; q++) setTimeout(floatHeart, q * 130);
+    }, at);
+    speakSeq(k === "hi5" ? [line, LN.stuffy_heart[0]] : [line, LN.stuffy_cheer[idx], LN.stuffy_heart[0]]);
+  });
+  $("btnAnother").addEventListener("click", function () { tone(700, 0, .25, .1); stuffyShow(); });
+  $("btnFHome").addEventListener("click", function () { tone(600, 0, .3, .1); show("home"); });
   window.addEventListener("pagehide", function () { lockClear(); });
   /* open straight into a helper from the Start page (ezra-helpers.html#calm) */
   var h0 = (location.hash || "").replace("#", "");
-  if (h0 === "calm") show("calm", { tab: "breath" }); else if (h0 === "clean") show("clean"); else if (h0 === "story" || h0 === "stories") show("story"); else show("home");
+  if (h0 === "calm") show("calm", { tab: "breath" }); else if (h0 === "taste") show("taste"); else if (h0 === "feelings" || h0 === "feel") show("feelings"); else if (h0 === "clean") show("clean"); else if (h0 === "story" || h0 === "stories") show("story"); else show("home");
 })();
 </script>
 </body>
