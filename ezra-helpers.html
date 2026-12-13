@@ -55,6 +55,16 @@ body.calm #title{color:#bfefff}
 .cBtns{display:flex;flex-direction:column;gap:10px}
 .bigBtn{min-height:84px;border:0;border-radius:28px;font-weight:900;font-size:30px;color:#fff;background:linear-gradient(180deg,#47e39a,#13a865);box-shadow:0 6px 0 #0d7a49;padding:8px 16px}
 .bigBtn:active{transform:translateY(4px);box-shadow:0 2px 0 #0d7a49}
+/* Dec 13, 2026 (Mom: Ezra says "I did it" for stars before anything is read): I Did It stays locked while Mommy Bear reads, then a 15 s "Go do it!" countdown */
+#btnDid{position:relative;overflow:hidden;transition:background .3s,box-shadow .3s}
+#btnDid .didFill{position:absolute;left:0;top:0;bottom:0;width:0;background:rgba(255,255,255,.38);pointer-events:none}
+#btnDid .didLbl{position:relative;z-index:1;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+#btnDid.listen{background:linear-gradient(180deg,#c9d3dd,#93a3b3);box-shadow:0 6px 0 #6d7c8b;color:#fff}
+#btnDid.count{background:linear-gradient(180deg,#ffd98a,#f2ad2e);box-shadow:0 6px 0 #c4861a;color:#5a3500}
+#btnDid.listen:active,#btnDid.count:active{transform:none;box-shadow:0 6px 0 #6d7c8b}
+#btnDid.count:active{box-shadow:0 6px 0 #c4861a}
+#btnDid.readyPop{animation:didPop .6s ease-out}
+@keyframes didPop{0%{transform:scale(1)}40%{transform:scale(1.06)}100%{transform:scale(1)}}
 .midBtn{min-height:64px;border:0;border-radius:24px;font-weight:900;font-size:21px;color:#4a2c12;background:linear-gradient(180deg,#ffffff,#ffe6c6);box-shadow:0 4px 0 #e0a868;padding:6px 14px}
 .midBtn:active{transform:translateY(3px);box-shadow:0 1px 0 #e0a868}
 .fly{position:fixed;z-index:90;font-size:38px;pointer-events:none;transition:transform .8s cubic-bezier(.3,.7,.3,1),opacity .8s}
@@ -551,7 +561,7 @@ html.ez-ra-flow .sub { display: none !important; }
         <div class="starBar" id="starBar"></div>
       </div>
       <div class="cBtns">
-        <button id="btnDid" class="bigBtn" type="button">I Did It! &#11088;</button>
+        <button id="btnDid" class="bigBtn listen" type="button" aria-disabled="true"><span class="didFill" id="didFill"></span><span class="didLbl" id="didLbl">&#127911; Listen first&#8230;</span></button>
         <button id="btnNew" class="midBtn" type="button">&#128260; Different Mission</button>
       </div>
     </div>
@@ -596,8 +606,8 @@ html.ez-ra-flow .sub { display: none !important; }
   /* ---------- Mommy Bear's voice: recorded clips + word-by-word read-along (never the browser voice) ---------- */
   var RA = window.EZReadAlong, CL = window.EZClips, sid = 0, tapped = false, pending = null, pendSid = 0;
   try { if (RA) RA.place($("raSlot"), null); } catch (e) {}
-  function speak(text, then, who) {
-    var my = ++sid;
+  function speak(text, then, who, keep) {
+    var my = keep ? sid : ++sid;   /* keep: the line that waited for the first tap keeps its place, so the rest of a two-line talk still follows */
     try { if (CL) CL.stop(); } catch (e) {}
     try { if (RA) RA.begin({ text: text, who: who || "bear", waiting: !tapped, replay: function () { speak(text, null, who); } }); } catch (e) {}
     if (!tapped) { pending = [text, then, who]; pendSid = my; return; }
@@ -615,10 +625,10 @@ html.ez-ra-flow .sub { display: none !important; }
     if (e && e.isTrusted === false) return;
     try { if (CL) CL.unlock(); } catch (x) {} wakeSnd();
     if (tapped) return; tapped = true;
-    setTimeout(function () { if (pending && pendSid === sid) { var p = pending; pending = null; speak(p[0], p[1], p[2]); } }, 60);
+    setTimeout(function () { if (pending && pendSid === sid) { var p = pending; pending = null; speak(p[0], p[1], p[2], true); } }, 60);
   }
   ["touchend", "click", "keydown"].forEach(function (n) { document.addEventListener(n, firstTap, { capture: true, passive: true }); });
-  window.__ezHelpers = { speak: speak, S: S, tapped: function () { return tapped; } };
+  window.__ezHelpers = { speak: speak, S: S, tapped: function () { return tapped; }, did: function () { return didState; } };
   /* ---------- soft sounds (Web Audio, unlocked by audio.js on the first tap like the music) ---------- */
   var AC = window.AudioContext || window.webkitAudioContext, ac = null;
   function actx() { if (!ac && AC) { try { ac = new AC(); } catch (e) { ac = null; } } return ac; }
@@ -640,6 +650,7 @@ html.ez-ra-flow .sub { display: none !important; }
   /* ---------- screens ---------- */
   var view = "home";
   function show(v, opt) {
+    if (v !== "clean") { lockNow(); readyAfterYay = false; $("party").classList.remove("on"); }
     view = v; ["home", "clean", "story", "calm"].forEach(function (x) { $(x).classList.toggle("on", x === v); });
     document.body.classList.toggle("calm", v === "calm");
     $("btnBack").classList.toggle("hide", v === "home");
@@ -657,10 +668,56 @@ html.ez-ra-flow .sub { display: none !important; }
   $("cCalm").addEventListener("click", function () { softBell(523); show("calm"); });
   /* ---------- 1. Clean-Up Missions ---------- */
   function renderStars() { var h = ""; for (var i = 0; i < 5; i++) h += "<div class='slot" + (i < S.stars ? " got" : "") + "'>&#11088;</div>"; $("starBar").innerHTML = h; }
+  /* ---- I Did It lock: listen -> 15 s countdown -> ready (no new spoken lines, chime only) ---- */
+  var LOCK_COUNT_S = 15, didState = "listen", lockGen = 0, lockTimers = [], countIv = 0, countStart = 0, readyAfterYay = false;
+  function lockClear() { lockTimers.forEach(function (t) { clearTimeout(t); }); lockTimers = []; clearInterval(countIv); countIv = 0; }
+  function didPaint(state, n) {
+    var b = $("btnDid"); didState = state;
+    b.classList.toggle("listen", state === "listen"); b.classList.toggle("count", state === "count");
+    b.setAttribute("aria-disabled", state === "ready" ? "false" : "true");
+    $("didLbl").innerHTML = state === "listen" ? "&#127911; Listen first&#8230;" : state === "count" ? "&#9203; Go do it! " + n + "s" : "I Did It! &#11088;";
+    if (state !== "count") $("didFill").style.width = "0%";
+  }
+  function lockForMission() {
+    lockGen++; lockClear(); readyAfterYay = false; didPaint("listen");
+    var gen = lockGen, t0 = Date.now(), sawPlay = false, quietSince = 0;
+    /* start the countdown when Mommy Bear has finished the mission (her clip is no longer playing); fallbacks keep it from ever staying stuck */
+    var iv = setInterval(function () {
+      if (gen !== lockGen || view !== "clean") { clearInterval(iv); return; }
+      var el = Date.now() - t0, playing = false;
+      try { playing = !!(CL && CL.playing()); } catch (e) {}
+      if (playing) { sawPlay = true; quietSince = 0; } else if (sawPlay && !quietSince) quietSince = Date.now();
+      /* the mission is two short lines with a 250 ms pause between them, so wait for 900 ms of quiet before the countdown */
+      var done = tapped && sawPlay && !playing && quietSince && Date.now() - quietSince > 900;
+      var fallback = tapped && !sawPlay && el > 6000;           /* audio failed or never started */
+      var neverTapped = !tapped && el > 45000;                   /* opened to #clean and nobody tapped yet: never stuck forever */
+      var tooLong = tapped && el > 25000;
+      if (done || fallback || neverTapped || tooLong) { clearInterval(iv); startCountdown(gen); }
+    }, 150);
+    lockTimers.push(iv);
+  }
+  function startCountdown(gen) {
+    if (gen !== lockGen || view !== "clean" || didState !== "listen") return;
+    countStart = Date.now(); didPaint("count", LOCK_COUNT_S);
+    countIv = setInterval(function () {
+      if (gen !== lockGen || view !== "clean") { clearInterval(countIv); return; }
+      var el = (Date.now() - countStart) / 1000, left = Math.max(0, LOCK_COUNT_S - el);
+      $("didFill").style.width = Math.min(100, el / LOCK_COUNT_S * 100).toFixed(1) + "%";
+      if (left <= 0) { clearInterval(countIv); countIv = 0; unlockDid(); }
+      else $("didLbl").innerHTML = "&#9203; Go do it! " + Math.ceil(left) + "s";
+    }, 100);
+  }
+  function unlockDid() {
+    if (view !== "clean" || $("party").classList.contains("on")) return;
+    didPaint("ready"); var b = $("btnDid"); b.classList.remove("readyPop"); void b.offsetWidth; b.classList.add("readyPop");
+    softBell(880); setTimeout(function () { softBell(1175); }, 160);
+  }
+  function lockNow() { lockGen++; lockClear(); didPaint("listen"); }
   function mission(next) {
     if (next) S.mi = (S.mi + 1 + Math.floor(Math.random() * (DATA.missions.length - 1))) % DATA.missions.length;
     S.mi = S.mi % DATA.missions.length; save();
     var m = DATA.missions[S.mi]; $("mPic").textContent = m[0]; $("mTxt").textContent = m[1];
+    lockForMission();
     speakSeq([LN.clean_intro[0], m[1]]);
   }
   function flyStar(from, to) {
@@ -673,19 +730,28 @@ html.ez-ra-flow .sub { display: none !important; }
   }
   var didLock = 0;
   $("btnDid").addEventListener("click", function () {
+    if (didState !== "ready") return;   /* locked while Mommy Bear reads and during the 15 s countdown: nothing happens */
     if (Date.now() - didLock < 1200) return; didLock = Date.now();
+    lockNow();
     chime(); S.stars = Math.min(5, S.stars + 1); save();
     var slot = $("starBar").children[S.stars - 1] || $("starBar"); flyStar($("btnDid"), slot); setTimeout(renderStars, 650);
     if (S.stars >= 5) { setTimeout(party, 700); return; }
-    speak(pick(LN.clean_yay), function () { setTimeout(function () { if (view === "clean") mission(true); }, 500); });
+    readyAfterYay = true;
+    var g = lockGen;
+    speak(pick(LN.clean_yay), function () { if (g === lockGen && readyAfterYay) setTimeout(function () { if (g === lockGen && readyAfterYay && view === "clean") mission(true); }, 500); });
+    /* if the cheer is interrupted (e.g. the bar is tapped to hear it again), still go on to the next mission */
+    lockTimers.push(setTimeout(function () { if (g === lockGen && readyAfterYay && view === "clean") mission(true); }, 9000));
   });
-  $("btnNew").addEventListener("click", function () { tone(660, 0, .3, .1); mission(true); });
+  $("btnNew").addEventListener("click", function () { tone(660, 0, .3, .1); if ($("party").classList.contains("on")) return; mission(true); });
   function party() {
+    lockNow();
     $("party").classList.add("on"); [523, 659, 784, 1047, 784, 1047].forEach(function (f, i) { tone(f, i * 0.16, .5, .12, "triangle"); });
     for (var i = 0; i < 18; i++) (function (i) { setTimeout(function () { var c = document.createElement("div"); c.className = "confetti"; c.textContent = pick(["\u2B50", "\uD83E\uDD96", "\uD83C\uDF89", "\uD83E\uDD95", "\u2728"]); c.style.left = (Math.random() * 92) + "vw"; document.body.appendChild(c); setTimeout(function () { if (c.parentNode) c.parentNode.removeChild(c); }, 2700); }, i * 120); })(i);
     speak(LN.clean_party[0]);
   }
-  $("btnAgain").addEventListener("click", function () { $("party").classList.remove("on"); S.stars = 0; save(); renderStars(); chime(); speak(LN.clean_again[0], function () { if (view === "clean") mission(true); }); });
+  $("btnAgain").addEventListener("click", function () { $("party").classList.remove("on"); S.stars = 0; save(); renderStars(); chime(); lockNow(); readyAfterYay = true; var g = lockGen;
+    speak(LN.clean_again[0], function () { if (g === lockGen && readyAfterYay && view === "clean") mission(true); });
+    lockTimers.push(setTimeout(function () { if (g === lockGen && readyAfterYay && view === "clean") mission(true); }, 9000)); });
   /* ---------- 2. "Different Is Okay" silly stories ---------- */
   var CH_E = { "Different is okay!": "&#128522;", "Take a dino breath": "&#129430;&#128168;", "It's just a silly sound!": "&#128514;", "We can pick a fun Plan B!": "&#9748;" };
   function sceneHTML(s) {
@@ -767,6 +833,7 @@ html.ez-ra-flow .sub { display: none !important; }
       if (b) { b.classList.remove("ping"); void b.offsetWidth; b.classList.add("ping"); }
     });
   }
+  window.addEventListener("pagehide", function () { lockClear(); });
   /* open straight into a helper from the Start page (ezra-helpers.html#calm) */
   var h0 = (location.hash || "").replace("#", "");
   if (h0 === "calm") show("calm", { tab: "breath" }); else if (h0 === "clean") show("clean"); else if (h0 === "story" || h0 === "stories") show("story"); else show("home");
