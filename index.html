@@ -88,6 +88,8 @@ h1{font-size:46px;margin:0 0 4px;color:#2e7d4f}
   <a href="ezra-letters.html" data-say="Letters. Learn letters and their sounds."><span class="em">🔤</span>Letters<small>letters and sounds</small></a>
   <a href="ezra-typing.html" data-say="Typing. Find the letters on the keyboard."><span class="em">⌨️</span>Typing<small>find the keys</small></a>
   <a href="ezra-pet-dino.html" data-say="Pet Dinosaur. Hatch an egg, name your dinosaur with your voice, and take care of it."><span class="em">🥚</span>Pet Dinosaur<small>hatch and care</small></a>
+  <a href="ezra-helpers.html#calm" class="ezHelpCard ezCalmCard" data-say="Calm Down."><span class="em">😌</span>Calm Down<small>breathe and hug</small></a>
+  <a href="ezra-helpers.html" class="ezHelpCard" data-say="Mommy Bear Helpers."><span class="em">🐻</span>Mommy Bear Helpers<small>clean up and stories</small></a>
 </div>
 </main>
 <script>/* ===== SHARED (Ezra's games): read words aloud with the browser's own built-in voice (speechSynthesis).
@@ -567,6 +569,39 @@ main { padding-bottom: 96px !important; }
   #friends { margin-bottom: 4px !important; }
   .games a { padding: 4px 8px !important; gap: 0 8px !important; }
   .games a .em { font-size: 30px !important; }
+}
+
+/* Dec 12, 2026: 6 cards (4 games + Calm Down + Mommy Bear Helpers) still fit without scrolling */
+.games a.ezHelpCard { background: linear-gradient(180deg, #fff8ec, #ffe6c2) !important; }
+.games a.ezCalmCard { background: linear-gradient(180deg, #e9fbff, #b9e8f7) !important; }
+@media (max-width: 600px) and (orientation: portrait) {
+  .games { gap: 8px !important; }
+  .games a { padding: 6px 4px !important; gap: 1px !important; min-height: 60px; }
+  .games a .em { font-size: 32px !important; }
+  .games a { font-size: 18px !important; }
+  .games a small { font-size: 12px !important; }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .games { grid-template-columns: repeat(3, 1fr) !important; max-width: 600px !important; }
+  .games a { min-height: 60px; font-size: 17px !important; }
+  .games a .em { font-size: 26px !important; }
+}
+
+
+@media (orientation: landscape) and (max-height: 520px) {
+  #friends svg { max-height: 30px !important; }
+  #friends figcaption { font-size: 12px !important; }
+  #friends { margin: 0 0 2px !important; }
+  .games { gap: 6px !important; }
+  .games a { min-height: 60px; padding: 2px 6px !important; font-size: 16px !important; }
+  .games a .em { font-size: 22px !important; }
+  .games a small { font-size: 11px !important; }
+}
+
+/* Dec 12, 2026: the Calm Corner picture grid fits a phone held upright (it was 3 x 170px wide and ran off both sides) */
+@media (max-width: 600px) and (orientation: portrait) {
+  .ezGrid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; width: 100% !important; max-width: 100% !important; box-sizing: border-box; gap: 10px !important; }
+  .ezGrid > * { min-width: 0 !important; }
 }
 </style>
 <script id="ezMobileJs">
