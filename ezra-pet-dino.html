@@ -602,8 +602,10 @@ function stopSpeak() {
   try { if (synth && (synth.speaking || synth.pending)) { lastCancelAt = Date.now(); synth.cancel(); } } catch (e) {}
 }
 /* before his first tap the phone may not talk: show Mommy Bear's line, glowing, and read it on his first tap */
-function showWaiting(text) { try { if (window.EZClips) EZClips.prefetch(text); } catch (e) {} try { if (RAx() && text) { RAx().begin({ text: text, who: "bear", waiting: true, replay: function () { speak(text, { keep: true }); } }); placeRA(); } } catch (e) {} }
+function showWaiting(text) { if (document.documentElement.classList.contains("ezEggOpen")) return; try { if (window.EZClips) EZClips.prefetch(text); } catch (e) {} try { if (RAx() && text) { RAx().begin({ text: text, who: "bear", waiting: true, replay: function () { speak(text, { keep: true }); } }); placeRA(); } } catch (e) {} }
+window.EZPetSpeak = function (t, o) { return speak(t, o); }; window.EZPetStop = function () { return stopSpeak(); };
 function speak(text, opts) {
+  if (document.documentElement.classList.contains("ezEggOpen") && !(opts && opts.ezEgg)) { if (opts && opts.then) setTimeout(opts.then, 0); return; }
   opts = opts || {}; var my = ++sid, done = false; spokeN++; speaking = true; lastAct = Date.now(); clearTimeout(finT);
   if (!opts.keep) lastSpoken = text;
   spoken.push(text); if (spoken.length > 80) spoken.shift();
@@ -944,6 +946,7 @@ function onTalk() {
 /* ---------- gentle prompts (never a fail state) ---------- */
 function hintGlow(el) { if (!el) return; el.classList.add("hint"); setTimeout(function () { el.classList.remove("hint"); }, 6500); }
 function idleTick() {
+  if (document.documentElement.classList.contains("ezEggOpen")) { lastAct = Date.now(); return; }
   var now = Date.now();
   if (document.hidden || listening || speaking || gpOpen || busy || celebrating) return;
   if (view === "care" && !napping && now - lastTap > 30000) { nap(); }
@@ -1009,4 +1012,606 @@ window.EZ_PET = {
   hearName: function (t) { var n = cleanName(t); if (n) setName(n, false); return n; }, hearTalk: function (t) { talkReply(t); return replyFor(t).text; }, replyFor: replyFor, cleanName: cleanName, micBlocked: function () { return micBlocked; }
 };
 })();
-</script></body></html>
+</script><style id="ezEggCss">/* EzraWorld Dino Eggs (Dec 13, 2026): collect in Dino Island, hatch + care in Pet Dinosaur. Full-screen card below Mommy Bear's read-along bar. */
+#ezEgg { position: fixed; inset: 0; z-index: 190; display: none; background: radial-gradient(ellipse at 50% 110%, #b8ef9e 0 30%, transparent 31%), linear-gradient(180deg, #bfe8ff, #e9f9ff 60%, #fff6dc);
+  font-family: 'Century Gothic', 'Avenir Next', 'Trebuchet MS', 'Segoe UI', system-ui, Arial, sans-serif; color: #4a2c12; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; overflow: hidden; }
+#ezEgg.open { display: block; }
+html.ezEggOpen .ezRA, html.ezEggOpen #ezRA { z-index: 200 !important; }
+html.ezEggOpen #ezRA { top: calc(8px + env(safe-area-inset-top, 0px)) !important; left: 50% !important; width: min(calc(100vw - 20px), 620px) !important; }
+html.ezEggOpen #prompt, html.ezEggOpen #bhvPath, html.ezEggOpen #bhvQM, html.ezEggOpen #ezFC, html.ezEggOpen #ezFCArrow { display: none !important; }
+#ezEgg *, #ezEggBar *, #ezEggHud * { box-sizing: border-box; }
+.ezEggBox { position: absolute; left: calc(8px + env(safe-area-inset-left, 0px)); right: calc(8px + env(safe-area-inset-right, 0px)); top: calc(132px + env(safe-area-inset-top, 0px)); bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+  max-width: 620px; margin: 0 auto; display: flex; flex-direction: column; gap: 8px; padding: 10px; border-radius: 28px; background: linear-gradient(180deg, #fffaf0, #ffe9c9); border: 4px solid #fff; box-shadow: 0 0 0 3px #f0b46a, 0 10px 28px rgba(60, 30, 0, .3); overflow: hidden; animation: ezEggIn .3s ease-out; }
+@keyframes ezEggIn { from { transform: translateY(24px) scale(.96); opacity: 0; } to { transform: none; opacity: 1; } }
+.ezEggHead { flex: 0 0 auto; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.ezEggTitle { flex: 1 0 100%; text-align: center; font-size: 22px; font-weight: 900; line-height: 1.35; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ezEggChip { flex: 0 0 auto; font-size: 20px; font-weight: 900; padding: 6px 10px; border-radius: 18px; background: #fff3c4; box-shadow: 0 2px 0 #e6c25a; white-space: nowrap; }
+.ezEggB { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 56px; padding: 6px 12px; border: 4px solid #fff; border-radius: 22px; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; text-decoration: none;
+  font: 900 20px/1.05 'Century Gothic', 'Avenir Next', 'Trebuchet MS', system-ui, Arial, sans-serif; color: #fff; text-shadow: 0 2px 0 rgba(0,0,0,.25); background: linear-gradient(180deg, #8be28b, #33b552); box-shadow: 0 5px 0 #1f7a35; white-space: nowrap; }
+.ezEggB span { font-size: 26px; line-height: 1; text-shadow: none; }
+.ezEggB:active, .ezEggB.ezPress { transform: translateY(3px); }
+.ezEggHear { margin-left: auto; width: 56px; padding: 0; font-size: 26px; background: linear-gradient(180deg, #7cc8ff, #2f8fff); box-shadow: 0 5px 0 #1d5fb8; }
+.ezEggX { min-width: 96px; }
+.ezEggBody { flex: 1 1 auto; min-height: 0; position: relative; display: flex; flex-direction: column; gap: 8px; }
+.ezGlow { animation: ezEggGlow 1.3s ease-in-out infinite; }
+@keyframes ezEggGlow { 0%, 100% { box-shadow: 0 5px 0 #b97a00, 0 0 0 0 rgba(255, 210, 60, .0); } 50% { box-shadow: 0 5px 0 #b97a00, 0 0 18px 6px rgba(255, 210, 60, .9); } }
+.ezEggB.ezGlow { background: linear-gradient(180deg, #ffd86b, #ffaa1f); }
+.ezNudge { animation: ezEggShake .5s, ezEggGlow 1.3s ease-in-out infinite; }
+/* quiz */
+.ezQ { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 10px; }
+.ezQSide { display: flex; align-items: center; justify-content: center; gap: 14px; }
+.ezQEgg { width: 136px; height: 170px; filter: drop-shadow(0 0 14px rgba(255, 220, 100, .95)); }
+.ezQEgg svg, .ezFoundEgg svg, .ezHatchEgg svg { width: 100%; height: 100%; display: block; }
+.ezQEgg.ezWig, .ezHatchEgg.ezWig { animation: ezEggWig .6s ease-in-out; }
+@keyframes ezEggWig { 0%, 100% { transform: rotate(0); } 20% { transform: rotate(-14deg); } 40% { transform: rotate(12deg); } 60% { transform: rotate(-8deg); } 80% { transform: rotate(5deg); } }
+.ezQBasket { font-size: 54px; line-height: 1; }
+.ezQProg { font-size: 30px; white-space: nowrap; } .ezQProg span { opacity: .25; } .ezQProg span.on { opacity: 1; } .ezQProg b { font-size: 26px; }
+.ezQMain { flex: 1 1 auto; display: flex; flex-direction: column; justify-content: center; gap: 12px; min-height: 0; }
+.ezQShow { display: flex; justify-content: center; }
+.ezQShow b { display: flex; align-items: center; justify-content: center; width: 150px; height: 150px; border-radius: 30px; background: #fff; border: 5px solid #ffd27a; font: 900 120px/1 'Century Gothic', 'Avenir Next', 'Trebuchet MS', system-ui, Arial, sans-serif; color: #2b1a66; }
+.ezQOpts { display: grid; gap: 12px; } .ezQOpts.n3 { grid-template-columns: repeat(3, 1fr); } .ezQOpts .ezQO { min-height: 150px; } .ezQOpts.n2 { grid-template-columns: 1fr 1fr; }
+.ezQO { min-height: 120px; border: 5px solid #fff; border-radius: 26px; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 4px;
+  box-shadow: 0 6px 0 rgba(0,0,0,.25), 0 8px 14px rgba(0,0,0,.15); font: 900 24px/1 'Century Gothic', 'Avenir Next', 'Trebuchet MS', system-ui, Arial, sans-serif; color: #fff; text-shadow: 0 2px 0 rgba(0,0,0,.25); }
+.ezQC .ezQI { font-size: 58px; text-shadow: none; filter: drop-shadow(0 2px 2px rgba(0,0,0,.3)); }
+.ezQNL .ezQI { font-size: 40px; letter-spacing: 1px; } .ezQNL.num { background: linear-gradient(180deg, #7cc8ff, #2f8fff); } .ezQNL.let { background: linear-gradient(180deg, #ff9ccc, #ff4f9a); }
+.ezQF b { font: 900 72px/1 'Century Gothic', 'Avenir Next', 'Trebuchet MS', system-ui, Arial, sans-serif; color: #2b1a66; text-shadow: none; } .ezQF { background: #fff; border-color: #ffd27a; }
+.ezQF.k0 { background: #fff2f7; } .ezQF.k1 { background: #eef7ff; } .ezQF.k2 { background: #f1ffe9; }
+.ezQO.ezDim { opacity: .5; } .ezQO.ezMiss { animation: ezEggShake .5s; } .ezQO.ezHit { animation: ezEggPop .6s ease-out; box-shadow: 0 0 0 6px #ffd23a, 0 0 28px #ffe27a; }
+@keyframes ezEggShake { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-10px); } 40% { transform: translateX(10px); } 60% { transform: translateX(-6px); } 80% { transform: translateX(6px); } }
+@keyframes ezEggPop { 0% { transform: scale(1); } 40% { transform: scale(1.12); } 100% { transform: scale(1); } }
+/* found an egg / hatch / reveal */
+.ezFound, .ezHatch, .ezReveal { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center; }
+.ezFoundEgg { width: 150px; height: 186px; filter: drop-shadow(0 0 18px rgba(255, 220, 100, .95)); animation: ezEggWig 1.2s ease-in-out infinite; }
+.ezFoundTx, .ezRevealTx { display: flex; flex-direction: column; gap: 4px; } .ezFoundTx b, .ezRevealTx b { font-size: 30px; } .ezFoundTx span { font-size: 26px; font-weight: 900; }
+.ezRevealTx span { font-size: 19px; font-weight: 700; line-height: 1.2; max-width: 30em; }
+.ezFoundBtns, .ezRevealBtns { display: flex; flex-direction: column; gap: 12px; width: 100%; max-width: 420px; }
+.ezBig { min-height: 66px; font-size: 22px; white-space: normal; } .ezBig span { font-size: 30px; }
+.ezEggB.ezGo { background: linear-gradient(180deg, #ff9ccc, #ff4f9a); box-shadow: 0 5px 0 #c22f72; }
+.ezHatchEgg { width: 230px; height: 288px; padding: 0; border: 0; background: none; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; filter: drop-shadow(0 0 22px rgba(255, 220, 100, .95)); }
+.ezHatchEgg.ezShake { animation: ezEggWig .3s linear infinite; }
+.ezHatchTaps { display: flex; gap: 10px; } .ezHatchTaps span { width: 22px; height: 22px; border-radius: 50%; background: #fff; border: 3px solid #f0b46a; } .ezHatchTaps span.on { background: #ffd23a; }
+.ezRevealArt { width: 250px; height: 212px; } .ezRevealArt svg { width: 100%; height: 100%; display: block; }
+.ezRevealArt.ezBonus { font-size: 70px; display: flex; align-items: center; justify-content: center; }
+.ezPopIn { animation: ezEggPopIn .8s cubic-bezier(.2, 1.6, .4, 1); } @keyframes ezEggPopIn { from { transform: scale(.2) rotate(-20deg); opacity: 0; } to { transform: none; opacity: 1; } }
+/* shelf */
+.ezShelfTop { display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap; } .ezCount { font-size: 26px; white-space: nowrap; }
+.ezShelf { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.ezSlot { position: relative; min-height: 104px; padding: 4px 2px; border: 4px solid #fff; border-radius: 20px; background: #fff; box-shadow: 0 4px 0 #e6c25a; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font: 900 11px/1.05 'Century Gothic', 'Trebuchet MS', system-ui, Arial, sans-serif; color: #4a2c12; }
+.ezSlot svg { width: 100%; max-width: 80px; height: 62px; display: block; } .ezSlot span { overflow-wrap: anywhere; text-align: center; }
+.ezSlot.act { border-color: #ffd23a; box-shadow: 0 0 0 3px #ffb400, 0 4px 0 #e6c25a; }
+.ezSlot span { -webkit-hyphens: manual; hyphens: manual; overflow-wrap: normal; }
+.ezSlot.mys { background: #f4efe4; } .ezSlot.mys svg { height: 74px; opacity: .8; } .ezSlot.mys i { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font: 900 38px/1 'Century Gothic', 'Trebuchet MS', system-ui, Arial, sans-serif; color: #8a7a5c; font-style: normal; }
+.ezNote { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 6px 10px; padding: 4px 8px; border-radius: 20px; background: #eaf6ff; box-shadow: 0 0 0 3px #7cc8ff; font-size: 18px; font-weight: 900; text-align: center; }
+.ezShelfTop.noted .ezCount, .ezShelfTop.noted .ezHatchBtn { display: none; }
+.ezNote[hidden] { display: none; } .ezEggB.ezIsland { background: linear-gradient(180deg, #7cc8ff, #2f8fff); box-shadow: 0 5px 0 #1d5fb8; }
+/* care */
+.ezSwitch { flex: 0 0 auto; display: flex; gap: 6px; overflow-x: auto; overflow-y: hidden; padding: 2px 2px 6px; scrollbar-width: none; } .ezSwitch::-webkit-scrollbar { display: none; }
+.ezSw { flex: 0 0 auto; width: 64px; height: 58px; padding: 2px; border: 3px solid #fff; border-radius: 16px; background: #fff; box-shadow: 0 3px 0 #e6c25a; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.ezSw svg { width: 100%; height: 100%; display: block; } .ezSw.act { border-color: #ffd23a; box-shadow: 0 0 0 3px #ffb400; background: #fff8d6; }
+.ezSwAll { font: 900 17px/1 'Century Gothic', 'Trebuchet MS', system-ui, Arial, sans-serif; color: #4a2c12; background: #fff3c4; }
+.ezCare { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
+.ezCareL { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.ezPetArt { width: 190px; height: 150px; padding: 0; border: 0; background: none; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; animation: ezEggBob 2.4s ease-in-out infinite; }
+.ezPetArt svg { width: 100%; height: 100%; display: block; } .ezPetArt.sleepy { animation-duration: 4.5s; filter: saturate(.8); }
+@keyframes ezEggBob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+.ezPetArt.ezHop { animation: ezEggHop .7s ease-out; } .ezPetArt.ezSpin { animation: ezEggSpin .9s ease-out; }
+@keyframes ezEggHop { 0%, 100% { transform: none; } 30% { transform: translateY(-22px) scale(1.08); } 60% { transform: translateY(0) scale(.96); } }
+@keyframes ezEggSpin { 0% { transform: none; } 50% { transform: translateY(-26px) rotate(180deg); } 100% { transform: rotate(360deg); } }
+.ezPetName { font-size: 24px; line-height: 1.3; text-align: center; }
+.ezMeters { width: 100%; max-width: 420px; display: flex; flex-direction: column; gap: 6px; }
+.ezM { display: grid; grid-template-columns: 112px 1fr 50px; align-items: center; gap: 6px; font-weight: 900; }
+.ezML { font-size: 17px; white-space: nowrap; } .ezM b { font-size: 16px; text-align: right; }
+.ezMBar { height: 20px; border-radius: 12px; background: #fff; box-shadow: inset 0 0 0 2px #e6c25a; overflow: hidden; } .ezMBar i { display: block; height: 100%; border-radius: 12px; transition: width .6s; }
+.ezM-h .ezMBar i { background: linear-gradient(90deg, #ff7a8a, #ff4d6d); } .ezM-p .ezMBar i { background: linear-gradient(90deg, #7cc8ff, #2f8fff); } .ezM-j .ezMBar i { background: linear-gradient(90deg, #ff9ccc, #ff4f9a); }
+.ezCareR { display: flex; flex-direction: column; gap: 8px; }
+.ezCareBtns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } .ezC { min-height: 62px; font-size: 22px; }
+.ezC.c1 { background: linear-gradient(180deg, #ff9ccc, #ff4f9a); box-shadow: 0 5px 0 #c22f72; } .ezC.c2 { background: linear-gradient(180deg, #ffb066, #ff6a2b); box-shadow: 0 5px 0 #c44a14; }
+.ezC.c3 { background: linear-gradient(180deg, #7cc8ff, #2f8fff); box-shadow: 0 5px 0 #1d5fb8; } .ezC.c4 { background: linear-gradient(180deg, #c9a3ff, #8e5bf0); box-shadow: 0 5px 0 #5f35b0; }
+.ezCareBtns2 { display: flex; gap: 10px; } .ezCareBtns2 .ezEggB { flex: 1 1 auto; } .ezEarn { background: linear-gradient(180deg, #ffd86b, #ffaa1f); box-shadow: 0 5px 0 #b97a00; } .ezFact { flex: 0 0 auto !important; background: linear-gradient(180deg, #8be28b, #33b552); }
+.ezEggFx { position: absolute; bottom: 30%; font-size: 34px; pointer-events: none; z-index: 5; animation: ezEggFx 1.5s ease-out forwards; }
+@keyframes ezEggFx { 0% { transform: translateY(0) scale(.6); opacity: 0; } 15% { opacity: 1; transform: translateY(-20px) scale(1.1); } 100% { transform: translateY(-170px) scale(.9); opacity: 0; } }
+.ezConf { position: absolute; top: 0; width: 10px; height: 14px; border-radius: 3px; pointer-events: none; z-index: 6; }
+/* Dino Island: Eggs button */
+#ezEggHud { display: none; position: fixed; z-index: 9; right: calc(8px + env(safe-area-inset-right, 0px)); top: 140px; width: 76px; height: 76px; padding: 0; border: 4px solid #fff; border-radius: 24px; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+  background: radial-gradient(circle at 35% 28%, #fff, #ffd6ec 50%, #ff7fbf); box-shadow: 0 5px 0 #c22f72, 0 0 14px rgba(255, 150, 200, .8); flex-direction: column; align-items: center; justify-content: center; gap: 1px; font-family: 'Century Gothic', 'Trebuchet MS', system-ui, Arial, sans-serif; animation: ezEggHudGlow 2s ease-in-out infinite; }
+html.ezEggHudOn #ezEggHud { display: flex; }
+html.ezPalOpen #ezEggHud, html.ezEggOpen #ezEggHud { display: none !important; }
+#ezEggHud .ezHudEm { font-size: 34px; line-height: 1; } #ezEggHud .ezHudL { font-size: 14px; font-weight: 900; color: #6a1840; }
+#ezEggHud .ezHudN { position: absolute; right: -8px; top: -8px; min-width: 26px; height: 26px; border-radius: 13px; background: #ff3d6e; color: #fff; font-size: 15px; line-height: 22px; border: 2px solid #fff; }
+#ezEggHud:active { transform: translateY(3px); }
+@keyframes ezEggHudGlow { 0%, 100% { box-shadow: 0 5px 0 #c22f72, 0 0 6px rgba(255, 150, 200, .5); } 50% { box-shadow: 0 5px 0 #c22f72, 0 0 20px rgba(255, 150, 200, 1); } }
+/* Pet Dinosaur: My Baby Dinos / Hatch bar on the play area */
+#ezEggBar { display: none; position: fixed; z-index: 25; gap: 8px; justify-content: flex-start; pointer-events: none; }
+html.ezEggBarOn #ezEggBar { display: flex; }
+html.ezEggBarOn #nameTag { bottom: 74px; }
+.ezBarB { pointer-events: auto; display: inline-flex; align-items: center; gap: 6px; min-height: 60px; padding: 4px 12px 4px 6px; border: 4px solid #fff; border-radius: 22px; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+  font: 900 17px/1.05 'Century Gothic', 'Avenir Next', 'Trebuchet MS', system-ui, Arial, sans-serif; color: #fff; text-shadow: 0 2px 0 rgba(0,0,0,.25); text-align: left; }
+.ezBarB small { display: block; font-size: 14px; }
+.ezBarDinos { background: linear-gradient(180deg, #c9a3ff, #8e5bf0); box-shadow: 0 5px 0 #5f35b0; } .ezBarHatch { background: linear-gradient(180deg, #ffd86b, #ffaa1f); box-shadow: 0 5px 0 #b97a00; margin-left: auto; }
+.ezBarArt { width: 52px; height: 44px; background: #fff; border-radius: 14px; } .ezBarArt svg { width: 100%; height: 100%; display: block; } .ezBarEm { font-size: 34px; text-shadow: none; }
+@media (orientation: landscape) and (max-height: 520px) {
+  .ezEggBox { top: calc(96px + env(safe-area-inset-top, 0px)); bottom: calc(6px + env(safe-area-inset-bottom, 0px)); max-width: 840px; padding: 8px 10px; gap: 6px; }
+  .ezEggHead { flex-wrap: nowrap; } .ezEggTitle { flex: 1 1 auto; text-align: left; font-size: 20px; min-width: 0; }
+  .ezEggB { min-height: 54px; } .ezEggChip { font-size: 18px; } .ezEggHear { margin-left: 0; }
+  .ezQ { flex-direction: row; align-items: stretch; } .ezQSide { flex-direction: column; flex: 0 0 150px; gap: 6px; } .ezQEgg { width: 100px; height: 124px; } .ezQProg { font-size: 22px; } .ezQProg b { font-size: 20px; }
+  .ezQ-nl .ezQMain { flex-direction: row; align-items: center; } .ezQ-nl .ezQOpts { flex: 1 1 auto; }
+  .ezQShow b { width: 140px; height: 140px; font-size: 104px; } .ezQOpts .ezQO { min-height: 140px; } .ezQOpts.n3 .ezQO { min-height: 160px; }
+  .ezFound, .ezReveal { flex-direction: row; flex-wrap: wrap; align-content: center; gap: 10px 18px; } .ezFoundEgg { width: 110px; height: 136px; } .ezFoundBtns, .ezRevealBtns { width: 300px; gap: 10px; } .ezBig { min-height: 58px; font-size: 19px; }
+  .ezRevealArt { width: 200px; height: 170px; } .ezRevealTx { max-width: 260px; } .ezRevealTx b { font-size: 26px; } .ezRevealTx span { font-size: 17px; }
+  .ezHatch { flex-direction: row; } .ezHatchEgg { width: 150px; height: 188px; } .ezHatchTaps { flex-direction: column; }
+  .ezShelfTop { justify-content: space-between; flex-wrap: nowrap; } .ezShelfTop.noted { justify-content: center; } .ezShelfTop { height: 48px; } .ezNote { flex-wrap: nowrap; padding: 0 4px 0 12px; font-size: 17px; height: 48px; } .ezNote .ezEggB { min-height: 44px; font-size: 18px; } .ezShelfTop .ezEggB { min-height: 48px; } .ezCount { font-size: 22px; }
+  .ezShelf { grid-template-columns: repeat(6, 1fr); gap: 6px; } .ezSlot { min-height: 70px; border-width: 3px; padding: 2px; } .ezSlot svg { height: 42px; max-width: 60px; } .ezSlot.mys svg { height: 54px; } .ezSlot.mys i { font-size: 30px; }
+  .ezSw { width: 56px; height: 48px; } .ezSwitch { padding-bottom: 4px; }
+  .ezCare { flex-direction: row; align-items: stretch; gap: 10px; } .ezCareL { flex: 0 0 340px; display: grid; grid-template-columns: 130px 1fr; grid-template-rows: auto 1fr; align-items: center; gap: 2px 8px; }
+  .ezPetArt { width: 130px; height: 104px; grid-row: 1 / 3; } .ezPetName { font-size: 19px; text-align: left; } .ezMeters { gap: 3px; } .ezM { grid-template-columns: 1fr; gap: 1px; } .ezM b { display: none; } .ezML { font-size: 14px; } .ezMBar { height: 13px; }
+  .ezCareR { flex: 1 1 auto; justify-content: center; } .ezCareBtns { grid-template-columns: repeat(4, 1fr); gap: 8px; } .ezC { min-height: 60px; font-size: 18px; padding: 4px 6px; flex-direction: column; gap: 2px; } .ezC span { font-size: 24px; }
+  .ezCareBtns2 .ezEggB { min-height: 54px; font-size: 18px; }
+  #ezEggHud { right: auto; left: calc(196px + env(safe-area-inset-left, 0px)); top: 236px; width: 72px; height: 72px; }
+}
+</style>
+<script id="ezEggJs">/* EzraWorld Dino Eggs (Dec 13, 2026, Amanda): Ezra COLLECTS eggs in Dino Island (3 preschool questions at the glowing 3D Dino Egg Nest
+   or the Eggs button: Colors / Number or Letter? / Find the Letter or Number), then HATCHES them in Pet Dinosaur (tap-to-hatch),
+   switches between his baby dinos and cares for them (90s Giga-Pet meters: Hungry / Play / Happy; Feed, Play, Wash, Pet; Earn Snacks).
+   Shared save: localStorage "ezraDinoEggs.v1" (same on both pages). Every spoken line is a recorded Mommy Bear clip (eggs.py). */
+(function () {
+  if (window.EZEggs) return;
+  var HOST = "pet", DATA = {"lines": {"nest_open": ["Welcome to the Dino Egg Nest! Answer three questions to find a Dino Egg!"], "col_ask": ["Tap the red berry!", "Tap the blue star!", "Tap the green leaf!", "Tap the yellow sun!", "Tap the purple grape!", "Tap the orange pumpkin!"], "nl_ask": ["Is this a number or a letter?"], "nl_num": ["Yes! It's a number!"], "nl_let": ["Yes! It's a letter!"], "find_num": ["Find the number 2!", "Find the number 3!", "Find the number 4!", "Find the number 5!", "Find the number 6!", "Find the number 7!", "Find the number 8!", "Find the number 9!"], "find_let": ["Find the letter A!", "Find the letter B!", "Find the letter C!", "Find the letter D!", "Find the letter E!", "Find the letter F!", "Find the letter G!", "Find the letter H!", "Find the letter K!", "Find the letter M!", "Find the letter P!", "Find the letter R!", "Find the letter S!", "Find the letter T!"], "yay": ["Yes! Great job, Ezra!", "You got it! Hooray!", "Yay! That's right!", "Super! You did it!"], "miss": ["Almost! Try again!", "Oops! Try another one!", "So close! Try again!"], "prog": ["Great! Two more to find an egg!", "Great! One more to find an egg!"], "found": ["Yay! You found a Dino Egg! Go to Pet Dinosaur to hatch it!"], "again": ["Let's find another Dino Egg!"], "nest_bye": ["Bye bye, Dino Egg Nest!"], "prompt": ["Find dino eggs!", "Tap the pink Eggs button, or tap here."], "hatch_open": ["You have a Dino Egg! Tap the egg to hatch it!"], "hatch_tap": ["Crack! Keep tapping!"], "hatch_got": ["Crack! It's a Baby Chomper!", "Crack! It's a baby T-Rex!", "Crack! It's a baby Triceratops!", "Crack! It's a baby Stegosaurus!", "Crack! It's a baby Pteranodactyl!", "Crack! It's a baby Brachiosaurus!", "Crack! It's a baby Ankylosaurus!", "Crack! It's a baby Spinosaurus!", "Crack! It's a baby Velociraptor!", "Crack! It's a baby Parasaurolophus!", "Crack! It's a baby Plesiosaur!", "Crack! It's a baby Galaxy Dino!"], "fact": ["Baby Chomper is Chomper's little buddy and loves big hugs!", "T-Rex had teeth as big as bananas!", "Triceratops had three horns on its face!", "Stegosaurus had big plates on its back!", "Pteranodactyl could fly high with giant wings!", "Brachiosaurus had a super long neck to eat from tall trees!", "Ankylosaurus had a big club on its tail!", "Spinosaurus had a big sail on its back and loved to swim!", "Velociraptor had feathers, just like a bird!", "Parasaurolophus could honk through the crest on its head!", "Plesiosaur swam in the ocean with four big flippers!", "Galaxy Dino is super rare and sparkles like the stars!"], "bonus": ["Wow! A rainbow bonus egg! You earned three snacks!"], "dinos": ["Here are your baby dinos! Tap one to play!"], "mystery": ["Find more eggs in Dino Island to hatch new dinos!"], "hi": ["Baby Chomper says hi!", "Baby T-Rex says hi!", "Baby Triceratops says hi!", "Baby Stegosaurus says hi!", "Baby Pteranodactyl says hi!", "Baby Brachiosaurus says hi!", "Baby Ankylosaurus says hi!", "Baby Spinosaurus says hi!", "Baby Velociraptor says hi!", "Baby Parasaurolophus says hi!", "Baby Plesiosaur says hi!", "Baby Galaxy Dino says hi!"], "feed": ["Crunch crunch! Yummy snack!"], "play": ["Bounce bounce! Playtime is fun!"], "wash": ["Splish splash! Squeaky clean!"], "pet": ["Aww! Your dino loves you!"], "nosnack": ["Out of snacks! Tap Earn Snacks!"], "earned": ["You earned three snacks!"]}, "dinos": [["chomper", "Baby Chomper", "Baby Chomper is Chomper's little buddy and loves big hugs!", "#5cc46b", "#2f8f44", "#d9f6bd", "#9be8a6", "#4fb862"], ["trex", "T-Rex", "T-Rex had teeth as big as bananas!", "#e5533d", "#a8321f", "#ffd9c9", "#ff9a86", "#d8432c"], ["trike", "Triceratops", "Triceratops had three horns on its face!", "#3f8fe0", "#2463a8", "#d6ebff", "#a8d6ff", "#3b86c4"], ["stego", "Stegosaurus", "Stegosaurus had big plates on its back!", "#f2b632", "#c98a0c", "#fff1bd", "#ffe083", "#eaa514"], ["ptera", "Pteranodactyl", "Pteranodactyl could fly high with giant wings!", "#a66bff", "#6f3fc4", "#f0e2ff", "#d2bdff", "#8d68d0"], ["brachio", "Brachiosaurus", "Brachiosaurus had a super long neck to eat from tall trees!", "#4fc3b5", "#278a7f", "#d8fbf6", "#a6efe6", "#35a597"], ["ankylo", "Ankylosaurus", "Ankylosaurus had a big club on its tail!", "#a07a4a", "#6e4f2a", "#f3e3c9", "#d9bf98", "#8d6a3e"], ["spino", "Spinosaurus", "Spinosaurus had a big sail on its back and loved to swim!", "#ff7a2f", "#c4501a", "#ffe2cc", "#ffc08f", "#f06a24"], ["raptor", "Velociraptor", "Velociraptor had feathers, just like a bird!", "#8bc34a", "#5a8a24", "#eef8dc", "#c9e8a2", "#76ad36"], ["para", "Parasaurolophus", "Parasaurolophus could honk through the crest on its head!", "#ff6fae", "#c73f7f", "#ffe0ee", "#ffb3d4", "#f2579a"], ["plesio", "Plesiosaur", "Plesiosaur swam in the ocean with four big flippers!", "#2fb5e8", "#1a7aa3", "#d6f3ff", "#9fe0fa", "#2aa0d0"], ["galaxy", "Galaxy Dino", "Galaxy Dino is super rare and sparkles like the stars!", "#5b4bd6", "#2c1f8a", "#e6e0ff", "#8f7dff", "#3a2aa8"]], "colors": [["red", "berry", "#e53935", "🍓"], ["blue", "star", "#1e6fff", "⭐"], ["green", "leaf", "#2fa84f", "🍃"], ["yellow", "sun", "#ffd21f", "☀️"], ["purple", "grape", "#8e44d6", "🍇"], ["orange", "pumpkin", "#ff8a1f", "🎃"]], "nums": ["2", "3", "4", "5", "6", "7", "8", "9"], "lets": ["A", "B", "C", "D", "E", "F", "G", "H", "K", "M", "P", "R", "S", "T"]};
+  var LN = DATA.lines, DINOS = DATA.dinos, COLORS = DATA.colors, NUMS = DATA.nums, LETS = DATA.lets;
+  var KEY = "ezraDinoEggs.v1", root = document.documentElement, ISL = HOST === "island";
+  /* ---------------- art: 12 baby dinos + spotted eggs (SVG) ---------------- */
+  function dinoById(id) { for (var i = 0; i < DINOS.length; i++) if (DINOS[i][0] === id) return DINOS[i]; return DINOS[0]; }
+  function tri(x, y, w, h, f, rot) { return "<path d='M" + (x - w / 2) + " " + y + " L" + x + " " + (y - h) + " L" + (x + w / 2) + " " + y + " Z' fill='" + f + "'" + (rot ? " transform='rotate(" + rot[0] + " " + rot[1] + " " + rot[2] + ")'" : "") + "/>"; }
+  function eye(x, y, r, sleepy) {
+    if (sleepy) return "<path d='M" + (x - r) + " " + y + " Q" + x + " " + (y + r * 0.9) + " " + (x + r) + " " + y + "' stroke='#2a1a10' stroke-width='3' fill='none' stroke-linecap='round'/>";
+    return "<circle cx='" + x + "' cy='" + y + "' r='" + r + "' fill='#fff' stroke='#2a1a10' stroke-width='1.5'/><circle cx='" + (x + r * 0.2) + "' cy='" + y + "' r='" + r * 0.58 + "' fill='#1b1b1b'/><circle cx='" + (x + r * 0.42) + "' cy='" + (y - r * 0.3) + "' r='" + r * 0.22 + "' fill='#fff'/>";
+  }
+  function dinoArt(id, sleepy) {
+    var d = dinoById(id), C = d[3], K = d[4], B = d[5], o = "<svg viewBox='0 0 200 170' aria-hidden='true'>";
+    if (id === "galaxy") { o += "<defs><linearGradient id='ezGal' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='#7b5cff'/><stop offset='.5' stop-color='#3a2aa8'/><stop offset='1' stop-color='#ff5fc8'/></linearGradient></defs>"; C = "url(#ezGal)"; }
+    var pink = "<circle cx='CX' cy='CY' r='6' fill='#ff9fc4' opacity='.85'/>";
+    function cheek(x, y) { return pink.replace("CX", x).replace("CY", y); }
+    if (id === "ptera") {
+      o += "<path d='M100 92 L10 50 L34 104 Z' fill='" + B + "' stroke='" + K + "' stroke-width='4' stroke-linejoin='round'/><path d='M100 92 L190 50 L166 104 Z' fill='" + B + "' stroke='" + K + "' stroke-width='4' stroke-linejoin='round'/>";
+      o += "<ellipse cx='100' cy='108' rx='26' ry='34' fill='" + C + "'/><ellipse cx='100' cy='116' rx='15' ry='20' fill='#ffd0e4'/>";
+      o += "<path d='M88 52 L48 28 L90 40 Z' fill='#ffa53a'/><circle cx='100' cy='60' r='24' fill='" + C + "'/><path d='M118 62 L160 70 L118 76 Z' fill='#ffa53a'/>" + eye(106, 56, 8, sleepy) + cheek(96, 72);
+      o += "<rect x='88' y='138' width='8' height='16' rx='4' fill='#ffa53a'/><rect x='104' y='138' width='8' height='16' rx='4' fill='#ffa53a'/>";
+      return o + "</svg>";
+    }
+    if (id === "plesio") {
+      o += "<path d='M0 140 Q25 128 50 140 T100 140 T150 140 T200 140 V170 H0Z' fill='#7fd3f7' opacity='.8'/>";
+      o += "<path d='M40 120 Q15 118 10 100 Q30 114 50 108 Z' fill='" + C + "'/><ellipse cx='88' cy='118' rx='48' ry='24' fill='" + C + "'/><ellipse cx='92' cy='126' rx='30' ry='12' fill='" + B + "'/>";
+      o += "<path d='M60 132 L40 150 L74 138 Z' fill='" + K + "'/><path d='M110 132 L132 152 L120 130 Z' fill='" + K + "'/>";
+      o += "<path d='M118 110 Q150 96 146 52 L164 50 Q170 104 128 124 Z' fill='" + C + "'/><ellipse cx='160' cy='44' rx='22' ry='16' fill='" + C + "'/>" + eye(166, 40, 7, sleepy) + cheek(170, 54) + "<path d='M168 52 Q176 56 182 50' stroke='#2a1a10' stroke-width='2.5' fill='none' stroke-linecap='round'/>";
+      o += "<path d='M0 150 Q25 140 50 150 T100 150 T150 150 T200 150 V170 H0Z' fill='#4fc0ef'/>";
+      return o + "</svg>";
+    }
+    var quad = ["trike", "stego", "ankylo", "brachio"].indexOf(id) >= 0;
+    if (quad) {
+      if (id === "stego") { [[52, 92], [70, 80], [90, 76], [110, 78], [128, 88]].forEach(function (p) { o += tri(p[0], p[1], 22, 28, K); }); o += tri(22, 102, 8, 18, K, [-40, 22, 102]) + tri(30, 98, 8, 18, K, [-20, 30, 98]); }
+      o += "<path d='M50 104 Q20 108 6 92 Q24 116 56 118 Z' fill='" + C + "'/>";
+      if (id === "ankylo") o += "<circle cx='12' cy='96' r='11' fill='" + K + "'/>";
+      [58, 78, 110, 130].forEach(function (x) { o += "<rect x='" + x + "' y='118' width='16' height='34' rx='7' fill='" + K + "'/>"; });
+      o += "<ellipse cx='95' cy='106' rx='54' ry='" + (id === "ankylo" ? 28 : 32) + "' fill='" + C + "'/><ellipse cx='100' cy='118' rx='34' ry='14' fill='" + B + "'/>";
+      if (id === "ankylo") { [44, 62, 80, 98, 116, 134].forEach(function (x, i) { o += tri(x, 84 + (i === 0 || i === 5 ? 6 : 0), 14, 14, K); }); [[70, 98], [95, 94], [120, 98], [82, 110], [108, 110]].forEach(function (p) { o += "<circle cx='" + p[0] + "' cy='" + p[1] + "' r='5' fill='" + K + "' opacity='.7'/>"; }); }
+      if (id === "brachio") {
+        o += "<path d='M122 96 Q150 82 150 40 L170 38 Q172 96 140 116 Z' fill='" + C + "'/><ellipse cx='168' cy='34' rx='22' ry='15' fill='" + C + "'/>" + eye(172, 30, 7, sleepy) + cheek(176, 42) + "<path d='M176 42 Q182 46 188 40' stroke='#2a1a10' stroke-width='2.5' fill='none' stroke-linecap='round'/>";
+      } else {
+        if (id === "trike") o += "<circle cx='146' cy='90' r='28' fill='" + K + "'/><circle cx='146' cy='90' r='20' fill='" + B + "' opacity='.6'/>";
+        o += "<ellipse cx='160' cy='100' rx='26' ry='21' fill='" + C + "'/>" + eye(164, 94, 8, sleepy) + cheek(170, 108) + "<path d='M168 110 Q176 114 184 107' stroke='#2a1a10' stroke-width='2.5' fill='none' stroke-linecap='round'/>";
+        if (id === "trike") o += tri(156, 80, 7, 22, "#fff4d6", [-25, 156, 80]) + tri(170, 82, 7, 22, "#fff4d6", [15, 170, 82]) + tri(184, 98, 7, 14, "#fff4d6", [40, 184, 98]);
+      }
+    } else {
+      if (id === "spino") o += "<path d='M52 100 Q58 30 82 44 Q96 18 112 46 Q126 36 128 96 Z' fill='" + K + "'/><path d='M70 90 L76 52 M88 88 L94 40 M106 88 L110 50' stroke='" + B + "' stroke-width='4' stroke-linecap='round'/>";
+      if (id === "para") o += "<path d='M128 46 Q104 8 80 20 Q96 30 122 58 Z' fill='" + K + "'/>";
+      o += "<path d='M58 106 Q22 112 6 80 Q30 104 62 90 Z' fill='" + C + "'/>";
+      if (id === "raptor") o += "<path d='M10 82 l-6 -10 M16 88 l-10 -4' stroke='" + K + "' stroke-width='4' stroke-linecap='round'/>";
+      o += "<rect x='70' y='126' width='17' height='30' rx='8' fill='" + K + "'/><rect x='100' y='126' width='17' height='30' rx='8' fill='" + K + "'/>";
+      o += "<ellipse cx='92' cy='104' rx='" + (id === "raptor" ? 36 : 42) + "' ry='36' fill='" + C + "'/><ellipse cx='100' cy='112' rx='24' ry='22' fill='" + B + "'/>";
+      if (id === "chomper" || id === "galaxy") [[62, 76], [76, 70], [92, 68]].forEach(function (p) { o += tri(p[0], p[1], 14, 16, id === "galaxy" ? "#ffd23a" : "#ffa53a"); });
+      var big = id === "trex";
+      o += "<ellipse cx='" + (big ? 140 : 136) + "' cy='62' rx='" + (big ? 38 : 32) + "' ry='" + (big ? 30 : 27) + "' fill='" + C + "'/>";
+      if (id === "raptor") o += "<path d='M118 40 l-6 -14 M126 36 l-2 -15 M134 36 l3 -14' stroke='" + K + "' stroke-width='4' stroke-linecap='round'/>";
+      o += eye(146, 52, big ? 10 : 9, sleepy) + cheek(150, 70) + "<path d='M144 76 Q160 84 174 70' stroke='#2a1a10' stroke-width='3' fill='none' stroke-linecap='round'/>";
+      if (big) o += tri(152, 79, 6, -7, "#fff") + tri(162, 78, 6, -7, "#fff") + tri(170, 74, 5, -6, "#fff");
+      o += "<path d='M118 100 q12 4 14 14' stroke='" + K + "' stroke-width='7' fill='none' stroke-linecap='round'/>";
+      if (id === "galaxy") [[80, 96], [104, 90], [96, 120], [140, 50], [70, 112], [120, 66], [60, 92]].forEach(function (p, i) { o += "<circle cx='" + p[0] + "' cy='" + p[1] + "' r='" + (i % 3 ? 2.2 : 3.4) + "' fill='#fff'/>"; });
+    }
+    if (sleepy) o += "<text x='176' y='30' font-size='22' font-weight='900' fill='#6a7bd6'>z</text>";
+    return o + "</svg>";
+  }
+  function eggSvg(a, b, level, key) {
+    var g = "ezEg" + key, o = "<svg viewBox='0 0 120 150' aria-hidden='true'><defs><linearGradient id='" + g + "' x1='0' y1='0' x2='1' y2='1'>";
+    if (a === "rainbow") o += "<stop offset='0' stop-color='#ff8fb8'/><stop offset='.25' stop-color='#ffd27a'/><stop offset='.5' stop-color='#9ef0a0'/><stop offset='.75' stop-color='#8fd0ff'/><stop offset='1' stop-color='#c9a3ff'/>";
+    else o += "<stop offset='0' stop-color='" + a + "'/><stop offset='1' stop-color='" + b + "'/>";
+    o += "</linearGradient></defs><path d='M60 6 C96 6 114 70 114 96 C114 128 90 146 60 146 C30 146 6 128 6 96 C6 70 24 6 60 6Z' fill='url(#" + g + ")' stroke='#fff' stroke-width='4'/>";
+    [[38, 46, 9], [78, 40, 7], [60, 78, 11], [30, 96, 8], [90, 92, 9], [56, 122, 8], [86, 124, 6]].forEach(function (c) { o += "<circle cx='" + c[0] + "' cy='" + c[1] + "' r='" + c[2] + "' fill='#fff' opacity='.55'/>"; });
+    o += "<ellipse cx='40' cy='34' rx='10' ry='16' fill='#fff' opacity='.45' transform='rotate(-25 40 34)'/>";
+    var cr = ["M40 70 L50 80 L44 90", "M50 80 L62 74 L70 84 L80 78", "M80 78 L90 92 L84 102 M62 74 L60 60"];
+    for (var i = 0; i < Math.min(level, 3); i++) o += "<path d='" + cr[i] + "' stroke='#5a3510' stroke-width='3.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/>";
+    return o + "</svg>";
+  }
+
+  /* ---------------- shared save ---------------- */
+  var FLOOR = 20, DRIFT = 3;   /* meters drift down ~3% per hour and never go below 20%: dinos never get sick or die, just sleepy */
+  function fresh() { var t = Date.now(); return { v: 1, eggs: 0, found: 0, hatched: 0, snacks: 5, stars: 0, bonus: 0, active: "chomper", order: ["chomper"], have: { chomper: { h: 80, p: 80, j: 80, at: t } } }; }
+  function load() {
+    var s = null; try { s = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
+    if (!s || s.v !== 1 || !s.have) s = fresh();
+    var f = fresh(); for (var k in f) if (s[k] === undefined) s[k] = f[k];
+    if (!s.have.chomper) { s.have.chomper = f.have.chomper; s.order.unshift("chomper"); }
+    s.order = s.order.filter(function (id, i) { return s.have[id] && s.order.indexOf(id) === i; });
+    if (!s.have[s.active]) s.active = "chomper";
+    drift(s); return s;
+  }
+  function drift(s) { var t = Date.now(); for (var id in s.have) { var m = s.have[id], hr = (t - (m.at || t)) / 3600000; if (hr > 0) { ["h", "p", "j"].forEach(function (k) { if (m[k] > FLOOR) m[k] = Math.max(FLOOR, m[k] - DRIFT * hr); }); } m.at = t; } }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+  var S = load(); save();
+
+  /* ---------------- Mommy Bear (recorded clips only) ---------------- */
+  var said = [], lastLine = "", pq = [];
+  function talking() { try { return !!((window.EZClips && EZClips.playing()) || (window.EZVoice && EZVoice.isSpeaking())); } catch (e) { return false; } }
+  function say(t, append) {
+    if (!t) return; said.push(t); if (said.length > 40) said.shift(); lastLine = t;
+    if (ISL && window.EZVoice) { try { EZVoice.say(t, { who: "bear", kind: "reply", force: true, append: !!append }); } catch (e) {} return; }
+    if (append && talking()) { pq.push(t); return; }
+    pq = []; petPlay(t);
+  }
+  var heldLine = null;
+  function petActive() { try { return !navigator.userActivation || navigator.userActivation.hasBeenActive; } catch (e) { return true; } }
+  if (!ISL) ["pointerup", "touchend", "click"].forEach(function (n) { document.addEventListener(n, function () { if (heldLine && petActive()) { var t = heldLine; heldLine = null; try { if (window.EZClips) EZClips.unlock(); } catch (e) {} petPlay(t); } }, true); });
+  function petPlay(t) {
+    if (!petActive()) { heldLine = t; try { if (window.EZReadAlong) EZReadAlong.begin({ text: t, who: "bear", waiting: true, replay: function () { heldLine = null; petPlay(t); } }); if (window.EZClips) EZClips.prefetch(t); } catch (e) {} return; }
+    if (typeof window.EZPetSpeak === "function") { try { window.EZPetSpeak(t, { then: pump, ezEgg: true }); } catch (e) {} return; }
+    try { if (window.EZReadAlong) EZReadAlong.begin({ text: t, who: "bear", replay: function () { say(t); } }); if (window.EZClips) EZClips.play(t, { onend: pump }); } catch (e) {}
+  }
+  function pump() { if (pq.length && !talking()) petPlay(pq.shift()); }
+  setInterval(function () { if (pq.length && !talking()) pump(); }, 300);
+  function pick(k) { var a = LN[k]; return a[Math.floor(Math.random() * a.length)]; }
+  function waitQuiet(min, max, cb) { var t0 = Date.now(); (function poll() { var el = Date.now() - t0; if (el >= max || (el >= min && !talking() && !pq.length)) cb(); else setTimeout(poll, 150); })(); }
+
+  /* ---------------- sounds (Web Audio) ---------------- */
+  function ac() { var c = null; try { if (window.__DW && __DW.actx) c = __DW.actx(); } catch (e) {} if (!c && window.EZClips) { try { c = EZClips.ctx(); } catch (e) {} } if (c && c.state === "suspended") { try { c.resume(); } catch (e) {} } return c; }
+  var nb = null;
+  function noise(c) { if (nb && nb.sampleRate === c.sampleRate) return nb; var n = c.sampleRate, b = c.createBuffer(1, n, n), d = b.getChannelData(0); for (var i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; return (nb = b); }
+  function osc(c, type, f0, f1, t, dur, vol) { var o = c.createOscillator(), g = c.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); if (f1 && f1 !== f0) o.frequency.exponentialRampToValueAtTime(f1, t + dur * 0.8); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + dur + 0.05); }
+  function nz(c, t, dur, vol, type, f0, f1) { var s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); s.buffer = noise(c); f.type = type; f.frequency.setValueAtTime(f0, t); if (f1) f.frequency.exponentialRampToValueAtTime(f1, t + dur); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + dur * 0.25); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); s.connect(f); f.connect(g); g.connect(c.destination); s.start(t, Math.random() * 0.5); s.stop(t + dur + 0.05); }
+  var sndLog = [];
+  var SND = {
+    wiggle: function (c, t) { [0, 0.12, 0.24].forEach(function (d, i) { osc(c, "sine", i % 2 ? 520 : 440, i % 2 ? 440 : 560, t + d, 0.12, 0.12); }); },
+    crack: function (c, t) { nz(c, t, 0.09, 0.5, "highpass", 2400); nz(c, t + 0.1, 0.07, 0.35, "highpass", 3200); osc(c, "triangle", 784, 0, t + 0.12, 0.15, 0.1); },
+    pop: function (c, t) { osc(c, "sine", 400, 1100, t, 0.14, 0.3); nz(c, t, 0.2, 0.3, "highpass", 3000); osc(c, "triangle", 1047, 0, t + 0.12, 0.3, 0.2); },
+    fanfare: function (c, t) { [523, 659, 784, 1047, 784, 1047, 1319].forEach(function (f, i) { osc(c, "triangle", f, 0, t + i * 0.12, 0.26, 0.2); }); },
+    chime: function (c, t) { [784, 988, 1175, 1568].forEach(function (f, i) { osc(c, i > 1 ? "triangle" : "sine", f, 0, t + i * 0.09, 0.5, 0.12); }); },
+    ding: function (c, t) { osc(c, "sine", 1319, 0, t, 0.6, 0.16); osc(c, "sine", 1976, 0, t + 0.09, 0.5, 0.12); },
+    boing: function (c, t) { osc(c, "sine", 330, 200, t, 0.35, 0.14); osc(c, "sine", 260, 360, t + 0.12, 0.3, 0.08); },
+    purr: function (c, t) { var o = c.createOscillator(), g = c.createGain(), l = c.createOscillator(), lg = c.createGain(); o.type = "triangle"; o.frequency.value = 120; l.frequency.value = 24; lg.gain.value = 0.07; l.connect(lg); lg.connect(g.gain); g.gain.setValueAtTime(0.08, t); g.gain.linearRampToValueAtTime(0.0001, t + 0.8); o.connect(g); g.connect(c.destination); o.start(t); l.start(t); o.stop(t + 0.85); l.stop(t + 0.85); osc(c, "sine", 1568, 0, t + 0.1, 0.5, 0.06); },
+    crunch: function (c, t) { for (var i = 0; i < 3; i++) nz(c, t + i * 0.13, 0.08, 0.3, "lowpass", 1600, 500); osc(c, "sine", 988, 1319, t + 0.42, 0.3, 0.08); },
+    splash: function (c, t) { nz(c, t, 0.5, 0.3, "bandpass", 900, 3500); for (var i = 0; i < 4; i++) osc(c, "sine", 900 + i * 260, 1600 + i * 200, t + 0.15 + i * 0.08, 0.1, 0.07); },
+    bounce: function (c, t) { [0, 0.22, 0.4].forEach(function (d, i) { osc(c, "sine", 220 + i * 60, 520 + i * 80, t + d, 0.18, 0.14); }); }
+  };
+  function snd(n) { sndLog.push(n); if (sndLog.length > 40) sndLog.shift(); try { var c = ac(); if (c) SND[n](c, c.currentTime + 0.01); } catch (e) {} }
+
+  /* ---------------- questions ---------------- */
+  var LOOK = ["BDPR", "MN", "EF", "KX", "AH", "CG", "69", "25"];
+  function alike(a, b) { return LOOK.some(function (g) { return g.indexOf(a) >= 0 && g.indexOf(b) >= 0; }); }
+  function shuffle(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  var modeN = Math.floor(Math.random() * 3);
+  function makeQ(mode) {
+    if (mode == null) mode = (modeN++) % 3;
+    if (mode === 0) { var cs = shuffle(COLORS).slice(0, 3), ans = cs[0]; return { mode: "color", ask: "Tap the " + ans[0] + " " + ans[1] + "!", ans: 0, opts: shuffle(cs.map(function (c, i) { return { i: i, c: c }; })) }; }
+    if (mode === 1) { var num = Math.random() < 0.5, ch = num ? NUMS[Math.floor(Math.random() * NUMS.length)] : LETS[Math.floor(Math.random() * LETS.length)];
+      return { mode: "nl", ask: LN.nl_ask[0], ch: ch, num: num, ans: num ? 0 : 1, opts: [{ i: 0, nl: "num" }, { i: 1, nl: "let" }] }; }
+    var isN = Math.random() < 0.5, pool = isN ? NUMS : LETS, a = pool[Math.floor(Math.random() * pool.length)], op = [a];
+    shuffle(pool).forEach(function (c) { if (op.length < 3 && op.indexOf(c) < 0 && !op.some(function (o) { return alike(o, c); })) op.push(c); });
+    return { mode: "find", ask: (isN ? "Find the number " : "Find the letter ") + a + "!", ans: 0, opts: shuffle(op.map(function (c, i) { return { i: i, ch: c }; })) };
+  }
+
+  /* ---------------- overlay ---------------- */
+  var ov = document.createElement("div"); ov.id = "ezEgg"; ov.setAttribute("data-ez-avoid", ""); ov.className = "ezEgg-" + HOST; document.body.appendChild(ov);
+  ["pointerdown", "touchstart", "mousedown", "keydown"].forEach(function (n) { ov.addEventListener(n, function (e) { e.stopPropagation(); }, { passive: true }); });
+  var V = { open: false, view: null, q: null, prog: 0, busy: false, earn: false, taps: 0, egg: null, note: false, openAt: 0, acts: [] };
+  function act(n) { V.acts.push(n); if (V.acts.length > 60) V.acts.shift(); }
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function chips() { return "<span class='ezEggChip' id='ezEggBasket' aria-label='Eggs to hatch'>\uD83E\uDD5A <b>" + S.eggs + "</b></span><span class='ezEggChip' id='ezEggSnacks' aria-label='Snacks'>\uD83C\uDF53 <b>" + S.snacks + "</b></span>"; }
+  function frame(title, body, cls) {
+    ov.innerHTML = "<div class='ezEggBox " + (cls || "") + "'><div class='ezEggHead'><b class='ezEggTitle'>" + title + "</b>" + chips() +
+      "<button type='button' class='ezEggB ezEggHear' data-e='hear' aria-label='Hear again'>\uD83D\uDD0A</button><button type='button' class='ezEggB ezEggX' data-e='close'><span>\uD83D\uDC4B</span> Bye</button></div><div class='ezEggBody'>" + body + "</div></div>";
+  }
+  function openUI(view) {
+    S = load(); save();
+    if (!V.open) { V.open = true; V.openAt = Date.now(); root.classList.add("ezEggOpen"); ov.classList.add("open"); act("open"); }
+    try { if (window.EZPetStop) EZPetStop(); } catch (e) {}
+    V.view = view;
+  }
+  function close(silent) {
+    if (!V.open) return; V.open = false; V.view = null; V.q = null; ov.classList.remove("open"); ov.innerHTML = ""; root.classList.remove("ezEggOpen"); act("close");
+    if (ISL && !silent) say(LN.nest_bye[0]); else if (!ISL) { pq = []; try { if (window.EZClips) EZClips.stop(); if (window.EZReadAlong) EZReadAlong.hide(); } catch (e) {} }
+    paintBar();
+  }
+
+  /* ----- quiz (collect an egg in Dino Island: 3 right answers; Earn Snacks in Pet Dinosaur: 1) ----- */
+  function progHtml() { var n = V.earn ? 1 : 3, o = ""; for (var i = 0; i < n; i++) o += "<span class='" + (i < V.prog ? "on" : "") + "'>\u2B50</span>"; return o + " <b>" + V.prog + "/" + n + "</b>"; }
+  function quizHtml() {
+    var q = V.q, o = "<div class='ezQ ezQ-" + q.mode + "'><div class='ezQSide'>";
+    o += V.earn ? "<div class='ezQBasket'>\uD83C\uDF53\uD83C\uDF6A\uD83C\uDF53</div>" : "<div class='ezQEgg' id='ezQEgg'>" + eggSvg("rainbow", "", V.prog, "q") + "</div>";
+    o += "<div class='ezQProg'>" + progHtml() + "</div></div><div class='ezQMain'>";
+    if (q.mode === "nl") o += "<div class='ezQShow'><b>" + q.ch + "</b></div>";
+    o += "<div class='ezQOpts n" + q.opts.length + "'>";
+    q.opts.forEach(function (op, k) {
+      if (q.mode === "color") o += "<button type='button' class='ezQO ezQC' data-q='" + op.i + "' aria-label='" + op.c[0] + " " + op.c[1] + "' style='background:" + op.c[2] + "'><span class='ezQI'>" + op.c[3] + "</span></button>";
+      else if (q.mode === "nl") o += "<button type='button' class='ezQO ezQNL " + op.nl + "' data-q='" + op.i + "'>" + (op.nl === "num" ? "<span class='ezQI'>123</span>Number" : "<span class='ezQI'>ABC</span>Letter") + "</button>";
+      else o += "<button type='button' class='ezQO ezQF k" + k + "' data-q='" + op.i + "' aria-label='" + op.ch + "'><b>" + op.ch + "</b></button>";
+    });
+    return o + "</div></div></div>";
+  }
+  function newQ(first) {
+    V.q = makeQ(); V.busy = false;
+    var body = ov.querySelector(".ezEggBody"); if (body) body.innerHTML = quizHtml();
+    if (!first) say(V.q.ask);
+  }
+  function startQuiz(earn) {
+    V.earn = !!earn; if (V.earn) V.prog = 0;
+    openUI(earn ? "earn" : "quiz");
+    frame(earn ? "\u2B50 Earn Snacks" : "\uD83E\uDD5A Dino Egg Nest", "", "ezEggQuiz");
+    newQ(true);
+    if (earn) say(V.q.ask); else { say(LN.nest_open[0]); say(V.q.ask, true); }
+  }
+  function answer(i, el) {
+    var q = V.q; if (!q || V.busy) return; act("ans:" + q.mode + ":" + (i === q.ans ? "right" : "wrong"));
+    if (i !== q.ans) {
+      snd("boing"); el.classList.remove("ezMiss"); void el.offsetWidth; el.classList.add("ezMiss", "ezDim");
+      say(pick("miss")); say(q.ask, true); return;
+    }
+    V.busy = true; V.prog++; snd("ding"); el.classList.add("ezHit");
+    var p = ov.querySelector(".ezQProg"); if (p) p.innerHTML = progHtml();
+    var eg = ov.querySelector("#ezQEgg"); if (eg) { eg.innerHTML = eggSvg("rainbow", "", V.prog, "q"); eg.classList.remove("ezWig"); void eg.offsetWidth; eg.classList.add("ezWig"); setTimeout(function () { snd(V.prog >= 3 ? "pop" : "crack"); }, 180); snd("wiggle"); }
+    fx(["\u2B50", "\u2728"], 6);
+    if (V.earn) {
+      S = load(); S.snacks += 3; save(); paintChips(); fx(["\uD83C\uDF53", "\uD83C\uDF6A"], 8);
+      say(pick("yay")); say(LN.earned[0], true);
+      var my = V.q; waitQuiet(1200, 7000, function () { if (V.q === my && V.open) showCare(); });
+      return;
+    }
+    say(q.mode === "nl" ? (q.num ? LN.nl_num[0] : LN.nl_let[0]) : pick("yay"));
+    if (V.prog >= 3) { var my2 = V.q; setTimeout(function () { if (V.q === my2 && V.open) foundEgg(); }, 900); return; }
+    say(LN.prog[V.prog - 1], true);
+    var my3 = V.q; waitQuiet(1400, 9000, function () { if (V.q === my3 && V.open) newQ(); });
+  }
+  function foundEgg() {
+    S = load(); S.eggs++; S.found++; save(); V.prog = 0; V.q = null; act("found");
+    snd("fanfare"); setTimeout(function () { snd("chime"); }, 900); confetti(60);
+    frame("\uD83E\uDD5A Dino Egg Nest", "<div class='ezFound'><div class='ezFoundEgg'>" + eggSvg("rainbow", "", 0, "f") + "</div><div class='ezFoundTx'><b>\uD83C\uDF89 +1 Dino Egg!</b><span>\uD83E\uDD5A \u00D7 " + S.eggs + "</span></div>" +
+      "<div class='ezFoundBtns'><a class='ezEggB ezBig ezGo' href='ezra-pet-dino.html#eggs' data-e='gopet'><span>\uD83E\uDD5A</span> Hatch in Pet Dinosaur</a><button type='button' class='ezEggB ezBig ezMore' data-e='more'><span>\u2B50</span> Keep Playing!</button></div></div>", "ezEggFound");
+    say(LN.found[0]);
+  }
+
+  /* ----- Pet Dinosaur: tap-to-hatch ----- */
+  function startHatch() {
+    S = load();
+    if (S.eggs < 1) { showDinos(); return; }
+    openUI("hatch"); V.taps = 0; V.egg = null;
+    frame("\uD83E\uDD5A Hatch an Egg", "<div class='ezHatch'><button type='button' class='ezHatchEgg' id='ezHatchEgg' data-e='tapegg' aria-label='Dino egg. Tap it!'>" + eggSvg("rainbow", "", 0, "h") + "</button><div class='ezHatchTaps'><span></span><span></span><span></span></div></div>", "ezEggHatchV");
+    say(LN.hatch_open[0]);
+  }
+  function tapEgg() {
+    if (V.view !== "hatch" || V.busy) return; V.taps++; act("tapegg:" + V.taps);
+    var b = ov.querySelector("#ezHatchEgg"); if (!b) return;
+    [].forEach.call(ov.querySelectorAll(".ezHatchTaps span"), function (s, i) { s.classList.toggle("on", i < V.taps); });
+    if (V.taps < 3) { snd("wiggle"); setTimeout(function () { snd("crack"); }, 160); b.innerHTML = eggSvg("rainbow", "", V.taps, "h"); b.classList.remove("ezWig"); void b.offsetWidth; b.classList.add("ezWig"); fx(["\u2728"], 3); if (V.taps === 1) say(LN.hatch_tap[0]); return; }
+    V.busy = true; snd("crack"); b.innerHTML = eggSvg("rainbow", "", 3, "h"); b.classList.add("ezShake");
+    setTimeout(hatchNow, 650);
+  }
+  function hatchNow() {
+    S = load(); if (S.eggs < 1) { V.busy = false; showDinos(); return; }
+    S.eggs--; S.hatched++;
+    var left = DINOS.filter(function (d) { return !S.have[d[0]]; }).map(function (d) { return d[0]; }), id = null;
+    if (left.length) { var pool = left.filter(function (x) { return x !== "galaxy"; }); id = (!pool.length || (S.order.length >= 6 && left.indexOf("galaxy") >= 0 && Math.random() < 0.25)) ? "galaxy" : pool[Math.floor(Math.random() * pool.length)]; }
+    snd("pop"); setTimeout(function () { snd("fanfare"); }, 250); confetti(70);
+    if (!id) {   /* all 12 found: a rainbow bonus egg (never a dead end) */
+      S.bonus++; S.snacks += 3; S.stars++; save(); act("bonus");
+      frame("\uD83C\uDF08 Bonus Egg!", "<div class='ezReveal'><div class='ezRevealArt ezBonus'>\uD83C\uDF08\u2B50\uD83C\uDF53</div><div class='ezRevealTx'><b>+3 \uD83C\uDF53 +1 \u2B50</b></div>" + revealBtns() + "</div>", "ezEggRevealV");
+      say(LN.bonus[0]); V.busy = false; V.view = "reveal"; return;
+    }
+    var t = Date.now(); S.have[id] = { h: 70, p: 70, j: 90, at: t, born: t }; S.order.push(id); S.active = id; save(); act("hatched:" + id); V.egg = id;
+    var d = dinoById(id), k = idx(id);
+    frame("\uD83C\uDF89 New Baby Dino!", "<div class='ezReveal'><div class='ezRevealArt ezPopIn'>" + dinoArt(id) + "</div><div class='ezRevealTx'><b>" + esc(d[1]) + "</b><span>" + esc(d[2]) + "</span></div>" + revealBtns(id) + "</div>", "ezEggRevealV");
+    say(LN.hatch_got[k]); say(LN.fact[k], true); V.busy = false; V.view = "reveal";
+  }
+  function revealBtns(id) {
+    var o = "<div class='ezRevealBtns'>";
+    if (id) o += "<button type='button' class='ezEggB ezBig ezMore' data-e='care' data-id='" + id + "'><span>\u2764\uFE0F</span> Play with " + esc(dinoById(id)[1]) + "</button>";
+    if (S.eggs > 0) o += "<button type='button' class='ezEggB ezBig ezGlow' data-e='hatch'><span>\uD83E\uDD5A</span> Hatch Next Egg (" + S.eggs + ")</button>";
+    else if (!id) o += "<button type='button' class='ezEggB ezBig ezMore' data-e='dinos'><span>\uD83E\uDD96</span> My Baby Dinos</button>";
+    return o + "</div>";
+  }
+  var SHY = { Brachiosaurus: "Brachio\u00ADsaurus", Parasaurolophus: "Para\u00ADsauro\u00ADlophus", Pteranodactyl: "Pterano\u00ADdactyl", Spinosaurus: "Spino\u00ADsaurus", Ankylosaurus: "Ankylo\u00ADsaurus", Velociraptor: "Veloci\u00ADraptor", Stegosaurus: "Stego\u00ADsaurus", Triceratops: "Tricera\u00ADtops" };
+  function shy(n) { return SHY[n] || n; }
+  function idx(id) { for (var i = 0; i < DINOS.length; i++) if (DINOS[i][0] === id) return i; return 0; }
+
+  /* ----- Pet Dinosaur: My Baby Dinos shelf ----- */
+  function showDinos(quiet) {
+    openUI("dinos"); S = load(); V.note = false;
+    var o = "<div class='ezShelfTop'><div class='ezNote' id='ezNote' hidden><span>\uD83E\uDD5A Find more eggs in Dino Island!</span><a class='ezEggB ezIsland' href='ezra-dino-island.html'>\uD83C\uDFDD\uFE0F Dino Island</a></div><b class='ezCount'>\uD83E\uDD96 " + S.order.length + " / 12</b>" + (S.eggs > 0 ? "<button type='button' class='ezEggB ezGlow ezHatchBtn' data-e='hatch'><span>\uD83E\uDD5A</span> Hatch New Egg (" + S.eggs + ")</button>" : "") + "</div><div class='ezShelf'>";
+    DINOS.forEach(function (d) {
+      var h = !!S.have[d[0]];
+      o += h ? "<button type='button' class='ezSlot has" + (S.active === d[0] ? " act" : "") + "' data-e='care' data-id='" + d[0] + "' aria-label='" + esc(d[1]) + "'>" + dinoArt(d[0]) + "<span>" + shy(esc(d[1])) + "</span></button>"
+             : "<button type='button' class='ezSlot mys' data-e='mystery' aria-label='Mystery egg'>" + eggSvg("#e8e0d0", "#b9ad96", 0, "m" + d[0]) + "<i>?</i></button>";
+    });
+    o += "</div>";
+    frame("\uD83E\uDD96 My Baby Dinos", o, "ezEggShelfV");
+    if (!quiet) say(LN.dinos[0]);
+  }
+  /* ----- Pet Dinosaur: Giga-Pet care ----- */
+  function meter(k, em, lab, v) { var p = Math.round(v); return "<div class='ezM ezM-" + k + "'><span class='ezML'>" + em + " " + lab + "</span><span class='ezMBar'><i style='width:" + p + "%'></i></span><b>" + p + "%</b></div>"; }
+  function careHtml() {
+    var id = S.active, d = dinoById(id), m = S.have[id], low = Math.min(m.h, m.p, m.j) < 40;
+    var sw = "<div class='ezSwitch' role='list'>" + S.order.map(function (x) { return "<button type='button' class='ezSw" + (x === id ? " act" : "") + "' data-e='switch' data-id='" + x + "' aria-label='" + esc(dinoById(x)[1]) + "'>" + dinoArt(x) + "</button>"; }).join("") +
+      "<button type='button' class='ezSw ezSwAll' data-e='dinos' aria-label='All my baby dinos'><b>" + S.order.length + "/12</b></button></div>";
+    return sw + "<div class='ezCare'><div class='ezCareL'><button type='button' class='ezPetArt" + (low ? " sleepy" : "") + "' id='ezPetArt' data-e='tapdino' aria-label='" + esc(d[1]) + "'>" + dinoArt(id, low) + "</button><b class='ezPetName'>" + esc(d[1]) + "</b>" +
+      "<div class='ezMeters'>" + meter("h", "\uD83C\uDF53", "Hungry", m.h) + meter("p", "\u26BD", "Play", m.p) + meter("j", "\u2764\uFE0F", "Happy", m.j) + "</div></div>" +
+      "<div class='ezCareR'><div class='ezCareBtns'><button type='button' class='ezEggB ezC c1' data-e='feed'><span>\uD83C\uDF53</span> Feed</button><button type='button' class='ezEggB ezC c2' data-e='play'><span>\u26BD</span> Play</button>" +
+      "<button type='button' class='ezEggB ezC c3' data-e='wash'><span>\uD83E\uDEE7</span> Wash</button><button type='button' class='ezEggB ezC c4' data-e='pet'><span>\u2764\uFE0F</span> Pet</button></div>" +
+      "<div class='ezCareBtns2'><button type='button' class='ezEggB ezEarn" + (S.snacks < 2 ? " ezGlow" : "") + "' data-e='earn'><span>\u2B50</span> Earn Snacks</button><button type='button' class='ezEggB ezFact' data-e='fact'><span>\uD83D\uDCA1</span> Fact</button>" +
+      (S.eggs > 0 ? "<button type='button' class='ezEggB ezFact ezGlow' data-e='hatch'><span>\uD83E\uDD5A</span> " + S.eggs + "</button>" : "") + "</div></div></div>";
+  }
+  function showCare(id, quiet) {
+    S = load(); if (id && S.have[id]) { S.active = id; save(); }
+    openUI("care"); V.q = null; V.earn = false;
+    frame("\u2764\uFE0F My Baby Dino", careHtml(), "ezEggCareV");
+    if (!quiet) say(LN.hi[idx(S.active)]);
+  }
+  function refreshCare() { var b = ov.querySelector(".ezEggBody"); if (b && V.view === "care") b.innerHTML = careHtml(); paintChips(); }
+  function paintChips() { var a = ov.querySelector("#ezEggBasket b"), b = ov.querySelector("#ezEggSnacks b"); if (a) a.textContent = S.eggs; if (b) b.textContent = S.snacks; paintBar(); }
+  function careDo(what) {
+    S = load(); var m = S.have[S.active]; if (!m) return; act("care:" + what);
+    if ((what === "feed" || what === "play") && S.snacks < 1) { snd("boing"); say(LN.nosnack[0]); var e = ov.querySelector(".ezEarn"); if (e) { e.classList.add("ezGlow"); e.classList.remove("ezNudge"); void e.offsetWidth; e.classList.add("ezNudge"); } return; }
+    if (what === "feed") { S.snacks--; m.h = Math.min(100, m.h + 30); m.j = Math.min(100, m.j + 5); snd("crunch"); say(LN.feed[0]); }
+    if (what === "play") { S.snacks--; m.p = Math.min(100, m.p + 30); m.j = Math.min(100, m.j + 5); snd("bounce"); say(LN.play[0]); }
+    if (what === "wash") { m.j = Math.min(100, m.j + 15); snd("splash"); say(LN.wash[0]); }
+    if (what === "pet") { m.j = Math.min(100, m.j + 20); snd("purr"); say(LN.pet[0]); }
+    m.at = Date.now(); save(); refreshCare();
+    var art = ov.querySelector("#ezPetArt"); if (art) { art.classList.remove("ezHop", "ezSpin"); void art.offsetWidth; art.classList.add(what === "play" ? "ezSpin" : "ezHop"); }
+    fx({ feed: ["\uD83C\uDF53", "\uD83D\uDE0B"], play: ["\u26BD", "\u2B50"], wash: ["\uD83E\uDEE7", "\uD83D\uDCA7"], pet: ["\uD83D\uDC96", "\uD83D\uDC9B"] }[what], 7);
+  }
+
+  /* ----- fx ----- */
+  function fx(list, n) { var box = ov.querySelector(".ezEggBox"); if (!box) return; for (var i = 0; i < n; i++) { var s = document.createElement("span"); s.className = "ezEggFx"; s.textContent = list[i % list.length]; s.style.left = (10 + Math.random() * 80) + "%"; s.style.animationDelay = (i * 0.06) + "s"; box.appendChild(s); setTimeout(function (x) { return function () { x.remove(); }; }(s), 1800); } }
+  function confetti(n) {
+    var box = ov.querySelector(".ezEggBox") || ov, cols = ["#ff4d6d", "#ffd23a", "#3fa9ff", "#5ee07a", "#a66bff", "#ff8a1f"];
+    for (var i = 0; i < n; i++) { var c = document.createElement("i"); c.className = "ezConf"; c.style.left = (Math.random() * 100) + "%"; c.style.background = cols[i % cols.length]; box.appendChild(c);
+      try { var an = c.animate([{ transform: "translate(0,-20px) rotate(0)", opacity: 1 }, { transform: "translate(" + (Math.random() * 120 - 60) + "px," + (260 + Math.random() * 320) + "px) rotate(" + (Math.random() * 720) + "deg)", opacity: 0 }], { duration: 1400 + Math.random() * 900, delay: Math.random() * 300, easing: "ease-in" }); an.onfinish = function (x) { return function () { x.remove(); }; }(c); } catch (e) { c.remove(); } }
+  }
+
+  /* ----- taps ----- */
+  ov.addEventListener("click", function (e) {
+    var t = e.target.closest("[data-q]"); if (t && V.q) { if (Date.now() - V.openAt < 350) return; answer(+t.getAttribute("data-q"), t); return; }
+    var b = e.target.closest("[data-e]"); if (!b) return; var w = b.getAttribute("data-e"), id = b.getAttribute("data-id");
+    if (w !== "gopet" && w !== "close" && Date.now() - V.openAt < 350) return;
+    b.classList.remove("ezPress"); void b.offsetWidth; b.classList.add("ezPress"); act("tap:" + w + (id ? ":" + id : ""));
+    if (w === "close") { snd("chime"); close(); }
+    else if (w === "hear") { if (lastLine) say(lastLine); }
+    else if (w === "more") { snd("chime"); V.prog = 0; openUI("quiz"); frame("\uD83E\uDD5A Dino Egg Nest", "", "ezEggQuiz"); newQ(true); say(LN.again[0]); say(V.q.ask, true); }
+    else if (w === "gopet") { snd("chime"); }
+    else if (w === "tapegg") tapEgg();
+    else if (w === "hatch") { snd("chime"); startHatch(); }
+    else if (w === "dinos") { snd("chime"); showDinos(); }
+    else if (w === "care" || w === "switch") { snd("chime"); showCare(id); }
+    else if (w === "mystery") { snd("boing"); var n = ov.querySelector("#ezNote"); if (n) { n.hidden = false; V.note = true; ov.querySelector(".ezShelfTop").classList.add("noted"); } say(LN.mystery[0]); }
+    else if (w === "earn") { snd("chime"); startQuiz(true); }
+    else if (w === "fact") { snd("ding"); say(LN.fact[idx(S.active)]); }
+    else if (w === "tapdino") { snd("purr"); var a = ov.querySelector("#ezPetArt"); if (a) { a.classList.remove("ezHop"); void a.offsetWidth; a.classList.add("ezHop"); } fx(["\uD83D\uDC9B", "\u2728"], 4); say(LN.hi[idx(S.active)]); }
+    else if (w === "feed" || w === "play" || w === "wash" || w === "pet") careDo(w);
+  });
+  /* drift ticks while a dino is on screen */
+  setInterval(function () { if (V.open && V.view === "care") { S = load(); save(); var ms = ov.querySelectorAll(".ezM"); if (ms.length) { var m = S.have[S.active]; ["h", "p", "j"].forEach(function (k, i) { var el = ms[i]; if (el) { el.querySelector("i").style.width = Math.round(m[k]) + "%"; el.querySelector("b").textContent = Math.round(m[k]) + "%"; } }); } } }, 30000);
+
+  /* ---------------- Pet Dinosaur: the My Baby Dinos / Hatch bar on the play area ---------------- */
+  var bar = null;
+  function paintBar() {
+    if (ISL) return;
+    if (!bar) { bar = document.createElement("div"); bar.id = "ezEggBar"; document.body.appendChild(bar);
+      bar.addEventListener("click", function (e) { var b = e.target.closest("[data-b]"); if (!b) return; snd("chime"); if (b.getAttribute("data-b") === "hatch") startHatch(); else { S = load(); if (S.order.length > 1 || S.eggs < 1) showCare(null); else showDinos(); } }); }
+    var h = "<button type='button' class='ezBarB ezBarDinos' data-b='dinos' aria-label='My Baby Dinos'><span class='ezBarArt'>" + dinoArt(S.active) + "</span><span class='ezBarL'>My Baby Dinos<small>" + S.order.length + " / 12</small></span></button>" +
+      (S.eggs > 0 ? "<button type='button' class='ezBarB ezBarHatch ezGlow' data-b='hatch'><span class='ezBarEm'>\uD83E\uDD5A</span><span class='ezBarL'>Hatch New Egg<small>(" + S.eggs + ")</small></span></button>" : "");
+    if (bar.__h !== h) { bar.__h = h; bar.innerHTML = h; }
+  }
+  function placeBar() {
+    if (ISL || !bar) return;
+    var st = document.getElementById("stage"), care = !!document.getElementById("dinoBtn"), gp = document.getElementById("gp"), cel = document.getElementById("celeb");
+    var show = !!(st && care && !V.open && !(gp && !gp.hidden) && !cel);
+    root.classList.toggle("ezEggBarOn", show);
+    if (!show) return; var r = st.getBoundingClientRect();
+    bar.style.left = Math.round(r.left + 8) + "px"; bar.style.width = Math.round(r.width - 16) + "px"; bar.style.top = Math.round(r.bottom - 8 - bar.offsetHeight) + "px";
+  }
+  if (!ISL) {
+    S = load(); paintBar(); setInterval(placeBar, 250); addEventListener("resize", placeBar); placeBar();
+    window.addEventListener("storage", function (e) { if (e.key === KEY) { S = load(); paintBar(); } });
+    if (/#eggs/.test(location.hash)) setTimeout(function () { S = load(); if (S.eggs > 0) startHatch(); else showDinos(); try { history.replaceState(null, "", location.pathname); } catch (e) {} }, 700);
+  }
+
+  /* ---------------- Dino Island: the glowing 3D Dino Egg Nest + the Eggs button ---------------- */
+  var NEST = { x: 24.2, z: 17.4, r: 1.7, y: 4 }   /* straight ahead of where Ezra starts (24.5, 23.5), past Baby Dino, between the bell and Baby Pteranodactyl */, G = null, M = null, hud = null;
+  if (ISL && window.__DW && typeof THREE !== "undefined") (function () {
+    var DW = window.__DW, T3 = THREE, player = DW.player, ui = DW.ui;
+    function home() { try { return DW.home ? !!DW.home() : true; } catch (e) { return false; } }
+    function active() { try { return !!(ui.started && DW.active()); } catch (e) { return false; } }
+    function palOpen() { try { return !!(window.EZPals && EZPals.state().open); } catch (e) { return false; } }
+    function lam(c, e) { return new T3.MeshLambertMaterial({ color: c, emissive: e != null ? e : 0x000000 }); }
+    function gy(x, z) { try { var y = DW.groundY(Math.floor(x), Math.floor(z), 6.5); return typeof y === "number" && isFinite(y) ? y : 4; } catch (e) { return 4; } }
+    function glowTex() { var cv = document.createElement("canvas"); cv.width = cv.height = 64; var x = cv.getContext("2d"), g = x.createRadialGradient(32, 32, 2, 32, 32, 32); g.addColorStop(0, "rgba(255,240,160,.95)"); g.addColorStop(0.45, "rgba(255,190,90,.45)"); g.addColorStop(1, "rgba(255,160,60,0)"); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return new T3.CanvasTexture(cv); }
+    function build() {
+      if (G) return true; var scene = null; try { scene = DW.scene ? DW.scene() : null; } catch (e) {} if (!scene) return false;
+      G = new T3.Group(); G.name = "ezEggNest"; scene.add(G);
+      var ST = lam(0xe0b04a, 0x3a2800), DK = lam(0xa8742a, 0x2a1800);
+      var base = new T3.Mesh(new T3.CylinderGeometry(0.72, 0.5, 0.2, 20), DK); base.position.y = 0.1; G.add(base);
+      var rim = new T3.Mesh(new T3.CylinderGeometry(0.78, 0.66, 0.26, 22), ST); rim.position.y = 0.3; G.add(rim);
+      var hol = new T3.Mesh(new T3.CylinderGeometry(0.6, 0.5, 0.05, 22), DK); hol.position.y = 0.44; G.add(hol);
+      for (var j = 0; j < 12; j++) { var tf = new T3.Mesh(new T3.SphereGeometry(0.13, 8, 6), j % 2 ? ST : DK), b2 = j / 12 * Math.PI * 2; tf.scale.set(1.2, 0.6, 0.8); tf.position.set(Math.cos(b2) * 0.7, 0.44, Math.sin(b2) * 0.7); tf.rotation.y = -b2; G.add(tf); }
+      for (var i = 0; i < 14; i++) { var s = new T3.Mesh(new T3.CylinderGeometry(0.022, 0.022, 0.55, 4), i % 2 ? ST : DK), a = i / 14 * Math.PI * 2; s.position.set(Math.cos(a) * 0.62, 0.3, Math.sin(a) * 0.62); s.rotation.z = 1.2; s.rotation.y = -a; G.add(s); }
+      var eggs = [];
+      [[-0.2, 0.06, 0xff8fc8], [0.21, -0.07, 0x7cc8ff], [0.0, 0.25, 0xffd23a]].forEach(function (p) {
+        var g = new T3.Group(), e = new T3.Mesh(new T3.SphereGeometry(0.19, 16, 12), lam(p[2], p[2] === 0xffd23a ? 0x5a4a00 : 0x3a2040)); e.scale.set(1, 1.3, 1); g.add(e);
+        [[0.1, 0.06, 0.14], [-0.08, 0.14, 0.13], [0.02, -0.08, 0.17], [-0.12, -0.04, 0.12]].forEach(function (q) { var d = new T3.Mesh(new T3.SphereGeometry(0.045, 8, 6), lam(0xffffff, 0x666666)); d.position.set(q[0], q[1], q[2]); g.add(d); });
+        g.position.set(p[0], 0.62, p[1]); G.add(g); eggs.push(g);
+      });
+      var glow = new T3.Sprite(new T3.SpriteMaterial({ map: glowTex(), transparent: true, depthWrite: false, blending: T3.AdditiveBlending })); glow.scale.set(2.2, 2.2, 2.2); glow.position.y = 0.75; G.add(glow);
+      M = { eggs: eggs, glow: glow };
+      NEST.y = gy(NEST.x, NEST.z); G.position.set(NEST.x, NEST.y, NEST.z); NEST.pos = new T3.Vector3(NEST.x, NEST.y, NEST.z);
+      return true;
+    }
+    var prev = window.EZ_palInteracts;
+    window.EZ_palInteracts = function () {
+      if (V.open) return [{ id: "egg_open", pos: player.pos, r: 9, label: "", act: function () {} }];
+      var a = []; try { a = prev ? prev() : []; } catch (e) {}
+      if (G && NEST.pos && !palOpen()) a.push({ id: "pal_eggs", pos: NEST.pos, r: NEST.r, label: "Find dino eggs", act: function () { if (!V.open && !palOpen()) openNest(); } });
+      return a;
+    };
+    function screenPos() {
+      if (!G || !G.visible) return null; var cam = null; try { cam = DW.camera(); } catch (e) {} if (!cam) return null;
+      var v = new T3.Vector3(NEST.x, NEST.y + 0.45, NEST.z), d = cam.position.distanceTo(v); v.project(cam);
+      if (v.z > 1 || v.z < -1 || Math.abs(v.x) > 1.05 || Math.abs(v.y) > 1.05) return null;
+      return { x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight, d: d, rad: Math.max(48, Math.min(150, 260 / Math.max(0.5, d))) };
+    }
+    var tp = null;
+    function tappable(t) { return t && (t.id === "ezLook" || t.tagName === "CANVAS" || t.id === "ezStickZone" || (t.closest && t.closest("#ezStickZone"))); }
+    document.addEventListener("pointerdown", function (e) { if (V.open || !tappable(e.target)) { tp = null; return; } tp = { x: e.clientX, y: e.clientY, t: performance.now(), id: e.pointerId }; }, true);
+    document.addEventListener("pointerup", function (e) {
+      if (!tp || e.pointerId !== tp.id) return; var d = Math.hypot(e.clientX - tp.x, e.clientY - tp.y), dt = performance.now() - tp.t, x = e.clientX, y = e.clientY; tp = null;
+      if (d >= 16 || dt >= 500 || !active() || !home()) return;
+      var s = screenPos(); if (!s || s.d > 14 || Math.hypot(s.x - x, s.y - y) > s.rad) return;
+      setTimeout(function () { if (!V.open && !palOpen()) { V.taps3d = (V.taps3d || 0) + 1; openNest(); } }, 0);
+    }, true);
+    function openNest() { act("nest"); snd("chime"); if (V.q && !V.earn && V.view === null) {} startQuiz(false); }
+    hud = document.createElement("button"); hud.type = "button"; hud.id = "ezEggHud"; hud.setAttribute("aria-label", "Dino eggs");
+    hud.innerHTML = "<span class='ezHudEm'>\uD83E\uDD5A</span><span class='ezHudL'>Eggs</span><b class='ezHudN'></b>"; document.body.appendChild(hud);
+    ["pointerdown", "touchstart", "mousedown"].forEach(function (n) { hud.addEventListener(n, function (e) { e.stopPropagation(); }, { passive: true }); });
+    hud.addEventListener("click", function () { if (V.open || palOpen()) return; act("hud"); openNest(); });
+    var lastN = -1, t0 = performance.now(), lastChk = 0, promptHit = false;
+    (function loop() {
+      requestAnimationFrame(loop);
+      try {
+        var on = active();
+        var tn = performance.now();
+        if (tn - lastChk > 250) { lastChk = tn; promptHit = false;
+          /* a walk-up prompt that lands on the Eggs button wins (landscape): the button comes back as soon as he walks on */
+          var pr = document.getElementById("prompt");
+          if (pr && on && getComputedStyle(pr).display !== "none" && getComputedStyle(pr).visibility !== "hidden" && pr.offsetWidth) { var a = pr.getBoundingClientRect(), hb = { left: innerWidth > innerHeight ? 196 : innerWidth - 84, top: innerWidth > innerHeight ? 236 : 140, w: 76 }; promptHit = a.left < hb.left + hb.w && a.right > hb.left && a.top < hb.top + hb.w && a.bottom > hb.top; } }
+        root.classList.toggle("ezEggHudOn", on && !V.open && !palOpen() && !promptHit);
+        if (S.eggs !== lastN) { lastN = S.eggs; var nn = hud.querySelector(".ezHudN"); nn.textContent = S.eggs > 0 ? S.eggs : ""; nn.style.display = S.eggs > 0 ? "" : "none"; }
+        if (!G && !build()) return;
+        var hv = home(); G.visible = hv; if (!hv) return;
+        var t = (performance.now() - t0) / 1000;
+        M.eggs.forEach(function (g, i) { g.rotation.z = Math.sin(t * 3 + i * 2) * (Math.sin(t * 0.7 + i) > 0.6 ? 0.25 : 0.05); g.position.y = 0.62 + Math.abs(Math.sin(t * 2 + i)) * 0.03; });
+        var k = 2 + Math.sin(t * 2.4) * 0.35; M.glow.scale.set(k, k, k);
+      } catch (e) { if (!V.err) V.err = String(e && e.message || e); }
+    })();
+    window.EZEggs3D = { screenPos: screenPos, nest: NEST };
+  })();
+
+  window.EZEggs = {
+    state: function () { return { open: V.open, view: V.view, prog: V.prog, earn: V.earn, q: V.q ? { mode: V.q.mode, ask: V.q.ask, ans: V.q.ans, opts: V.q.opts.map(function (o) { return o.i; }), ch: V.q.ch } : null, busy: V.busy, taps: V.taps, egg: V.egg, said: said.slice(), snd: sndLog.slice(), acts: V.acts.slice(), err: V.err || null, taps3d: V.taps3d || 0, save: load() }; },
+    open: function (v) { if (v === "dinos") showDinos(); else if (v === "hatch") startHatch(); else if (v === "care") showCare(); else startQuiz(v === "earn"); }, close: close, lines: LN, dinos: DINOS, art: dinoArt, alike: alike, key: KEY
+  };
+})();
+</script>
+</body></html>
