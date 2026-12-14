@@ -10068,6 +10068,7 @@ var MHMotion = (function () {
       if (keys.KeyD) r += 1; if (keys.KeyA) r -= 1;
       if (keys.KeyS || keys.ArrowDown || keys.BodyBack) { if (keys.BodyBack && !(keys.KeyS || keys.ArrowDown)) f -= 0.7; }
       if (keys.ArrowLeft) turn += 1; if (keys.ArrowRight) turn -= 1; turn += keys.BodyTurn || 0;
+      if (keys.EzStickOn) { f = keys.EzStickF || 0; turn = keys.EzStickT || 0; }
       var look = 0; if (keys.PageUp || keys.KeyR) look += 1; if (keys.PageDown || keys.KeyV) look -= 1; look += keys.BodyPitch || 0;
       if (look) player.pitch = Math.max(-PITCH_MAX, Math.min(PITCH_MAX, player.pitch + look * 1.6 * dt));
     }
@@ -10075,7 +10076,7 @@ var MHMotion = (function () {
     if (player.ride) { rideStep(dt, canMove); placeCamera(dt, false); return; }
     if (player.flying) { flightStep(dt, canMove, f, r); placeCamera(dt, false); return; }
     var run = !!canMove && !player.crouch && (f !== 0 || r !== 0) && runKeyDown();
-    var sp = 4.6 * (player.crouch ? 0.5 : 1) * (run ? RUN.mul : 1) * speedMul * toolSpeed(), len = Math.hypot(f, r) || 1;
+    var sp = 4.6 * (player.crouch ? 0.5 : 1) * (run ? RUN.mul : 1) * speedMul * toolSpeed(), len = keys.EzStickOn ? Math.max(1, Math.hypot(f, r)) : (Math.hypot(f, r) || 1);
     runFx(dt, run, player.onGround);
     var fx = -Math.sin(player.yaw), fz = -Math.cos(player.yaw), rx = Math.cos(player.yaw), rz = -Math.sin(player.yaw);
     var tx = (fx * f + rx * r) / len * sp, tz = (fz * f + rz * r) / len * sp;
@@ -14326,11 +14327,18 @@ html.ez-touch.ez-calm.ez-playing #bhvToday { display: none !important; }
     b.addEventListener("pointerdown", down); ["pointerup", "pointercancel", "lostpointercapture"].forEach(function (n) { b.addEventListener(n, up); });
     b.addEventListener("contextmenu", function (e) { e.preventDefault(); });
   });
-  /* ---- joystick ---- */
+  /* ---- joystick (Dec 14, 2026, Amanda: "the joy stick is very sensitive") ----
+     Gentle, analog stick for a 5-year-old: a big dead zone in the middle, a soft curve (power 1.6) so small pushes walk slowly,
+     a lower top speed and turn rate, a slow ramp up to speed (no instant jumps), and a steady knob when his thumb just rests.
+     The stick sends keys.EzStickOn / EzStickF / EzStickT to the game (build.py hooks updatePlayer); the old KeyW / KeyS /
+     ArrowLeft / ArrowRight flags still mirror it so everything that watches them keeps working. Keyboard play is unchanged. */
   var zone = $("ezStickZone"), stick = $("ezStick"), knob = $("ezKnob"), sp = null, R = 60;
+  var GS = { dead: 0.30, deadTurn: 0.38, curve: 1.6, maxF: 0.72, maxB: 0.45, maxT: 0.5, rise: 1.4, riseT: 1.6, fall: 4.5, jitterPx: 3, knobEase: 0.35 };
   var mv = { KeyW: false, KeyS: false, ArrowLeft: false, ArrowRight: false };
+  var tgt = { f: 0, t: 0 }, cur = { f: 0, t: 0 }, kn = { x: 0, y: 0, rx: 0, ry: 0 }, lastT = 0;
   function setMove(code, on) { if (mv[code] === on) return; mv[code] = on; keys[code] = on && DW.active(); }
-  function stickHome() { stick.style.left = ""; stick.style.top = ""; stick.classList.remove("live"); knob.style.transform = "translate(-50%,-50%)"; }
+  function stickHome() { stick.style.left = ""; stick.style.top = ""; stick.classList.remove("live"); knob.style.transform = "translate(-50%,-50%)"; kn.x = kn.y = kn.rx = kn.ry = 0; tgt.f = tgt.t = 0; }
+  function shape(v, dz, max) { var a = Math.abs(v); if (a <= dz) return 0; var u = Math.min(1, (a - dz) / (1 - dz)); return (v < 0 ? -1 : 1) * Math.pow(u, GS.curve) * max; }
   zone.addEventListener("pointerdown", function (e) {
     if (sp) return; e.preventDefault(); try { zone.setPointerCapture(e.pointerId); } catch (x) {}
     var zr = zone.getBoundingClientRect();
@@ -14340,15 +14348,32 @@ html.ez-touch.ez-calm.ez-playing #bhvToday { display: none !important; }
   });
   function moveStick(e) {
     if (!sp || e.pointerId !== sp.id) return;
-    var dx = e.clientX - sp.x, dy = e.clientY - sp.y, d = Math.hypot(dx, dy), k = d > R ? R / d : 1;
-    knob.style.transform = "translate(calc(-50% + " + (dx * k) + "px), calc(-50% + " + (dy * k) + "px))";
-    var nx = dx / R, ny = dy / R;
-    setMove("KeyW", ny < -0.32); setMove("KeyS", ny > 0.45);
-    setMove("ArrowLeft", nx < -0.4); setMove("ArrowRight", nx > 0.4);
+    var dx = e.clientX - sp.x, dy = e.clientY - sp.y;
+    /* a resting thumb wobbles a pixel or two: ignore moves smaller than jitterPx */
+    if (Math.hypot(dx - kn.rx, dy - kn.ry) < GS.jitterPx) return;
+    kn.rx = dx; kn.ry = dy;
+    var d = Math.hypot(dx, dy), k = d > R ? R / d : 1, nx = dx * k / R, ny = dy * k / R, nd = Math.min(1, d / R);
+    if (nd <= GS.dead) { tgt.f = 0; tgt.t = 0; }
+    else {
+      tgt.f = ny < 0 ? -shape(ny, GS.dead, GS.maxF) : -shape(ny, GS.dead, GS.maxB);
+      tgt.t = -shape(nx, GS.deadTurn, GS.maxT);
+    }
   }
   zone.addEventListener("pointermove", moveStick);
   function endStick(e) { if (!sp || e.pointerId !== sp.id) return; sp = null; for (var c in mv) setMove(c, false); stickHome(); }
   ["pointerup", "pointercancel", "lostpointercapture"].forEach(function (n) { zone.addEventListener(n, endStick); });
+  function stickTick(on) {
+    var t = performance.now(), dt = lastT ? Math.min(0.1, (t - lastT) / 1000) : 0; lastT = t;
+    if (!on) { tgt.f = tgt.t = 0; cur.f = cur.t = 0; }
+    /* ramp gently toward the target (slow speed-up, quicker slow-down) */
+    function ease(c, g, rise) { var up = Math.abs(g) > Math.abs(c) && (g * c >= 0), rate = up ? rise : GS.fall, st = rate * dt; return Math.abs(g - c) <= st ? g : c + (g > c ? st : -st); }
+    cur.f = ease(cur.f, tgt.f, GS.rise); cur.t = ease(cur.t, tgt.t, GS.riseT);
+    var act = on && DW.active();
+    keys.EzStickOn = !!(act && (sp || cur.f || cur.t)); keys.EzStickF = act ? cur.f : 0; keys.EzStickT = act ? cur.t : 0;
+    setMove("KeyW", cur.f > 0.01); setMove("KeyS", cur.f < -0.01); setMove("ArrowLeft", cur.t > 0.01); setMove("ArrowRight", cur.t < -0.01);
+    /* knob follows the thumb smoothly */
+    if (sp) { kn.x += (kn.rx - kn.x) * GS.knobEase; kn.y += (kn.ry - kn.y) * GS.knobEase; var dd = Math.hypot(kn.x, kn.y), kk = dd > R ? R / dd : 1; knob.style.transform = "translate(calc(-50% + " + (kn.x * kk).toFixed(1) + "px), calc(-50% + " + (kn.y * kk).toFixed(1) + "px))"; }
+  }
   /* ---- drag to look (right side) ---- */
   var look = $("ezLook"), lp = null, PM = 1.48, SENS = 0.0068;
   look.addEventListener("pointerdown", function (e) { if (lp) return; e.preventDefault(); try { look.setPointerCapture(e.pointerId); } catch (x) {} lp = { id: e.pointerId, x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, t: performance.now() }; });
@@ -14372,6 +14397,7 @@ html.ez-touch.ez-calm.ez-playing #bhvToday { display: none !important; }
   function frame() {
     var on = !!(ui.started && DW.active());
     if (on !== wasOn) { wasOn = on; root.classList.toggle("ez-playing", on); if (!on) { sp = null; lp = null; stickHome(); for (var c in mv) mv[c] = false; } }
+    stickTick(on);
     if (on) { for (var c2 in mv) if (mv[c2]) keys[c2] = true; }
     var near = false; try { near = on && !!DW.nearest(); } catch (e) {}
     $("ezTalk").classList.toggle("near", near);
@@ -14379,7 +14405,7 @@ html.ez-touch.ez-calm.ez-playing #bhvToday { display: none !important; }
   }
   requestAnimationFrame(frame);
   setInterval(function () { var t = $("topright"); if (t) root.style.setProperty("--ezTRb", Math.round(t.getBoundingClientRect().bottom + 8) + "px"); }, 500);
-  window.EZ_TC = { mv: mv };
+  window.EZ_TC = { mv: mv, gentle: GS, stick: function () { return { f: cur.f, t: cur.t, tf: tgt.f, tt: tgt.t }; } };
 })();
 
 /* EzraWorld "Find Chomper!" for Dino Island (EB-4, Dec 12, 2026).
