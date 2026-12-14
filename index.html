@@ -753,6 +753,16 @@ html.ez-ra-flow .sub { display: none !important; }
     act = -1; paint(-1);
     bar.classList.remove("done", "idle", "pop"); bar.classList.toggle("waiting", !!o.waiting); bar.classList.add("on");
     void bar.offsetWidth; bar.classList.add("pop");
+    fit();
+  }
+  /* Dec 13, 2026: a long line gets slightly smaller words so the whole line fits in the bar (the end is never cut off) */
+  function fit() {
+    try {
+      if (!txtEl) return; txtEl.style.removeProperty("--ezRAfs"); txtEl.style.removeProperty("max-height"); txtEl.scrollTop = 0;
+      var fs = parseFloat(getComputedStyle(txtEl).fontSize) || 20, n = 0, over = function () { return txtEl.scrollHeight > txtEl.clientHeight + 2; };
+      while (n < 8 && fs > 16 && over()) { fs -= 1; txtEl.style.setProperty("--ezRAfs", fs + "px"); n++; }
+      if (over() && !bar.classList.contains("ezRA-flow")) { txtEl.style.maxHeight = "6.4em"; while (n < 14 && fs > 14 && over()) { fs -= 1; txtEl.style.setProperty("--ezRAfs", fs + "px"); n++; } }
+    } catch (e) {}
   }
   /* a chunk (one sentence group) of the line just started being spoken. base = how many words came before it */
   function chunk(chunkText, base, rate) {

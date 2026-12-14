@@ -630,6 +630,211 @@ html:has(#ovGift.open) #bhvPath{display:none!important}
   Z.ink = INK; Z.thick = THICK;
 })();
 </script>
+<script id="ezSmoothJs">
+/* EzraWorld Dino Island smooth look (Dec 13, 2026, Amanda: "that's the game look I was going for instead of Minecraft looking").
+   The world still lives in the block grid (walking, bumping, Build and Take, eggs, coins and quests all use it), but it is DRAWN
+   as one soft surface: every corner point of the block surface is pulled toward the middle of its neighbours (a "surface net"),
+   and every point gets a soft normal from a blurred 4x4x4 look at the blocks around it. Flat ground stays exactly where it was,
+   edges, steps, hills, tree tops, walls and the stump house become rounded, and the colours are smooth cartoon colours instead of
+   pixel textures. Block-part models (dinos, campfire, lamps, signs, gifts) are drawn as rounded boxes. Add ?blocky to the page
+   address to see the old block look. Loaded in <head>; smooth.py hooks the game code into window.EZSmooth. */
+(function () {
+  if (window.EZSmooth) return;
+  var T = null, API = null, MAT = null, GMAT = null, COL = [], BL = null, errs = [];
+  var Z = window.EZSmooth = { on: !/[?&]blocky\b/.test(location.search), k: 0.7, relax: 0.5, errs: errs, st: { chunks: 0, faces: 0, verts: 0, ms: 0, models: 0, parts: 0, placed: 0 } };
+  function err(e) { if (errs.length < 20) errs.push(String((e && e.message) || e).slice(0, 200)); }
+
+  /* ---------- a small vertex buffer ---------- */
+  function MB() { this.p = []; this.n = []; this.c = []; this.i = []; this.v = 0; }
+  MB.prototype.vert = function (x, y, z, nx, ny, nz, r, g, b) { this.p.push(x, y, z); this.n.push(nx, ny, nz); this.c.push(r, g, b); return this.v++; };
+  MB.prototype.geo = function () {
+    var g = new T.BufferGeometry(), n = new Float32Array(this.n);
+    g.setAttribute("position", new T.Float32BufferAttribute(this.p, 3));
+    g.setAttribute("normal", new T.BufferAttribute(n, 3));
+    g.setAttribute("color", new T.Float32BufferAttribute(this.c, 3));
+    g.setAttribute("aOut", new T.BufferAttribute(n, 3));   /* ink outline (High only) pushes out along the soft normal */
+    g.setIndex(this.i);
+    g.computeBoundingSphere(); return g;
+  };
+
+  /* ---------- cartoon colours (sRGB hex) for the island's main blocks; everything else uses the average of its tile ---------- */
+  var PAL = {
+    grass: ["#84DA5C", "#C8935E", "#B98353"], flowers: ["#87DB5E", "#C8935E", "#B98353"], dirt: ["#C8935E"], stone: ["#B9BDCC"], mossy: ["#9DCB86"],
+    path: ["#F6D99B", "#E8C383", "#D9B077"], leaves: ["#56CC5C"], vine: ["#4DBF55", "#3FAE4C", "#4DBF55"], log: ["#E6BA80", "#A86C3C", "#E6BA80"], bark: ["#DDAA6E", "#A0683A", "#DDAA6E"],
+    planks: ["#E6B172"], hay: ["#F5D46A"], roof: ["#55A9F3"], brick: ["#F4E4C6"], cloud: ["#FFFFFF"], bounce: ["#BFE7FF"], greenwool: ["#62CF6E"], bluewool: ["#62A8F0"],
+    pinkwool: ["#FF9CC8"], paint: ["#FFB866"]
+  };
+  function hexLin(h) { var c = new T.Color(h); c.convertSRGBToLinear(); return [c.r, c.g, c.b]; }
+  function tileAvg(atlas, t, TILE, ATW) {
+    try {
+      var x = atlas.canvas.getContext("2d"), d = x.getImageData((t % ATW) * TILE, Math.floor(t / ATW) * TILE, TILE, TILE).data, r = 0, g = 0, b = 0, n = 0;
+      for (var k = 0; k < d.length; k += 4) { r += d[k]; g += d[k + 1]; b += d[k + 2]; n++; }
+      var c = new T.Color(r / n / 255, g / n / 255, b / n / 255); c.convertSRGBToLinear(); return [c.r, c.g, c.b];
+    } catch (e) { err(e); return [0.6, 0.6, 0.6]; }
+  }
+  Z.init = function (T_, api) {
+    try {
+      T = T_; API = api; BL = api.BLOCKS;
+      MAT = new T.MeshLambertMaterial({ vertexColors: true }); if (window.EZToon) EZToon.toonify(MAT);
+      GMAT = new T.MeshBasicMaterial({ vertexColors: true });
+      Z.mat = MAT; Z.gmat = GMAT;
+      BL.forEach(function (b, i) {
+        if (!b) return;
+        var p = PAL[b.id], c;
+        if (p) c = [hexLin(p[0]), hexLin(p[1] || p[0]), hexLin(p[2] || p[1] || p[0])];
+        else c = [tileAvg(api.atlas, b.t[0], api.TILE, api.ATW), tileAvg(api.atlas, b.t[1], api.TILE, api.ATW), tileAvg(api.atlas, b.t[2], api.TILE, api.ATW)];
+        if (b.glow) c = c.map(function (q) { return [Math.min(1, q[0] * 1.12 + 0.05), Math.min(1, q[1] * 1.12 + 0.05), Math.min(1, q[2] * 1.12 + 0.05)]; });
+        COL[i] = { c: c, grassy: b.id === "grass" || b.id === "flowers" || b.id === "pgrass" };
+      });
+    } catch (e) { err(e); Z.on = false; }
+  };
+
+  /* ---------- the smooth world surface, one 16 x 16 column chunk at a time ---------- */
+  var FN = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
+  var FC = [[[1, 0, 1], [1, 0, 0], [1, 1, 0], [1, 1, 1]], [[0, 0, 0], [0, 0, 1], [0, 1, 1], [0, 1, 0]], [[0, 1, 1], [1, 1, 1], [1, 1, 0], [0, 1, 0]],
+            [[0, 0, 0], [1, 0, 0], [1, 0, 1], [0, 0, 1]], [[0, 0, 1], [1, 0, 1], [1, 1, 1], [0, 1, 1]], [[1, 0, 0], [0, 0, 0], [0, 1, 0], [1, 1, 0]]];
+  var SIDE = [1, 1, 0, 2, 1, 1];
+  var C = null;   /* the chunk being built */
+  Z.begin = function (x0, z0, x1, z1, W, H, D) {
+    if (!Z.on || !T) return null;
+    var SX = (x1 - x0) + 6, SZ = (z1 - z0) + 6;
+    C = { x0: x0, z0: z0, W: W, H: H, D: D, SX: SX, SZ: SZ, occ: new Uint8Array(SX * SZ * (H + 6)).fill(2), bl: new Uint8Array(SX * SZ * (H + 6)).fill(255), vc: new Map(), bc: new Map(), op: new MB(), gl: new MB(), t0: performance.now() };
+    return Z;
+  };
+  function occRaw(x, y, z) { var b = API.blockAt(x, y, z); return b && !BL[b].pass ? 1 : 0; }
+  function occ(x, y, z) {
+    var lx = x - C.x0 + 3, lz = z - C.z0 + 3, ly = y + 3;
+    if (lx < 0 || lz < 0 || lx >= C.SX || lz >= C.SZ || ly < 0 || ly >= C.H + 6) return occRaw(x, y, z);
+    var i = lx + C.SX * (lz + C.SZ * ly), v = C.occ[i];
+    if (v === 2) v = C.occ[i] = occRaw(x, y, z);
+    return v;
+  }
+  function blur(X, Y, Zz) {   /* how many of the 8 blocks around a corner point are solid (cached per chunk) */
+    var lx = X - C.x0 + 3, lz = Zz - C.z0 + 3, ly = Y + 3, i = -1, v;
+    if (lx >= 1 && lz >= 1 && lx < C.SX && lz < C.SZ && ly >= 1 && ly < C.H + 6) { i = lx + C.SX * (lz + C.SZ * ly); v = C.bl[i]; if (v !== 255) return v; }
+    v = occ(X - 1, Y - 1, Zz - 1) + occ(X, Y - 1, Zz - 1) + occ(X - 1, Y, Zz - 1) + occ(X, Y, Zz - 1) + occ(X - 1, Y - 1, Zz) + occ(X, Y - 1, Zz) + occ(X - 1, Y, Zz) + occ(X, Y, Zz);
+    if (i >= 0) C.bl[i] = v;
+    return v;
+  }
+  function baseAt(X, Y, Zz) {   /* surface-net point: the corner pulled toward the middle of the block edges that cross the surface */
+    var key = X + (C.W + 1) * (Zz + (C.D + 1) * Y), v = C.bc.get(key);
+    if (v) return v;
+    var m = [], a, b, c, sx = 0, sy = 0, sz = 0, cnt = 0;
+    for (a = 0; a < 2; a++) for (b = 0; b < 2; b++) for (c = 0; c < 2; c++) m[a * 4 + b * 2 + c] = occ(X - 1 + a, Y - 1 + b, Zz - 1 + c);
+    for (b = 0; b < 2; b++) for (c = 0; c < 2; c++) {
+      if (m[b * 2 + c] !== m[4 + b * 2 + c]) { sy += b - 0.5; sz += c - 0.5; cnt++; }           /* edge along x */
+      if (m[b * 4 + c] !== m[b * 4 + 2 + c]) { sx += b - 0.5; sz += c - 0.5; cnt++; }           /* edge along y */
+      if (m[b * 4 + c * 2] !== m[b * 4 + c * 2 + 1]) { sx += b - 0.5; sy += c - 0.5; cnt++; }   /* edge along z */
+    }
+    var k = cnt ? Z.k / cnt : 0;
+    v = [X + sx * k, Y + sy * k, Zz + sz * k];
+    C.bc.set(key, v); return v;
+  }
+  /* is the grid line from corner (X,Y,Z) one step along axis ax (dir +1/-1) part of the surface? (the 4 blocks around it are mixed) */
+  function surfEdge(X, Y, Zz, ax, dir) {
+    var s = 0, a, b;
+    for (a = 0; a < 2; a++) for (b = 0; b < 2; b++) {
+      if (ax === 0) s += occ(dir > 0 ? X : X - 1, Y - 1 + a, Zz - 1 + b);
+      else if (ax === 1) s += occ(X - 1 + a, dir > 0 ? Y : Y - 1, Zz - 1 + b);
+      else s += occ(X - 1 + a, Y - 1 + b, dir > 0 ? Zz : Zz - 1);
+    }
+    return s > 0 && s < 4;
+  }
+  var NB = [[1, 0, 0, 0, 1], [-1, 0, 0, 0, -1], [0, 1, 0, 1, 1], [0, -1, 0, 1, -1], [0, 0, 1, 2, 1], [0, 0, -1, 2, -1]];
+  function vertexAt(X, Y, Zz) {
+    var key = X + (C.W + 1) * (Zz + (C.D + 1) * Y), v = C.vc.get(key);
+    if (v) return v;
+    var p = baseAt(X, Y, Zz), ax = 0, ay = 0, az = 0, n = 0;
+    for (var q = 0; q < 6; q++) {   /* one gentle smoothing step along the surface: rounder hills, tree tops and corners; flat ground stays flat */
+      var e = NB[q]; if (!surfEdge(X, Y, Zz, e[3], e[4])) continue;
+      var o = baseAt(X + e[0], Y + e[1], Zz + e[2]); ax += o[0]; ay += o[1]; az += o[2]; n++;
+    }
+    var L = Z.relax, px = p[0], py = p[1], pz = p[2];
+    if (n) { px += (ax / n - px) * L; py += (ay / n - py) * L; pz += (az / n - pz) * L; }
+    var gx = blur(X + 1, Y, Zz) - blur(X - 1, Y, Zz), gy = blur(X, Y + 1, Zz) - blur(X, Y - 1, Zz), gz = blur(X, Y, Zz + 1) - blur(X, Y, Zz - 1);
+    var gl = Math.hypot(gx, gy, gz);
+    v = [px, py, pz, gl > 0.5 ? -gx / gl : 0, gl > 0.5 ? -gy / gl : 0, gl > 0.5 ? -gz / gl : 0, gl > 0.5 ? 1 : 0];
+    C.vc.set(key, v); return v;
+  }
+  function tint(x, y, z) { return 1 + 0.045 * Math.sin(x * 0.29 + z * 0.17) * Math.cos(z * 0.23 - x * 0.11) + 0.03 * Math.sin(y * 0.7 + x * 0.05); }
+  /* called for every block the chunk loop meets; returns true when the block is drawn here (glass and gates keep the old cube path) */
+  Z.block = function (b, blk, x, y, z) {
+    if (!C || blk.glass || blk.pass) return false;
+    try {
+      var buf = blk.glow ? C.gl : C.op, col = COL[b] || { c: [[0.6, 0.6, 0.6], [0.6, 0.6, 0.6], [0.6, 0.6, 0.6]] };
+      if (API.placedAt && API.placedAt(x, y, z)) {   /* blocks Ezra builds are chunky rounded toy blocks, full size, so Build and Take feel the same */
+        var pc = col.grassy ? col.c[0] : col.c[1], pt = tint(x, y, z);
+        roundBox(buf, x, y, z, 1, 1, 1, [pc[0] * pt, pc[1] * pt, pc[2] * pt]); Z.st.placed++;
+        return true;
+      }
+      for (var fi = 0; fi < 6; fi++) {
+        var f = FN[fi], nb = API.blockAt(x + f[0], y + f[1], z + f[2]);
+        if (nb && !BL[nb].pass && !BL[nb].glass && !(API.placedAt && API.placedAt(x + f[0], y + f[1], z + f[2]))) continue;
+        var cs = col.c[SIDE[fi]], base = buf.v;
+        for (var q = 0; q < 4; q++) {
+          var cc = FC[fi][q], v = vertexAt(x + cc[0], y + cc[1], z + cc[2]), nx = v[3], ny = v[4], nz = v[5];
+          var d = nx * f[0] + ny * f[1] + nz * f[2];
+          if (!v[6] || d < 0.1) { nx = nx * 0.3 + f[0]; ny = ny * 0.3 + f[1]; nz = nz * 0.3 + f[2]; }
+          var nl = Math.hypot(nx, ny, nz) || 1, cr = cs;
+          if (col.grassy && SIDE[fi] === 1 && cc[1] === 1) cr = col.c[0];
+          var t = tint(v[0], v[1], v[2]);
+          buf.vert(v[0], v[1], v[2], nx / nl, ny / nl, nz / nl, cr[0] * t, cr[1] * t, cr[2] * t);
+        }
+        buf.i.push(base, base + 1, base + 2, base, base + 2, base + 3);
+        Z.st.faces++;
+      }
+      return true;
+    } catch (e) { err(e); return false; }
+  };
+  Z.end = function () {
+    var out = [];
+    if (!C) return out;
+    try {
+      [[C.op, MAT], [C.gl, GMAT]].forEach(function (q) {
+        if (!q[0].v) return;
+        var m = new T.Mesh(q[0].geo(), q[1]); m.matrixAutoUpdate = false; m.updateMatrix(); m.userData.ezOLdone = 1; m.userData.ezSmooth = 1;
+        Z.st.verts += q[0].v; out.push(m);
+      });
+      Z.st.chunks++; Z.st.ms += performance.now() - C.t0;
+    } catch (e) { err(e); }
+    C = null; return out;
+  };
+
+  /* ---------- rounded-box models ---------- */
+  var FX = [[[1, 0, 0], [0, 1, 0], [0, 0, 1]], [[-1, 0, 0], [0, 0, 1], [0, 1, 0]], [[0, 1, 0], [0, 0, 1], [1, 0, 0]], [[0, -1, 0], [1, 0, 0], [0, 0, 1]], [[0, 0, 1], [1, 0, 0], [0, 1, 0]], [[0, 0, -1], [0, 1, 0], [1, 0, 0]]];
+  function roundBox(buf, ox, oy, oz, sx, sy, sz, col) {
+    var h = [Math.max(sx / 2, 1e-4), Math.max(sy / 2, 1e-4), Math.max(sz / 2, 1e-4)], c = [ox + h[0], oy + h[1], oz + h[2]];
+    var mh = Math.min(h[0], h[1], h[2]), r = mh < 0.035 ? 0 : mh * 0.62, inner = [h[0] - r, h[1] - r, h[2] - r], N = r === 0 ? 2 : mh < 0.12 ? 3 : 4;
+    for (var fi = 0; fi < 6; fi++) {
+      var n = FX[fi][0], u = FX[fi][1], w = FX[fi][2], base = buf.v, ax = n[0] ? 0 : n[1] ? 1 : 2, au = u[0] ? 0 : u[1] ? 1 : 2, aw = w[0] ? 0 : w[1] ? 1 : 2;
+      var cu = N === 4 ? [-h[au], -inner[au], inner[au], h[au]] : N === 3 ? [-h[au], 0, h[au]] : [-h[au], h[au]], cw = N === 4 ? [-h[aw], -inner[aw], inner[aw], h[aw]] : N === 3 ? [-h[aw], 0, h[aw]] : [-h[aw], h[aw]];
+      for (var j = 0; j < N; j++) for (var i = 0; i < N; i++) {
+        var p = [0, 0, 0]; p[ax] = h[ax] * (n[ax] > 0 ? 1 : -1); p[au] = cu[i]; p[aw] = cw[j];
+        var dx = p[0] - Math.max(-inner[0], Math.min(inner[0], p[0])), dy = p[1] - Math.max(-inner[1], Math.min(inner[1], p[1])), dz = p[2] - Math.max(-inner[2], Math.min(inner[2], p[2]));
+        if (r === 0) { dx = dy = dz = 0; dl = 1; }
+        var dl = Math.hypot(dx, dy, dz), nn = dl > 1e-6; if (!nn) { dx = n[0]; dy = n[1]; dz = n[2]; dl = 1; }
+        var qx = nn ? p[0] - dx + dx / dl * r : p[0], qy = nn ? p[1] - dy + dy / dl * r : p[1], qz = nn ? p[2] - dz + dz / dl * r : p[2];
+        buf.vert(c[0] + qx, c[1] + qy, c[2] + qz, dx / dl, dy / dl, dz / dl, col[0], col[1], col[2]);
+      }
+      for (j = 0; j < N - 1; j++) for (i = 0; i < N - 1; i++) { var a = base + j * N + i; buf.i.push(a, a + 1, a + N + 1, a, a + N + 1, a + N); }
+    }
+    Z.st.parts++;
+  }
+  Z.model = function (parts, scale, hexCol, mat, gmat) {
+    if (!Z.on || !T) return null;
+    try {
+      var s = scale / 16, A = new MB(), G = new MB();
+      parts.forEach(function (p) { roundBox(p[7] ? G : A, (p[0] - 8) * s, p[1] * s, (p[2] - 8) * s, p[3] * s, p[4] * s, p[5] * s, hexCol(p[6])); });
+      var grp = new T.Group();
+      if (A.v) { var m = new T.Mesh(A.geo(), mat); grp.add(m); if (window.EZToon) EZToon.modelOutline(m, scale); }
+      if (G.v) { var g = new T.Mesh(G.geo(), gmat); g.userData.ezOLdone = 1; grp.add(g); }
+      Z.st.models++;
+      return grp;
+    } catch (e) { err(e); return null; }
+  };
+  Z.stats = function () { var s = Z.st; return { on: Z.on, chunks: s.chunks, faces: s.faces, verts: s.verts, ms: Math.round(s.ms), models: s.models, parts: s.parts, placed: s.placed, errs: errs.slice() }; };
+})();
+</script>
 <script id="ezAudioJs">
 /* EzraWorld phone sound fix (Dec 12, 2026): unlock sound, music and the reading voice on phones and tablets.
    Phones only let sound start from a real touch. iPhone Safari does not always count "pointerdown", and it mutes
@@ -9550,6 +9755,7 @@ var MHMotion = (function () {
   var modelMat = new T.MeshLambertMaterial({ vertexColors: true });
   var modelGlowMat = new T.MeshBasicMaterial({ vertexColors: true });
   if (window.EZToon) EZToon.init(T, renderer, scene, { world: worldMat, glass: glassMat, model: modelMat });
+  if (window.EZSmooth) EZSmooth.init(T, { atlas: atlas, TILE: TILE, ATW: ATW, BLOCKS: BLOCKS, blockAt: function (x, y, z) { return blockAt(x, y, z); }, placedAt: function (x, y, z) { if (!pgrid || x < 0 || y < 0 || z < 0 || x >= W || y >= H || z >= D) return 0; var i = gi(x, y, z); return grid[i] ? 0 : pgrid[i]; } });
 
   function haloTexture() {
     var c = document.createElement("canvas"); c.width = c.height = 64;
@@ -9643,6 +9849,7 @@ var MHMotion = (function () {
   function hexCol(h) { if (colCache[h]) return colCache[h]; var c = new T.Color(h); c.convertSRGBToLinear(); return (colCache[h] = [c.r, c.g, c.b]); }
   function buildModel(parts, scale) {
     scale = scale || 1;
+    if (window.EZSmooth && EZSmooth.on) { var ezMg = EZSmooth.model(parts, scale, hexCol, modelMat, modelGlowMat); if (ezMg) return ezMg; }
     var a = new Buf(), g = new Buf(), s = scale / 16;
     if (window.EZToon) a.o = [];
     parts.forEach(function (p) {
@@ -9734,11 +9941,12 @@ var MHMotion = (function () {
     var op = new Buf(), gl = new Buf(), gs = new Buf(), gg = new Buf(), white = [1, 1, 1];
     if (window.EZToon) op.o = [];
     var x0 = cx * CH, z0 = cz * CH, x1 = Math.min(W, x0 + CH), z1 = Math.min(D, z0 + CH);
+    var ezS = window.EZSmooth ? EZSmooth.begin(x0, z0, x1, z1, W, H, D) : null;
     for (var y = 0; y < H; y++) for (var z = z0; z < z1; z++) for (var x = x0; x < x1; x++) {
       var b = blockAt(x, y, z);
       if (!b) continue;
       var blk = BLOCKS[b], buf = blk.glow ? (blk.glass ? gg : gl) : (blk.glass ? gs : op);
-      for (var fi = 0; fi < 6; fi++) {
+      for (var fi = (ezS && ezS.block(b, blk, x, y, z)) ? 6 : 0; fi < 6; fi++) {
         var f = FACES[fi], n = blockAt(x + f.n[0], y + f.n[1], z + f.n[2]);
         if (n) { var nb = BLOCKS[n]; if (!(nb.glass && n !== b)) continue; if (blk.glass && nb.glass && n === b) continue; }
         buf.quad(f, x, y, z, 1, 1, 1, white, tileUV(blk.t[f.side]));
@@ -9752,6 +9960,7 @@ var MHMotion = (function () {
       worldGroup.add(m); ch.meshes.push(m);
       if (mat === worldMat && window.EZToon) { var ezO = EZToon.chunkOutline(m); if (ezO) { worldGroup.add(ezO); ch.meshes.push(ezO); } }
     }
+    if (ezS) ezS.end().forEach(function (m) { worldGroup.add(m); ch.meshes.push(m); if (m.material === EZSmooth.mat && window.EZToon) { var ezO = EZToon.chunkOutline(m); if (ezO) { worldGroup.add(ezO); ch.meshes.push(ezO); } } });
     add(op, worldMat, 0); add(gl, glowMat, 0); add(gs, glassMat, 2); add(gg, glowGlassMat, 3);
   }
   function applyQuality(name) {
@@ -13977,6 +14186,56 @@ html.ez-toon #topright .row2.ezCoinPop { animation: ezCoinPop .45s ease-out; }
 @keyframes ezCoinPop { 0% { transform: scale(1); } 35% { transform: scale(1.14); filter: brightness(1.15); } 100% { transform: scale(1); } }
 html.ez-toon #topright .bar { box-shadow: 0 0 0 2px #2b2350; }
 /* Dino Island stuffie friends: all drawing is in the 3D scene (billboard sprites); nothing extra on screen. */
+
+/* EzraWorld Dino Island calm screen (Dec 13, 2026, Amanda: "maybe he could tap a button and then the rows pop out and then he could put them away").
+   One big Toolbox button pops out the block row (hotbar) and Lantern / Build / Take with a soft spring, and tucks them away again.
+   They start tucked away. The quest checklist hides behind a small Quests button. The game's own message box stays hidden while
+   the Mommy Bear read-along bar is showing the same words. Phones and tablets only (html.ez-touch); the Chromebook keyboard layout is unchanged. */
+#ezToolbox { display: none; }
+html.ez-touch.ez-calm #ezToolbox { display: flex; flex-direction: column; gap: 1px; right: calc(18px + env(safe-area-inset-right, 0px)); bottom: calc(140px + env(safe-area-inset-bottom, 0px)); width: 76px; height: 76px; font-size: 13px;
+  background: radial-gradient(circle at 35% 30%, #fff3c4, #ffb43a 60%, #f08a12); box-shadow: 0 6px 0 #b35f00, 0 8px 18px rgba(0,0,0,.35); border: 3px solid rgba(255,255,255,.92); transition: transform .2s, box-shadow .2s; }
+html.ez-touch.ez-calm #ezToolbox .ic { font-size: 34px; line-height: 1; transition: transform .3s cubic-bezier(.2,1.6,.4,1); }
+html.ez-touch.ez-calm #ezToolbox .lb { font-size: 12px; letter-spacing: .5px; }
+html.ez-touch.ez-calm.ez-tools-open #ezToolbox { background: radial-gradient(circle at 35% 30%, #ffffff, #ffe27a 55%, #ffc21a); box-shadow: 0 6px 0 #b35f00, 0 0 0 5px rgba(255,255,255,.85), 0 0 22px #ffe27a; }
+html.ez-touch.ez-calm.ez-tools-open #ezToolbox .ic { transform: rotate(-12deg); }
+html.ez-touch.ez-calm #ezToolbox.wig { animation: ezTbWig .9s ease-in-out 2; }
+@keyframes ezTbWig { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-8deg) scale(1.05); } 75% { transform: rotate(8deg) scale(1.05); } }
+/* Lantern / Build / Take: pop out of the toolbox */
+html.ez-touch.ez-calm #ezSmall { right: calc(102px + env(safe-area-inset-right, 0px)); bottom: calc(156px + env(safe-area-inset-bottom, 0px)); transform-origin: 100% 60%;
+  transition: opacity .25s ease, transform .34s cubic-bezier(.2,1.5,.4,1), visibility 0s linear .34s; }
+html.ez-touch.ez-calm:not(.ez-tools-open) #ezSmall { opacity: 0; visibility: hidden; pointer-events: none; transform: translateX(60px) scale(.25); }
+html.ez-touch.ez-calm.ez-tools-open #ezSmall { opacity: 1; visibility: visible; transform: none; transition: opacity .25s ease, transform .34s cubic-bezier(.2,1.5,.4,1), visibility 0s; }
+html.ez-touch.ez-calm.ez-tools-open #ezSmall > button:nth-child(2) { transition-delay: .04s; }
+/* the block row */
+html.ez-touch.ez-calm #hotbar { transition: opacity .25s ease, transform .34s cubic-bezier(.2,1.5,.4,1), visibility 0s linear .34s; }
+html.ez-touch.ez-calm:not(.ez-tools-open) #hotbar { opacity: 0; visibility: hidden; pointer-events: none !important; transform: translateX(-50%) scale(.15) !important; }
+html.ez-touch.ez-calm.ez-tools-open #hotbar { opacity: 1; visibility: visible; transition: opacity .25s ease, transform .34s cubic-bezier(.2,1.5,.4,1), visibility 0s; }
+/* quest checklist behind a small button */
+html.ez-touch.ez-calm:not(.ez-quest-open) #objective { display: none !important; }
+html.ez-touch.ez-calm.ez-quest-open #objective { animation: ezQin .3s cubic-bezier(.2,1.5,.4,1); }
+@keyframes ezQin { from { opacity: 0; } to { opacity: 1; } }
+html.ez-touch.ez-calm.ez-quest-open #ezQuestBtn { background: linear-gradient(180deg, #fffbe0, #ffe27a); }
+html.ez-touch.ez-calm.ez-playing #kdMadBtn { left: calc(206px + env(safe-area-inset-left, 0px)) !important; }
+/* the Today pill was a little small for a thumb */
+html.ez-touch.ez-calm.ez-playing #bhvPath { min-height: 46px; box-sizing: border-box; display: flex; align-items: center; }
+/* the read-along bar already shows (and reads) the game's message, so the message box does not sit under it twice */
+html.ez-touch.ez-calm.ez-ra-up #msg { visibility: hidden !important; }
+/* the small Today box duplicates the Today pill: keep just the pill */
+html.ez-touch.ez-calm.ez-playing #bhvToday { display: none !important; }
+@media (orientation: landscape) {
+  html.ez-touch.ez-calm.ez-playing #dwMoney { left: calc(316px + env(safe-area-inset-left, 0px)) !important; }
+  /* the read-along bar sits between Menu / Map / Quests and the coin box, so it never covers them */
+  html.ez-touch.ez-calm.ez-playing .ezRA:not(.ezRA-flow) { left: calc(50% + 19px); width: min(calc(100vw - 384px), 560px); }
+}
+@media (orientation: portrait) {
+  html.ez-touch.ez-calm.ez-playing #kdMadBtn { left: calc(107px + env(safe-area-inset-left, 0px)) !important; top: calc(74px + env(safe-area-inset-top, 0px)) !important; height: 46px; padding: 6px 12px !important; }
+  html.ez-touch.ez-calm #ezStick { left: calc(16px + 75px + env(safe-area-inset-left, 0px)); }
+  /* keep the middle of the view clear for the friends: Hear again / Talk! / Pictures sit low on the right, above JUMP and HUG */
+  html.ez-touch.ez-calm.ez-playing .ezVRow.ezv-fixed { right: calc(10px + env(safe-area-inset-right, 0px)); bottom: calc(232px + env(safe-area-inset-bottom, 0px)); }
+  html.ez-touch.ez-calm #ezSmall { right: calc(102px + env(safe-area-inset-right, 0px)); bottom: calc(184px + env(safe-area-inset-bottom, 0px)); }
+  html.ez-touch.ez-calm #hotbar { bottom: calc(330px + env(safe-area-inset-bottom, 0px)) !important; }
+}
+@media (prefers-reduced-motion: reduce) { html.ez-touch.ez-calm #ezSmall, html.ez-touch.ez-calm #hotbar, html.ez-touch.ez-calm #ezToolbox, html.ez-touch.ez-calm #ezToolbox .ic { transition: none !important; animation: none !important; } }
 </style>
 <script id="ezMobileJs">
 /* EzraWorld phone helpers (Dec 11, 2026): touch detection, Home link, grown-up press-and-hold, no double-tap zoom. Keyboard and mouse keep working exactly as before. */
@@ -15526,6 +15785,44 @@ html.ez-toon #topright .bar { box-shadow: 0 0 0 2px #2b2350; }
     screenBox: screenBox, tapAt: tapAt, hitTest: hitTest, greet: greet, lines: LINES, order: ORDER
   };
 })();
+
+
+/* EzraWorld Dino Island calm screen (Dec 13, 2026): Toolbox button (pops out / tucks away the block row and Lantern / Build / Take),
+   Quests button for the checklist, and the message box stays hidden while the read-along bar shows the same words. See src/calm.css. */
+(function () {
+  if (!window.EZ_TOUCH) return;
+  var root = document.documentElement, tc = document.getElementById("ezTC");
+  if (!tc) return;
+  root.classList.add("ez-calm");
+  var ST = { tools: 0, quests: 0 };
+  function tapper(el, fn) {
+    var last = 0;
+    function go(e) { e.preventDefault(); e.stopPropagation(); var t = Date.now(); if (t - last < 450) return; last = t; fn(); }
+    el.addEventListener("pointerdown", go);
+    el.addEventListener("click", function (e) { e.preventDefault(); e.stopPropagation(); if (Date.now() - last < 700) return; last = Date.now(); fn(); });
+    el.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+  }
+  var tb = document.createElement("button");
+  tb.type = "button"; tb.id = "ezToolbox"; tb.className = "ezB"; tb.title = "Toolbox"; tb.setAttribute("aria-label", "Toolbox"); tb.setAttribute("aria-expanded", "false");
+  tb.innerHTML = "<span class='ic'>\u{1F9F0}</span><span class='lb'>Tools</span>";
+  tc.appendChild(tb);
+  function setTools(on) { on = !!on; root.classList.toggle("ez-tools-open", on); tb.setAttribute("aria-expanded", on ? "true" : "false"); }
+  tapper(tb, function () { ST.tools++; setTools(!root.classList.contains("ez-tools-open")); });
+  setTools(false);
+  var top = document.getElementById("ezTopBtns");
+  if (top) {
+    var qb = document.createElement("button");
+    qb.type = "button"; qb.className = "ezS"; qb.id = "ezQuestBtn"; qb.title = "Quests"; qb.setAttribute("aria-label", "Quests");
+    qb.innerHTML = "\u{1F4CB}<i>Quests</i>";
+    top.appendChild(qb);
+    tapper(qb, function () { ST.quests++; root.classList.toggle("ez-quest-open"); });
+  }
+  setInterval(function () {
+    var ra = document.getElementById("ezRA");
+    root.classList.toggle("ez-ra-up", !!(ra && ra.classList.contains("on") && !ra.classList.contains("idle")));
+  }, 200);
+  window.EZ_CALM = { state: ST, tools: setTools, isOpen: function () { return root.classList.contains("ez-tools-open"); }, quests: function (on) { root.classList.toggle("ez-quest-open", !!on); } };
+})();
 </script>
 <style id="ezRaCss">/* EzraWorld Mommy Bear read-along bar (Dec 12, 2026) */
 .ezRA { position: fixed; z-index: 58; left: 50%; top: calc(var(--ezRAtop, 8px) + env(safe-area-inset-top, 0px)); transform: translateX(-50%) scale(.92); width: min(calc(100vw - 20px), 620px); box-sizing: border-box;
@@ -15631,6 +15928,16 @@ html.ez-ra-flow .sub { display: none !important; }
     act = -1; paint(-1);
     bar.classList.remove("done", "idle", "pop"); bar.classList.toggle("waiting", !!o.waiting); bar.classList.add("on");
     void bar.offsetWidth; bar.classList.add("pop");
+    fit();
+  }
+  /* Dec 13, 2026: a long line gets slightly smaller words so the whole line fits in the bar (the end is never cut off) */
+  function fit() {
+    try {
+      if (!txtEl) return; txtEl.style.removeProperty("--ezRAfs"); txtEl.style.removeProperty("max-height"); txtEl.scrollTop = 0;
+      var fs = parseFloat(getComputedStyle(txtEl).fontSize) || 20, n = 0, over = function () { return txtEl.scrollHeight > txtEl.clientHeight + 2; };
+      while (n < 8 && fs > 16 && over()) { fs -= 1; txtEl.style.setProperty("--ezRAfs", fs + "px"); n++; }
+      if (over() && !bar.classList.contains("ezRA-flow")) { txtEl.style.maxHeight = "6.4em"; while (n < 14 && fs > 14 && over()) { fs -= 1; txtEl.style.setProperty("--ezRAfs", fs + "px"); n++; } }
+    } catch (e) {}
   }
   /* a chunk (one sentence group) of the line just started being spoken. base = how many words came before it */
   function chunk(chunkText, base, rate) {
