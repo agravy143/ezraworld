@@ -209,6 +209,34 @@ h3{margin:4px 0;font-size:16px;color:#135a94}
   window.EZ_AUDIO = { mic: function (on) { micMode = !!on; session(); if (!on) { resumeAll(); silentMedia(); } }, session: function () { try { return navigator.audioSession ? navigator.audioSession.type : null; } catch (e) { return null; } }, contexts: function () { return made.map(function (c) { return c.state; }); }, unlocked: function () { return unlocked; } };
 })();
 </script>
+<script id="ezArtJs">/* EzraWorld stuffie art (Dec 13, 2026, Amanda approved): Mommy Bear, Chomper, Elafee and Spiney drawn as cartoon pictures instead of emoji / SVG faces.
+   PRIVATE to Ezra's own app: these are his real stuffies. Loaded in <head> on every page so any script can use window.EZArt.
+   Pictures: art/<name>-512.webp and art/<name>-256.webp (transparent cut-outs, feet on the bottom edge). Gentle idle motion only (no flashing). */
+(function () {
+  if (window.EZArt) return;
+  var BASE = "art/";
+  var FILE = { bear: "bear", mommybear: "bear", me: "bear", chomper: "chomper", dino: "chomper", elafee: "elafee", spiny: "spiney", spiney: "spiney" };
+  var NAME = { bear: "Mommy Bear", chomper: "Chomper", elafee: "Elafee", spiney: "Spiney" };
+  function key(k) { return FILE[k] === "bear" ? "bear" : FILE[k]; }
+  function has(k) { return !!FILE[k]; }
+  function src(k, px) { return BASE + FILE[k] + "-" + ((px || 0) >= 110 ? 512 : 256) + ".webp"; }
+  function name(k) { return NAME[key(k)] || ""; }
+  /* <img> tag: cls = extra classes, px = the CSS size it will be shown at (picks the 256 or 512 file) */
+  function tag(k, cls, px) { return "<img class='ezArt " + (cls || "") + "' src='" + src(k, px) + "' alt='" + name(k) + "' draggable='false'>"; }
+  /* drop-in for the old plush(kind, px, mood) drawings on the Start page */
+  function plush(k, px, mood) { px = px || 90; return "<img class='ezArt ezPlushArt ezBob ez-" + key(k) + (mood ? " ez-mood-" + mood : "") + "' src='" + src(k, px * 2) + "' width='" + px + "' height='" + px + "' style='width:" + px + "px;height:" + px + "px' alt='" + name(k) + "' draggable='false'>"; }
+  var css = ".ezArt{display:block;object-fit:contain;object-position:50% 100%;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-user-drag:none;pointer-events:none}" +
+    ".ezPlushArt{display:inline-block;vertical-align:bottom}" +
+    ".ezBob{transform-origin:50% 100%;animation:ezBob 3.2s ease-in-out infinite}" +
+    ".ezBob.ezSlow{animation-duration:4.4s}.ezBob.ezLate{animation-delay:-1.4s}.ezBob.ezLater{animation-delay:-2.3s}" +
+    "@keyframes ezBob{0%,100%{transform:translateY(0) scale(1,1)}50%{transform:translateY(-2.5%) scale(1.012,1.022)}}" +
+    "@media (prefers-reduced-motion:reduce){.ezBob{animation:none}}";
+  var st = document.createElement("style"); st.id = "ezArtCss"; st.textContent = css; (document.head || document.documentElement).appendChild(st);
+  /* warm the cache so pictures pop in at once */
+  try { ["bear", "chomper", "elafee", "spiney"].forEach(function (f) { var i = new Image(); i.src = BASE + f + "-256.webp"; }); } catch (e) {}
+  window.EZArt = { has: has, src: src, tag: tag, plush: plush, name: name, key: key, BASE: BASE };
+})();
+</script>
 </head>
 <body>
 <canvas id="gl" tabindex="-1"></canvas>
@@ -9894,13 +9922,16 @@ html.ez-ra-flow .sub { display: none !important; }
 }
 @media (orientation: landscape) and (max-height: 520px) { .ezRA.ezRA-flow { width: min(100%, 560px); margin: 2px auto 2px; } .ezRA.ezRA-flow .ezRAt { max-height: 3.2em; } }
 @media (prefers-reduced-motion: reduce) { .ezRA, .ezW { transition: none; } .ezRA.waiting, .ezRA.pop { animation: none; } }
+
+/* Dec 13, 2026: stuffie art in the speaker badge */
+.ezRAe img { width: 92%; height: 92%; object-fit: contain; object-position: 50% 100%; }
 </style>
 <script id="ezRaJs">/* EzraWorld Mommy Bear read-along (Dec 12, 2026): a big, warm reading bar. While a line is spoken aloud every word lights up in turn,
    so Ezra can learn to read by following Mommy Bear's voice. Tap the bar to hear the line again.
    Words follow the voice's own word marks (onboundary) when the phone sends them, otherwise a smooth timer weighted by word length. */
 (function () {
   if (window.EZReadAlong) return;
-  var WHO = { bear: ["\u{1F43B}", "Mommy Bear"], me: ["\u{1F43B}", "Mommy Bear"], chomper: ["\u{1F996}", "Chomper"], elafee: ["\u{1F418}", "Elafee"], spiny: ["\u{1F995}", "Spiny"], benny: ["\u{1F436}", "Benny"], flash: ["\u26A1", "Flash"], kid: ["\u{1F9D2}", "Ezra"] };
+  var WHO = { bear: ["\u{1F43B}", "Mommy Bear"], me: ["\u{1F43B}", "Mommy Bear"], chomper: ["\u{1F996}", "Chomper"], elafee: ["\u{1F418}", "Elafee"], spiny: ["\u{1F995}", "Spiney"], benny: ["\u{1F436}", "Benny"], flash: ["\u26A1", "Flash"], kid: ["\u{1F9D2}", "Ezra"] };
   var bar = null, badgeEl = null, nameEl = null, txtEl = null, words = [], text = "", curWho = "bear", replayFn = null, act = -1, cfg = null, raf = 0, hideT = 0, lastTapAt = 0, enabled = true, begun = 0;
   var now = function () { return Date.now(); };
   function mount() {
@@ -9941,7 +9972,7 @@ html.ez-ra-flow .sub { display: none !important; }
     stopLoop(); cfg = null; clearTimeout(hideT); begun = now();
     var same = text === o.text && words.length;
     text = o.text; curWho = o.who || "bear"; replayFn = o.replay || null;
-    var w = WHO[curWho] || WHO.bear; badgeEl.textContent = w[0]; nameEl.textContent = w[1];
+    var w = WHO[curWho] || WHO.bear; if (window.EZArt && EZArt.has(curWho)) badgeEl.innerHTML = EZArt.tag(curWho, "ezBob ezSlow", 54); else badgeEl.textContent = w[0]; nameEl.textContent = w[1];
     if (!same || bar.classList.contains("done")) {
       txtEl.textContent = ""; words = []; txtEl.scrollTop = 0;
       var re = /\S+/g, m, last = 0;
@@ -10272,6 +10303,8 @@ html.ez-touch #ezTalk.near span { font-size: 17px; }
 .ezVRow.ezv-flk .ezVBtn.talk { width: 58px; height: 58px; border-width: 3px; } .ezVRow.ezv-flk .ezVBtn.talk .ic { font-size: 22px; } .ezVRow.ezv-flk .ezVBtn.talk .lb { font-size: 10px; }
 .ezVRow.ezv-flk .ezVBtn.hear { width: 54px; height: 54px; border-width: 2px; } .ezVRow.ezv-flk .ezVBtn.hear .ic { font-size: 18px; } .ezVRow.ezv-flk .ezVBtn.hear .lb { font-size: 9px; }
 .ezVRow.ezv-flk .ezVBtn.pics { width: 50px; height: 50px; border-width: 2px; } .ezVRow.ezv-flk .ezVBtn.pics .ic { font-size: 19px; } .ezVRow.ezv-flk .ezVBtn.pics .lb { font-size: 9px; }
+
+.ezBubArt{display:inline-block !important;width:34px;height:34px;vertical-align:middle;margin:-6px 2px -4px 0}
 </style>
 <script id="ezVoiceJs">/* EzraWorld voice engine (EB-2, Dec 12, 2026): read everything aloud, "Hear again", and talk back with the microphone.
    One speech owner (priority queue, iOS-safe timers), one reused SpeechRecognition object, picture quick-replies that always work.
@@ -10295,12 +10328,12 @@ html.ez-touch #ezTalk.near span { font-size: 17px; }
   /* ---------------- characters ---------------- */
   var CHAR = {
     chomper: { n: "Chomper", p: 0.9, e: "\u{1F996}" }, elafee: { n: "Elafee", p: 1.2, e: "\u{1F418}" }, bear: { n: "Mommy Bear", p: 1.05, e: "\u{1F43B}" },
-    spiny: { n: "Spiny", p: 1.0, e: "\u{1F995}" }, benny: { n: "Benny", p: 1.15, e: "\u{1F436}" }, flash: { n: "Flash", p: 1.1, e: "\u26A1" }, me: { n: "", p: 1.1, e: "\u{1F996}" }, kid: { n: "", p: 1.3, e: "\u{1F9D2}" }
+    spiny: { n: "Spiney", p: 1.0, e: "\u{1F995}" }, benny: { n: "Benny", p: 1.15, e: "\u{1F436}" }, flash: { n: "Flash", p: 1.1, e: "\u26A1" }, me: { n: "", p: 1.1, e: "\u{1F996}" }, kid: { n: "", p: 1.3, e: "\u{1F9D2}" }
   };
   function whoFromName(s) {
     s = String(s || "").toLowerCase();
     if (/chomper/.test(s)) return "chomper"; if (/elafee/.test(s)) return "elafee"; if (/mommy bear|mama bear|mamma bear|momma bear|mother bear|mom bear/.test(s)) return "bear";
-    if (/spiny/.test(s)) return "spiny"; if (/benny/.test(s)) return "benny"; if (/flash/.test(s)) return "flash"; return null;
+    if (/spiny|spiney/.test(s)) return "spiny"; if (/benny/.test(s)) return "benny"; if (/flash/.test(s)) return "flash"; return null;
   }
 
   /* ---------------- text cleaning (phone wording) ---------------- */
@@ -10325,9 +10358,9 @@ html.ez-touch #ezTalk.near span { font-size: 17px; }
     return t;
   }
   function detectWho(raw, text) {
-    var m = /^\s*(Chomper|Elafee|Mommy Bear|Benny|Spiny|Flash)\s*:/i.exec(text);
+    var m = /^\s*(Chomper|Elafee|Mommy Bear|Benny|Spiny|Spiney|Flash)\s*:/i.exec(text);
     if (m) return { who: whoFromName(m[1]), text: text.slice(m[0].length).trim() };
-    m = /\bI'?m (Chomper|Elafee|Mommy Bear|Spiny|Benny)\b/i.exec(text); if (m) return { who: whoFromName(m[1]), text: text };
+    m = /\bI'?m (Chomper|Elafee|Mommy Bear|Spiny|Spiney|Benny)\b/i.exec(text); if (m) return { who: whoFromName(m[1]), text: text };
     return { who: null, text: text };
   }
 
@@ -10658,7 +10691,7 @@ html.ez-touch #ezTalk.near span { font-size: 17px; }
   function setBubble(who, text, small) {
     if (!uiBubble) return;
     var c = CHAR[who] || CHAR.me;
-    uiBubble.innerHTML = (c.n ? "<b>" + c.e + " " + c.n + ":</b> " : "") + escapeHtml(text) + (small ? "" : "");
+    uiBubble.innerHTML = (c.n ? "<b>" + (window.EZArt && EZArt.has(who) ? EZArt.tag(who, "ezBubArt", 40) : c.e) + " " + c.n + ":</b> " : "") + escapeHtml(text) + (small ? "" : "");
   }
   function escapeHtml(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
   function openSheet(msg) {

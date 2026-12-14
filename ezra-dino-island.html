@@ -684,6 +684,34 @@ html:has(#ovGift.open) #bhvPath{display:none!important}
   window.EZ_AUDIO = { mic: function (on) { micMode = !!on; session(); if (!on) { resumeAll(); silentMedia(); } }, session: function () { try { return navigator.audioSession ? navigator.audioSession.type : null; } catch (e) { return null; } }, contexts: function () { return made.map(function (c) { return c.state; }); }, unlocked: function () { return unlocked; } };
 })();
 </script>
+<script id="ezArtJs">/* EzraWorld stuffie art (Dec 13, 2026, Amanda approved): Mommy Bear, Chomper, Elafee and Spiney drawn as cartoon pictures instead of emoji / SVG faces.
+   PRIVATE to Ezra's own app: these are his real stuffies. Loaded in <head> on every page so any script can use window.EZArt.
+   Pictures: art/<name>-512.webp and art/<name>-256.webp (transparent cut-outs, feet on the bottom edge). Gentle idle motion only (no flashing). */
+(function () {
+  if (window.EZArt) return;
+  var BASE = "art/";
+  var FILE = { bear: "bear", mommybear: "bear", me: "bear", chomper: "chomper", dino: "chomper", elafee: "elafee", spiny: "spiney", spiney: "spiney" };
+  var NAME = { bear: "Mommy Bear", chomper: "Chomper", elafee: "Elafee", spiney: "Spiney" };
+  function key(k) { return FILE[k] === "bear" ? "bear" : FILE[k]; }
+  function has(k) { return !!FILE[k]; }
+  function src(k, px) { return BASE + FILE[k] + "-" + ((px || 0) >= 110 ? 512 : 256) + ".webp"; }
+  function name(k) { return NAME[key(k)] || ""; }
+  /* <img> tag: cls = extra classes, px = the CSS size it will be shown at (picks the 256 or 512 file) */
+  function tag(k, cls, px) { return "<img class='ezArt " + (cls || "") + "' src='" + src(k, px) + "' alt='" + name(k) + "' draggable='false'>"; }
+  /* drop-in for the old plush(kind, px, mood) drawings on the Start page */
+  function plush(k, px, mood) { px = px || 90; return "<img class='ezArt ezPlushArt ezBob ez-" + key(k) + (mood ? " ez-mood-" + mood : "") + "' src='" + src(k, px * 2) + "' width='" + px + "' height='" + px + "' style='width:" + px + "px;height:" + px + "px' alt='" + name(k) + "' draggable='false'>"; }
+  var css = ".ezArt{display:block;object-fit:contain;object-position:50% 100%;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-user-drag:none;pointer-events:none}" +
+    ".ezPlushArt{display:inline-block;vertical-align:bottom}" +
+    ".ezBob{transform-origin:50% 100%;animation:ezBob 3.2s ease-in-out infinite}" +
+    ".ezBob.ezSlow{animation-duration:4.4s}.ezBob.ezLate{animation-delay:-1.4s}.ezBob.ezLater{animation-delay:-2.3s}" +
+    "@keyframes ezBob{0%,100%{transform:translateY(0) scale(1,1)}50%{transform:translateY(-2.5%) scale(1.012,1.022)}}" +
+    "@media (prefers-reduced-motion:reduce){.ezBob{animation:none}}";
+  var st = document.createElement("style"); st.id = "ezArtCss"; st.textContent = css; (document.head || document.documentElement).appendChild(st);
+  /* warm the cache so pictures pop in at once */
+  try { ["bear", "chomper", "elafee", "spiney"].forEach(function (f) { var i = new Image(); i.src = BASE + f + "-256.webp"; }); } catch (e) {}
+  window.EZArt = { has: has, src: src, tag: tag, plush: plush, name: name, key: key, BASE: BASE };
+})();
+</script>
 </head>
 <body>
 <canvas id="view"></canvas>
@@ -13725,6 +13753,10 @@ html.ez-fc-show #ezFCFx { display: block; }
 #ezTalk.ezFCpulse { animation: ezFCtalk .8s ease-in-out infinite; box-shadow: 0 6px 0 #a82a68, 0 0 0 7px rgba(255,226,122,.95), 0 0 28px #ffe27a; }
 @keyframes ezFCtalk { 50% { transform: scale(1.14); } }
 @media (prefers-reduced-motion: reduce) { #ezFC, #ezFC.on, #ezFCArrow { animation: none; } }
+
+/* Dec 13, 2026: Chomper's cartoon picture (his head) on the Find Chomper button */
+#ezFC .ezFCface { overflow: hidden; border-radius: 50%; }
+#ezFC .ezFCface img.ezFCart { width: 100%; height: 100%; transform: scale(1.75); transform-origin: 50% 16%; object-position: 50% 0; }
 /* EzraWorld Dino Island pals cards (Dec 12, 2026): preschool, big buttons, always below Mommy Bear's read-along bar */
 #ezPal { position: fixed; inset: 0; z-index: 152; display: none; background: rgba(8, 30, 40, .18); font-family: 'Century Gothic', 'Avenir Next', 'Trebuchet MS', 'Segoe UI', system-ui, Arial, sans-serif; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 #ezPal.open { display: block; }
@@ -13944,6 +13976,7 @@ html.ez-toon #topright .row2:first-child b { color: #3a2600; }
 html.ez-toon #topright .row2.ezCoinPop { animation: ezCoinPop .45s ease-out; }
 @keyframes ezCoinPop { 0% { transform: scale(1); } 35% { transform: scale(1.14); filter: brightness(1.15); } 100% { transform: scale(1); } }
 html.ez-toon #topright .bar { box-shadow: 0 0 0 2px #2b2350; }
+/* Dino Island stuffie friends: all drawing is in the 3D scene (billboard sprites); nothing extra on screen. */
 </style>
 <script id="ezMobileJs">
 /* EzraWorld phone helpers (Dec 11, 2026): touch detection, Home link, grown-up press-and-hold, no double-tap zoom. Keyboard and mouse keep working exactly as before. */
@@ -14132,7 +14165,7 @@ html.ez-toon #topright .bar { box-shadow: 0 0 0 2px #2b2350; }
 
   var btn = document.createElement("button");
   btn.type = "button"; btn.id = "ezFC"; btn.setAttribute("aria-label", "Find Chomper"); btn.setAttribute("data-ez-avoid", "");
-  btn.innerHTML = "<span class='ezFCface'>" + FACE + "</span><span class='ezFCmag'>" + MAG + "</span><span class='ezFCx'>&#10005;</span><span class='ezFClab'>Find Chomper!</span>";
+  btn.innerHTML = "<span class='ezFCface'>" + (window.EZArt ? EZArt.tag("chomper", "ezFCart", 110) : FACE) + "</span><span class='ezFCmag'>" + MAG + "</span><span class='ezFCx'>&#10005;</span><span class='ezFClab'>Find Chomper!</span>";
   var arrow = document.createElement("div"); arrow.id = "ezFCArrow";
   arrow.innerHTML = "<div id='ezFCRot'>" + ARW + "</div><span id='ezFCmini'>" + FACE + "</span>";
   var pill = document.createElement("div"); pill.id = "ezFCPill";
@@ -14661,6 +14694,7 @@ html.ez-toon #topright .bar { box-shadow: 0 0 0 2px #2b2350; }
     if (!playing() || ST.open) return null;
     var best = null, bs = 1;
     for (var k in PL) { var s = screenPos(k); if (!s || s.d > 14) continue; var q = Math.hypot(s.x - x, s.y - y) / s.rad; if (q < bs) { bs = q; best = k; } }
+    if (best) { try { var fh = window.EZFriends && EZFriends.hitTest(x, y); if (fh && fh.d < screenPos(best).d) return null; } catch (eF) {} }   /* a stuffie friend in front of a baby pal gets the tap */
     if (best) { ST.taps3d++; PL[best].act(); }
     return best;
   }
@@ -15221,6 +15255,7 @@ html.ez-toon #topright .bar { box-shadow: 0 0 0 2px #2b2350; }
       if (!tp || e.pointerId !== tp.id) return; var d = Math.hypot(e.clientX - tp.x, e.clientY - tp.y), dt = performance.now() - tp.t, x = e.clientX, y = e.clientY; tp = null;
       if (d >= 16 || dt >= 500 || !active() || !home()) return;
       var s = screenPos(); if (!s || s.d > 14 || Math.hypot(s.x - x, s.y - y) > s.rad) return;
+      try { var fh = window.EZFriends && EZFriends.hitTest(x, y); if (fh && fh.d < s.d) return; } catch (eF) {}   /* a stuffie friend standing in front of the nest gets the tap */
       setTimeout(function () { if (!V.open && !palOpen()) { V.taps3d = (V.taps3d || 0) + 1; openNest(); } }, 0);
     }, true);
     function openNest() { act("nest"); snd("chime"); if (V.q && !V.earn && V.view === null) {} startQuiz(false); }
@@ -15253,6 +15288,242 @@ html.ez-toon #topright .bar { box-shadow: 0 0 0 2px #2b2350; }
   window.EZEggs = {
     state: function () { return { open: V.open, view: V.view, prog: V.prog, earn: V.earn, q: V.q ? { mode: V.q.mode, ask: V.q.ask, ans: V.q.ans, opts: V.q.opts.map(function (o) { return o.i; }), ch: V.q.ch } : null, busy: V.busy, taps: V.taps, egg: V.egg, said: said.slice(), snd: sndLog.slice(), acts: V.acts.slice(), err: V.err || null, taps3d: V.taps3d || 0, save: load() }; },
     open: function (v) { if (v === "dinos") showDinos(); else if (v === "hatch") startHatch(); else if (v === "care") showCare(); else startQuiz(v === "earn"); }, close: close, lines: LN, dinos: DINOS, art: dinoArt, alike: alike, key: KEY
+  };
+})();
+
+/* EzraWorld Dino Island stuffie friends (Dec 13, 2026, Amanda approved the cartoon art; Ezra's favorite game is Island Saver, where friendly critters wander around).
+   PRIVATE to Ezra's own app: Mommy Bear, Chomper, Elafee and Spiney are his real stuffies.
+   - Chomper walks beside Ezra (the game's own follower; his blocky body is hidden and the picture is attached to him).
+   - Elafee and Mommy Bear stand by the campfire where the game already keeps them (their pictures replace the blocky bodies; the game's HUG / TALK buttons still work).
+   - Spiney is new: he wanders slowly on the grass east of the doorway, away from the Egg Nest, the pals and the path to the campfire.
+   Walk up (or tap one on the screen): the friend waves and bounces, little hearts pop, and a short kind line is said in Mommy Bear's recorded voice
+   with the word-by-word read-along (the speaker badge shows the friend's picture). Nothing flashes; nothing blocks the way (they are pictures, not walls).
+   Billboard sprites only: 4 sprites + 4 soft shadows, so Low and Medium stay smooth. */
+(function () {
+  var DW = window.__DW; if (!DW || window.EZFriends || typeof THREE === "undefined" || !window.EZArt) return;
+  var LINES = {"bear": ["Hi Ezra! I love you to the moon and back!", "You are safe and loved, Ezra!", "I am so proud of you, Ezra!"], "elafee": ["Toot toot! Hi Ezra, you are my best friend!", "Gentle hugs are my favorite!", "You are so kind, Ezra!"], "chomper": ["Rawr! Hi Ezra! Let's go on an adventure!", "I am so happy you are here!", "You are so brave, Ezra!"], "spiny": ["Hi Ezra! I'm Spiney. Merry dino Christmas!", "Ho ho ho! Let's be kind and brave today!", "Wow, you are a super explorer, Ezra!"]};
+  var T3 = THREE, player = DW.player, npc = DW.npc, ui = DW.ui, TAU = Math.PI * 2;
+  /* world height of each picture (blocks), and how much bigger than its content the square image is (Spiney is wide) */
+  var DEF = {
+    chomper: { art: "chomper", h: 1.35, sq: 1.0, name: "Chomper" },
+    elafee: { art: "elafee", h: 1.5, sq: 1.0, name: "Elafee" },
+    bear: { art: "bear", h: 1.65, sq: 1.0, name: "Mommy Bear" },
+    spiny: { art: "spiney", h: 1.3, sq: 1.157, name: "Spiney" }
+  };
+  var ORDER = ["chomper", "elafee", "bear", "spiny"];
+  var ST = { acts: [], said: [], taps: 0, err: null, greets: 0 };
+  var F = {}, scene = null, G = null, tex = {}, FX = [], texFx = {}, lastLine = 0, cyc = {};
+  function now() { return performance.now() / 1000; }
+  function home() { try { return DW.home ? !!DW.home() : true; } catch (e) { return false; } }
+  function playing() { var ok = false; try { ok = !!(ui.started && DW.active() && home()); } catch (e) {} return ok; }
+  function talking() { try { return !!((window.EZClips && EZClips.playing()) || (window.EZVoice && EZVoice.isSpeaking())); } catch (e) { return false; } }
+  function overlayOpen() { var c = document.documentElement.className || ""; return /ezPalOpen|ezEggOpen/.test(c); }
+  function gy(x, z) { try { var y = DW.groundY(Math.floor(x), Math.floor(z), 6.5); return typeof y === "number" && isFinite(y) ? y : 4; } catch (e) { return 4; } }
+  function act(n) { ST.acts.push(n); if (ST.acts.length > 30) ST.acts.shift(); }
+
+  /* ---------------- pictures (billboard sprites) ---------------- */
+  function loadTex(k) {
+    var d = DEF[k], img = new Image();
+    img.onload = function () {
+      var cv = document.createElement("canvas"); cv.width = img.naturalWidth || 512; cv.height = img.naturalHeight || 512; cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height); var t = new T3.CanvasTexture(cv); if (T3.SRGBColorSpace) t.colorSpace = T3.SRGBColorSpace; else if (T3.sRGBEncoding) t.encoding = T3.sRGBEncoding;
+      t.anisotropy = 4; t.needsUpdate = true; tex[k] = t;
+      if (F[k] && F[k].sprite) { F[k].sprite.material.map = t; F[k].sprite.material.needsUpdate = true; F[k].sprite.visible = true; }
+    };
+    img.src = EZArt.src(d.art, 512);
+  }
+  function mkFriend(k) {
+    var d = DEF[k], g = new T3.Group(), S = d.h * d.sq;
+    var mat = new T3.SpriteMaterial({ map: tex[k] || null, transparent: false, alphaTest: 0.4, depthWrite: true });
+    var sp = new T3.Sprite(mat); sp.center.set(0.5, 0); sp.scale.set(S, S, 1); sp.visible = !!tex[k]; sp.renderOrder = 2; g.add(sp);
+    var rr = 0.5 * d.h * 0.62, sh = new T3.Mesh(new T3.CylinderGeometry(rr, rr, 0.01, 20), new T3.MeshBasicMaterial({ color: 0x1c2a1a, transparent: true, opacity: 0.26, depthWrite: false }));
+    sh.position.y = 0.03; sh.scale.set(1, 1, 0.7); g.add(sh);
+    return { k: k, g: g, sprite: sp, shadow: sh, S: S, d: d, hop: -9, wave: -9, flip: 1, last: -999, nearT: 0, phase: Math.random() * TAU };
+  }
+  var texH = null;
+  function heartTex(kind) {
+    if (texFx[kind]) return texFx[kind];
+    var cv = document.createElement("canvas"); cv.width = cv.height = 64; var x = cv.getContext("2d"); x.translate(32, 32); x.lineWidth = 4; x.strokeStyle = "#fff";
+    if (kind === "star") { x.fillStyle = "#ffd23a"; x.beginPath(); for (var i = 0; i < 10; i++) { var r = i % 2 ? 11 : 26, a = i * Math.PI / 5 - Math.PI / 2; x.lineTo(Math.cos(a) * r, Math.sin(a) * r); } x.closePath(); x.fill(); x.stroke(); }
+    else { x.fillStyle = "#ff5a9d"; x.beginPath(); x.moveTo(0, 22); x.bezierCurveTo(-34, 0, -20, -28, 0, -10); x.bezierCurveTo(20, -28, 34, 0, 0, 22); x.fill(); x.stroke(); }
+    return (texFx[kind] = new T3.CanvasTexture(cv));
+  }
+  function burst(kind, x, y, z, n) {
+    if (!G) return;
+    for (var i = 0; i < n; i++) {
+      var s = new T3.Sprite(new T3.SpriteMaterial({ map: heartTex(kind), transparent: true, depthTest: false, depthWrite: false })); s.renderOrder = 998;
+      var a = Math.random() * TAU, sp = 0.25 + Math.random() * 0.35; s.position.set(x + Math.cos(a) * 0.2, y, z + Math.sin(a) * 0.2); s.scale.set(0.26, 0.26, 0.26); G.add(s);
+      FX.push({ s: s, vx: Math.cos(a) * sp, vy: 0.9 + Math.random() * 0.6, vz: Math.sin(a) * sp, life: 1.4 + Math.random() * 0.4, age: 0 });
+    }
+  }
+  function ac() { var c = null; try { c = DW.actx(); } catch (e) {} if (!c && window.EZClips) { try { c = EZClips.ctx(); } catch (e) {} } if (c && c.state === "suspended") { try { c.resume(); } catch (e) {} } return c; }
+  function pop() {
+    var c = ac(); if (!c) return; try {
+      var t = c.currentTime + 0.01; [[523, 0], [784, 0.09]].forEach(function (p) { var o = c.createOscillator(), g = c.createGain(); o.type = "sine"; o.frequency.setValueAtTime(p[0], t + p[1]); o.frequency.exponentialRampToValueAtTime(p[0] * 1.4, t + p[1] + 0.12);
+        g.gain.setValueAtTime(0.0001, t + p[1]); g.gain.exponentialRampToValueAtTime(0.09, t + p[1] + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t + p[1] + 0.22); o.connect(g); g.connect(c.destination); o.start(t + p[1]); o.stop(t + p[1] + 0.26); });
+    } catch (e) {}
+  }
+
+  /* ---------------- where they live ---------------- */
+  var NEST_ETC = [[24.2, 17.4, 3.2], [22.2, 19.6, 2.4], [24.0, 21.0, 2.2], [25.4, 20.0, 2.2], [27.4, 20.6, 2.4], [28.0, 18.5, 2.2], [24.5, 23.5, 3.0], [24.5, 18.2, 2.4], [24.5, 21.5, 1.6]];
+  var WANDER = { cx: 31.2, cz: 31.0, r: 3.0 };
+  function pathBlocked(x, z) {       /* the walk from the doorway down to the campfire and plaza stays clear */
+    if (x > 20.2 && x < 28.8 && z > 25 && z < 40) return true;
+    for (var i = 0; i < NEST_ETC.length; i++) { var e = NEST_ETC[i]; if (Math.hypot(x - e[0], z - e[1]) < e[2]) return true; }
+    return false;
+  }
+  function cellOK(x, z) {
+    if (pathBlocked(x, z)) return false;
+    var y = gy(x, z); if (Math.abs(y - 4) > 0.5) return false;
+    try { if (DW.collides(x, y + 0.05, z)) return false; } catch (e) {}
+    return true;
+  }
+  /* attach to the game's own characters */
+  function sync() {
+    var scn = scene; if (!scn) return;
+    /* Chomper: child of the game's follower */
+    var ch = npc.chomper;
+    if (ch && (!F.chomper || F.chomper.host !== ch)) {
+      if (F.chomper && F.chomper.g.parent) F.chomper.g.parent.remove(F.chomper.g);
+      var f = mkFriend("chomper"); f.host = ch; F.chomper = f; ch.add(f.g);
+      ch.children.forEach(function (c) { if (c !== f.g && !c.userData.__ezFr) { c.userData.__ezHid = 1; c.visible = false; } });   /* hide the blocky body, paw and tail */
+    }
+    ["elafee", "bear"].forEach(function (k) {
+      var host = k === "elafee" ? npc.elafee : npc.mommybear;
+      if (host && (!F[k] || F[k].host !== host)) {
+        if (F[k] && F[k].g.parent) F[k].g.parent.remove(F[k].g);
+        var f = mkFriend(k); f.host = host; F[k] = f; G.add(f.g); host.visible = false;
+      }
+    });
+    if (!F.spiny) {
+      var s = mkFriend("spiny"); F.spiny = s; G.add(s.g);
+      var tries = 0, x = WANDER.cx, z = WANDER.cz; while (!cellOK(x, z) && tries++ < 40) { x = WANDER.cx + (Math.random() * 2 - 1) * WANDER.r; z = WANDER.cz + (Math.random() * 2 - 1) * WANDER.r; }
+      s.x = x; s.z = z; s.tx = x; s.tz = z; s.mode = "idle"; s.until = now() + 2; s.g.position.set(x, gy(x, z), z);
+    }
+  }
+  function build() {
+    if (G) return true;
+    try { scene = DW.scene ? DW.scene() : null; } catch (e) {}
+    if (!scene) return false;
+    G = new T3.Group(); G.name = "ezFriends"; scene.add(G);
+    ORDER.forEach(loadTex);
+    return true;
+  }
+
+  /* ---------------- speaking ---------------- */
+  function nextLine(k) { var a = LINES[k]; cyc[k] = ((cyc[k] == null ? -1 : cyc[k]) + 1) % a.length; return a[cyc[k]]; }
+  function sayFor(k) {
+    var t = nextLine(k); ST.said.push(k + ": " + t); if (ST.said.length > 20) ST.said.shift(); lastLine = now();
+    try { if (window.EZVoice) window.EZVoice.say(t, { who: k, kind: "reply", force: true }); } catch (e) {}
+    return t;
+  }
+  function greet(k, how) {
+    var f = F[k]; if (!f) return false; var t = now();
+    f.hop = t; f.wave = t; f.last = t; act(how + ":" + k); ST.greets++;
+    pop(); var p = f.g.getWorldPosition(new T3.Vector3()); burst("heart", p.x, p.y + f.d.h * 0.9, p.z, 5);
+    if (how === "near" || !talking()) sayFor(k);
+    return true;
+  }
+
+  /* ---------------- per-frame ---------------- */
+  var lastT = now();
+  function camRight() { try { var c = DW.camera(); return new T3.Vector3().setFromMatrixColumn(c.matrixWorld, 0); } catch (e) { return new T3.Vector3(1, 0, 0); } }
+  function frame() { requestAnimationFrame(frame); try { frame0(); } catch (e) { if (!ST.err) { ST.err = String(e && e.message || e); try { console.warn("friends", ST.err); } catch (x) {} } } }
+  function frame0() {
+    var t = now(), dt = Math.min(0.05, t - lastT); lastT = t;
+    if (!G && !build()) return;
+    var on = home(); G.visible = on;
+    if (scene && G.parent !== scene) scene.add(G);
+    sync();
+    var px = player.pos.x, pz = player.pos.z, right = camRight();
+    for (var i = 0; i < ORDER.length; i++) {
+      var k = ORDER[i], f = F[k]; if (!f) continue;
+      var host = f.host;
+      /* position: Elafee / Mommy Bear follow the game's character (campfire spots); Spiney wanders; Chomper is a child of the follower */
+      if (k === "elafee" || k === "bear") {
+        f.g.visible = on && !!host && !!host.parent;
+        if (host) f.g.position.set(host.position.x, host.position.y, host.position.z);
+      } else if (k === "spiny") {
+        wander(f, t, dt, px, pz, right);
+      }
+      if (k === "chomper") f.g.visible = true;
+      /* idle breathing + hop + wave (all gentle) */
+      var th = t - f.hop, tw = t - f.wave, bob = Math.sin(t * 2.0 + f.phase);
+      var hop = th < 0.9 ? Math.abs(Math.sin(th / 0.9 * Math.PI * 2)) * 0.32 * f.d.h : 0;
+      var walkBob = k === "spiny" && f.mode === "walk" ? Math.abs(Math.sin(t * 6)) * 0.07 : 0;
+      var squash = th < 0.9 ? 1 - Math.abs(Math.cos(th / 0.9 * Math.PI * 2)) * 0.06 : 1;
+      f.sprite.position.y = hop + walkBob + bob * 0.015;
+      f.sprite.scale.set(f.S * f.flip * (2 - squash) * (1 + bob * 0.008), f.S * squash * (1 + bob * 0.014), 1);
+      f.sprite.material.rotation = tw < 1.7 ? Math.sin(tw * 9) * 0.16 * Math.max(0, 1 - tw / 1.7) : bob * 0.012;
+      /* shadow follows the ground */
+      f.shadow.scale.set(1 - hop * 0.25, 1, 0.7 * (1 - hop * 0.25)); f.shadow.material.opacity = 0.26 - hop * 0.15;
+      /* a friend says hello when Ezra walks up and stays a moment (Chomper is always beside him, so he only answers taps) */
+      if (k !== "chomper" && on && f.g.visible) {
+        var wp = f.g.position, d = Math.hypot(px - wp.x, pz - wp.z);
+        if (d < 2.7) { f.nearT += dt; if (f.nearT > 1.2 && t - f.last > 60 && t - lastLine > 6 && playing() && !overlayOpen() && !talking()) greet(k, "near"); }
+        else f.nearT = 0;
+      }
+    }
+    for (var q = FX.length - 1; q >= 0; q--) { var e = FX[q]; e.age += dt; e.s.position.x += e.vx * dt; e.s.position.y += e.vy * dt; e.s.position.z += e.vz * dt; e.s.material.opacity = Math.max(0, 1 - e.age / e.life); if (e.age >= e.life) { G.remove(e.s); e.s.material.dispose(); FX.splice(q, 1); } }
+  }
+  function wander(f, t, dt, px, pz, right) {
+    var near = Math.hypot(px - f.x, pz - f.z) < 3.2, talk = t - f.wave < 2.2;
+    if (near || talk) { f.mode = "idle"; f.until = Math.max(f.until, t + 1.5); }
+    else if (f.mode === "idle" && t > f.until) {
+      for (var n = 0; n < 14; n++) {
+        var a = Math.random() * TAU, r = Math.random() * WANDER.r, x = WANDER.cx + Math.cos(a) * r, z = WANDER.cz + Math.sin(a) * r;
+        if (Math.hypot(x - px, z - pz) > 1.8 && cellOK(x, z) && Math.hypot(x - f.x, z - f.z) > 1.0) { f.tx = x; f.tz = z; f.mode = "walk"; break; }
+      }
+      if (f.mode !== "walk") f.until = t + 2;
+    }
+    if (f.mode === "walk") {
+      var dx = f.tx - f.x, dz = f.tz - f.z, d = Math.hypot(dx, dz);
+      if (d < 0.1) { f.mode = "idle"; f.until = t + 2.5 + Math.random() * 3; }
+      else {
+        var nx = f.x + dx / d * 0.42 * dt, nz = f.z + dz / d * 0.42 * dt;
+        if (cellOK(nx, nz)) { f.x = nx; f.z = nz; } else { f.mode = "idle"; f.until = t + 1.5; }
+        /* his picture faces left: flip it so he faces where he is walking (as seen from Ezra's camera) */
+        var side = dx * right.x + dz * right.z; if (Math.abs(side) > 0.02) f.flip = side > 0 ? -1 : 1;
+      }
+    }
+    var y = gy(f.x, f.z); f.g.position.set(f.x, y, f.z);
+    f.g.visible = home();
+  }
+  requestAnimationFrame(frame);
+
+  /* ---------------- tap a friend on the screen ---------------- */
+  function screenBox(k) {
+    var f = F[k], cam = null; try { cam = DW.camera(); } catch (e) {} if (!f || !cam || !f.g.visible) return null;
+    var p = f.g.getWorldPosition(new T3.Vector3()), b = p.clone().project(cam), tp = p.clone(); tp.y += f.d.h; tp.project(cam);
+    if (b.z > 1 || b.z < -1) return null;
+    var x = (b.x + 1) / 2 * innerWidth, yb = (1 - b.y) / 2 * innerHeight, yt = (1 - tp.y) / 2 * innerHeight, hh = Math.max(64, yb - yt), d = cam.position.distanceTo(p);
+    if (x < -50 || x > innerWidth + 50 || yb < -50 || yt > innerHeight + 50) return null;
+    return { x: x, yb: yb, yt: yb - hh, w: Math.max(56, hh * (k === "spiny" ? 0.9 : 0.55)), d: d };
+  }
+  /* which friend (if any) is under a screen point; the Egg Nest and the baby pals ignore taps that land on a friend in front of them */
+  function pick(x, y) {
+    if (!playing() || overlayOpen()) return null;
+    var best = null, bd = 1e9;
+    ORDER.forEach(function (k) { var s = screenBox(k); if (!s || s.d > 16) return; if (Math.abs(x - s.x) < s.w / 2 + 6 && y > s.yt - 8 && y < s.yb + 8 && s.d < bd) { bd = s.d; best = k; } });
+    return best ? { k: best, d: bd } : null;
+  }
+  function hitTest(x, y) { try { return pick(x, y); } catch (e) { return null; } }
+  function tapAt(x, y) {
+    var pk = pick(x, y), best = pk && pk.k;
+    if (best) { ST.taps++; greet(best, "tap"); }
+    return best;
+  }
+  var tp = null;
+  function tappable(t) { return t && (t.id === "ezLook" || t.tagName === "CANVAS" || t.id === "ezStickZone" || (t.closest && t.closest("#ezStickZone"))); }
+  document.addEventListener("pointerdown", function (e) { if (overlayOpen() || !tappable(e.target)) { tp = null; return; } tp = { x: e.clientX, y: e.clientY, t: performance.now(), id: e.pointerId }; }, true);
+  document.addEventListener("pointerup", function (e) { if (!tp || e.pointerId !== tp.id) return; var d = Math.hypot(e.clientX - tp.x, e.clientY - tp.y), dt = performance.now() - tp.t, x = e.clientX, y = e.clientY; tp = null; if (d < 16 && dt < 500) tapAt(x, y); }, true);
+
+  window.EZFriends = {
+    state: function () {
+      var o = { built: !!G, visible: !!(G && G.visible), err: ST.err, taps: ST.taps, greets: ST.greets, acts: ST.acts.slice(), said: ST.said.slice(), friends: {} };
+      ORDER.forEach(function (k) { var f = F[k]; if (!f) return; var p = f.g.getWorldPosition(new T3.Vector3()); o.friends[k] = { x: p.x, y: p.y, z: p.z, shown: f.g.visible && !!tex[k], mode: f.mode || "", hostHidden: f.host ? f.host.visible === false : null }; });
+      return o;
+    },
+    screenBox: screenBox, tapAt: tapAt, hitTest: hitTest, greet: greet, lines: LINES, order: ORDER
   };
 })();
 </script>
@@ -15298,13 +15569,16 @@ html.ez-ra-flow .sub { display: none !important; }
 }
 @media (orientation: landscape) and (max-height: 520px) { .ezRA.ezRA-flow { width: min(100%, 560px); margin: 2px auto 2px; } .ezRA.ezRA-flow .ezRAt { max-height: 3.2em; } }
 @media (prefers-reduced-motion: reduce) { .ezRA, .ezW { transition: none; } .ezRA.waiting, .ezRA.pop { animation: none; } }
+
+/* Dec 13, 2026: stuffie art in the speaker badge */
+.ezRAe img { width: 92%; height: 92%; object-fit: contain; object-position: 50% 100%; }
 </style>
 <script id="ezRaJs">/* EzraWorld Mommy Bear read-along (Dec 12, 2026): a big, warm reading bar. While a line is spoken aloud every word lights up in turn,
    so Ezra can learn to read by following Mommy Bear's voice. Tap the bar to hear the line again.
    Words follow the voice's own word marks (onboundary) when the phone sends them, otherwise a smooth timer weighted by word length. */
 (function () {
   if (window.EZReadAlong) return;
-  var WHO = { bear: ["\u{1F43B}", "Mommy Bear"], me: ["\u{1F43B}", "Mommy Bear"], chomper: ["\u{1F996}", "Chomper"], elafee: ["\u{1F418}", "Elafee"], spiny: ["\u{1F995}", "Spiny"], benny: ["\u{1F436}", "Benny"], flash: ["\u26A1", "Flash"], kid: ["\u{1F9D2}", "Ezra"] };
+  var WHO = { bear: ["\u{1F43B}", "Mommy Bear"], me: ["\u{1F43B}", "Mommy Bear"], chomper: ["\u{1F996}", "Chomper"], elafee: ["\u{1F418}", "Elafee"], spiny: ["\u{1F995}", "Spiney"], benny: ["\u{1F436}", "Benny"], flash: ["\u26A1", "Flash"], kid: ["\u{1F9D2}", "Ezra"] };
   var bar = null, badgeEl = null, nameEl = null, txtEl = null, words = [], text = "", curWho = "bear", replayFn = null, act = -1, cfg = null, raf = 0, hideT = 0, lastTapAt = 0, enabled = true, begun = 0;
   var now = function () { return Date.now(); };
   function mount() {
@@ -15345,7 +15619,7 @@ html.ez-ra-flow .sub { display: none !important; }
     stopLoop(); cfg = null; clearTimeout(hideT); begun = now();
     var same = text === o.text && words.length;
     text = o.text; curWho = o.who || "bear"; replayFn = o.replay || null;
-    var w = WHO[curWho] || WHO.bear; badgeEl.textContent = w[0]; nameEl.textContent = w[1];
+    var w = WHO[curWho] || WHO.bear; if (window.EZArt && EZArt.has(curWho)) badgeEl.innerHTML = EZArt.tag(curWho, "ezBob ezSlow", 54); else badgeEl.textContent = w[0]; nameEl.textContent = w[1];
     if (!same || bar.classList.contains("done")) {
       txtEl.textContent = ""; words = []; txtEl.scrollTop = 0;
       var re = /\S+/g, m, last = 0;
@@ -15676,6 +15950,8 @@ html.ez-touch #ezTalk.near span { font-size: 17px; }
 .ezVRow.ezv-flk .ezVBtn.talk { width: 58px; height: 58px; border-width: 3px; } .ezVRow.ezv-flk .ezVBtn.talk .ic { font-size: 22px; } .ezVRow.ezv-flk .ezVBtn.talk .lb { font-size: 10px; }
 .ezVRow.ezv-flk .ezVBtn.hear { width: 54px; height: 54px; border-width: 2px; } .ezVRow.ezv-flk .ezVBtn.hear .ic { font-size: 18px; } .ezVRow.ezv-flk .ezVBtn.hear .lb { font-size: 9px; }
 .ezVRow.ezv-flk .ezVBtn.pics { width: 50px; height: 50px; border-width: 2px; } .ezVRow.ezv-flk .ezVBtn.pics .ic { font-size: 19px; } .ezVRow.ezv-flk .ezVBtn.pics .lb { font-size: 9px; }
+
+.ezBubArt{display:inline-block !important;width:34px;height:34px;vertical-align:middle;margin:-6px 2px -4px 0}
 </style>
 <script id="ezVoiceJs">/* EzraWorld voice engine (EB-2, Dec 12, 2026): read everything aloud, "Hear again", and talk back with the microphone.
    One speech owner (priority queue, iOS-safe timers), one reused SpeechRecognition object, picture quick-replies that always work.
@@ -15699,12 +15975,12 @@ html.ez-touch #ezTalk.near span { font-size: 17px; }
   /* ---------------- characters ---------------- */
   var CHAR = {
     chomper: { n: "Chomper", p: 0.9, e: "\u{1F996}" }, elafee: { n: "Elafee", p: 1.2, e: "\u{1F418}" }, bear: { n: "Mommy Bear", p: 1.05, e: "\u{1F43B}" },
-    spiny: { n: "Spiny", p: 1.0, e: "\u{1F995}" }, benny: { n: "Benny", p: 1.15, e: "\u{1F436}" }, flash: { n: "Flash", p: 1.1, e: "\u26A1" }, me: { n: "", p: 1.1, e: "\u{1F996}" }, kid: { n: "", p: 1.3, e: "\u{1F9D2}" }
+    spiny: { n: "Spiney", p: 1.0, e: "\u{1F995}" }, benny: { n: "Benny", p: 1.15, e: "\u{1F436}" }, flash: { n: "Flash", p: 1.1, e: "\u26A1" }, me: { n: "", p: 1.1, e: "\u{1F996}" }, kid: { n: "", p: 1.3, e: "\u{1F9D2}" }
   };
   function whoFromName(s) {
     s = String(s || "").toLowerCase();
     if (/chomper/.test(s)) return "chomper"; if (/elafee/.test(s)) return "elafee"; if (/mommy bear|mama bear|mamma bear|momma bear|mother bear|mom bear/.test(s)) return "bear";
-    if (/spiny/.test(s)) return "spiny"; if (/benny/.test(s)) return "benny"; if (/flash/.test(s)) return "flash"; return null;
+    if (/spiny|spiney/.test(s)) return "spiny"; if (/benny/.test(s)) return "benny"; if (/flash/.test(s)) return "flash"; return null;
   }
 
   /* ---------------- text cleaning (phone wording) ---------------- */
@@ -15729,9 +16005,9 @@ html.ez-touch #ezTalk.near span { font-size: 17px; }
     return t;
   }
   function detectWho(raw, text) {
-    var m = /^\s*(Chomper|Elafee|Mommy Bear|Benny|Spiny|Flash)\s*:/i.exec(text);
+    var m = /^\s*(Chomper|Elafee|Mommy Bear|Benny|Spiny|Spiney|Flash)\s*:/i.exec(text);
     if (m) return { who: whoFromName(m[1]), text: text.slice(m[0].length).trim() };
-    m = /\bI'?m (Chomper|Elafee|Mommy Bear|Spiny|Benny)\b/i.exec(text); if (m) return { who: whoFromName(m[1]), text: text };
+    m = /\bI'?m (Chomper|Elafee|Mommy Bear|Spiny|Spiney|Benny)\b/i.exec(text); if (m) return { who: whoFromName(m[1]), text: text };
     return { who: null, text: text };
   }
 
@@ -16062,7 +16338,7 @@ html.ez-touch #ezTalk.near span { font-size: 17px; }
   function setBubble(who, text, small) {
     if (!uiBubble) return;
     var c = CHAR[who] || CHAR.me;
-    uiBubble.innerHTML = (c.n ? "<b>" + c.e + " " + c.n + ":</b> " : "") + escapeHtml(text) + (small ? "" : "");
+    uiBubble.innerHTML = (c.n ? "<b>" + (window.EZArt && EZArt.has(who) ? EZArt.tag(who, "ezBubArt", 40) : c.e) + " " + c.n + ":</b> " : "") + escapeHtml(text) + (small ? "" : "");
   }
   function escapeHtml(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
   function openSheet(msg) {
