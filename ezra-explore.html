@@ -41,7 +41,7 @@ canvas#world { display: block; width: 100vw; height: 100vh; }
 #stickZone { position: fixed; z-index: 12; left: calc(14px + var(--safe-l)); bottom: calc(18px + var(--safe-b)); width: 168px; height: 168px; }
 #stick { width: 150px; height: 150px; border-radius: 50%; margin: 9px; background: radial-gradient(circle at 40% 35%, rgba(255,255,255,.55), rgba(40,90,70,.28)); border: 4px solid rgba(255,255,255,.85); position: relative; }
 #knob { position: absolute; left: 50%; top: 50%; width: 68px; height: 68px; margin: -34px 0 0 -34px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff, #7ad0ff 70%, #3a8fd0); box-shadow: 0 4px 0 rgba(20,60,90,.35); border: 3px solid #fff; }
-#lookZone { position: fixed; z-index: 11; right: 0; top: 22%; width: 46%; height: 52%; }
+#lookZone { position: fixed; z-index: 9; inset: 0; }
 #actBtn { position: fixed; z-index: 12; right: calc(16px + var(--safe-r)); bottom: calc(28px + var(--safe-b)); width: 118px; height: 118px; border-radius: 50%; border: 5px solid #fff; cursor: pointer; background: radial-gradient(circle at 35% 30%, #fff6c8, #ffb43a 62%, #f08a12); box-shadow: 0 7px 0 #b35f00; font: 900 18px inherit; color: #5a3200; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
 #actBtn.hot { box-shadow: 0 7px 0 #b35f00, 0 0 0 6px rgba(255, 230, 90, .85), 0 0 22px #ffe27a; }
 #actBtn .em { font-size: 34px; line-height: 1; }
@@ -106,7 +106,7 @@ canvas#world { display: block; width: 100vw; height: 100vh; }
 <div class="overlay open" id="ovTitle">
   <div class="card" id="titleCard">
     <h1>🦖 Ezra's 3D Dino Island 🏝️</h1>
-    <p>Walk the hills, find eggs, fish, follow animal tracks, and ride zip lines. You can level up!</p>
+    <p>Look around the island, find eggs, fish, follow animal tracks, and ride zip lines. You can level up!</p>
     <div class="row"><button type="button" class="bigBtn" id="btnPlay">Let's explore!</button></div>
   </div>
 </div>
@@ -185,7 +185,7 @@ canvas#world { display: block; width: 100vw; height: 100vh; }
 
   var THEMES = {
     classic: { id: "classic", name: "Classic Sunny Island", btn: "☀️ Classic", sky: 0x7ec8f0, fog: 0xb7e4ff, grass: 0x6fcf6a, grass2: 0x57b85a, path: 0xe6c98a, water: 0x3db7e0, sand: 0xf0d48a, greet: "Hi Ezra! Let's explore the sunny 3D island!", egg: 0xffd36a, tree: 0x2f8a3a, accent: 0xffd447 },
-    christmas: { id: "christmas", name: "Christmas / Winter", btn: "🎄 Christmas", sky: 0x7eb4e0, fog: 0xc5e0f2, grass: 0xb7d4e8, grass2: 0xa4c6de, path: 0xe8c878, water: 0x4a92c4, sand: 0xd5e8f4, greet: "Merry Christmas, Ezra! The island is covered in snow and twinkly lights!", egg: 0xff5a6a, tree: 0x1f6b3a, accent: 0xe23b3b },
+    christmas: { id: "christmas", name: "Christmas / Winter", btn: "🎄 Christmas", sky: 0x5aa6de, fog: 0xb7d7ee, grass: 0xc5dff0, grass2: 0x9fc4dc, path: 0xd9a85a, water: 0x3d8fbe, sand: 0xcfe4f2, greet: "Merry Christmas, Ezra! The island is covered in snow and twinkly lights!", egg: 0xff5a6a, tree: 0x1f6b3a, accent: 0xe23b3b },
     valentine: { id: "valentine", name: "Valentine's Day", btn: "💗 Valentine", sky: 0xffc1dc, fog: 0xffe6f2, grass: 0x8fd98a, grass2: 0x74c872, path: 0xf3c6d8, water: 0x6ec4ea, sand: 0xf7d7c4, greet: "Happy Valentine's Day, Ezra! Hearts are hiding all around the island!", egg: 0xff7fbf, tree: 0x3a9a4a, accent: 0xff4f8a },
     easter: { id: "easter", name: "Easter / Spring", btn: "🐰 Easter", sky: 0xb9e4ff, fog: 0xf3ffe0, grass: 0x8ee08a, grass2: 0x79d07a, path: 0xf0d9a0, water: 0x5ec4e8, sand: 0xf6e2b0, greet: "Happy Easter, Ezra! Pastel eggs and spring flowers are waiting!", egg: 0xc9a0ff, tree: 0x3aa34a, accent: 0xc9a0ff },
     july4: { id: "july4", name: "4th of July / Summer", btn: "🎆 July 4", sky: 0x5eb4f0, fog: 0xffe9a0, grass: 0x62c85c, grass2: 0x4fb04c, path: 0xe8c878, water: 0x2aa8d8, sand: 0xf0d080, greet: "Happy 4th of July, Ezra! Stars and sparkles are shining on the island!", egg: 0x4d7dff, tree: 0x2d8a38, accent: 0xe23b3b },
@@ -213,7 +213,7 @@ canvas#world { display: block; width: 100vw; height: 100vh; }
     { id: "zipB", name: "Lookout Zip Line", ax: 18, az: -18, bx: 30, bz: -16, ah: 5.6, bh: 6.8 },
     { id: "zipC", name: "Beach Zip Line", ax: -14, az: 32, bx: 14, bz: 32, ah: 5.2, bh: 5.2 }
   ];
-  var EGG_SPOTS = [[-6, 2], [8, 4], [0, -4], [-12, 12], [12, 14], [-20, -6], [-30, 10], [22, -2], [32, 10], [0, -22], [-8, 36], [28, -10]];
+  var EGG_SPOTS = [[1.6, 10.5], [8, 4], [0, -4], [-12, 12], [12, 14], [-20, -6], [-30, 10], [22, -2], [32, 10], [0, -22], [-8, 36], [28, -10]];
   var EGG_SPOTS_B = [[4, 10], [-4, -8], [-14, 0], [16, 8], [-24, 8], [-32, 2], [24, 12], [34, 2], [-2, -18], [10, -20], [6, 34], [20, -8]];
   var FACTS = [
     "Dinosaurs laid eggs in nests, just like birds do today!",
@@ -294,8 +294,9 @@ canvas#world { display: block; width: 100vw; height: 100vh; }
   if (themePref && THEMES[themePref[1]]) S.themePref = themePref[1];
   var theme = THEMES[S.themePref === "auto" ? autoThemeId() : (THEMES[S.themePref] ? S.themePref : autoThemeId())];
 
-  var player = { x: 0, z: 20, y: 2, yaw: Math.PI, vx: 0, vz: 0 };
-  var camYaw = Math.PI, camPitch = 0.62;
+  var player = { x: 0, z: 16, y: 2, yaw: 0, vx: 0, vz: 0 };
+  var camYaw = 0, camPitch = 0.08;
+  var EYE = 1.55;
   var keys = {}, stick = { on: false, dx: 0, dy: 0, id: null };
   var look = { on: false, id: null, x: 0, y: 0 };
   var started = false, riding = null, near = null;
@@ -371,6 +372,14 @@ canvas#world { display: block; width: 100vw; height: 100vh; }
     cctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
 
+  function makeSky() {
+    var c = document.createElement("canvas"); c.width = 8; c.height = 256;
+    var g = c.getContext("2d"), grd = g.createLinearGradient(0, 0, 0, 256);
+    grd.addColorStop(0, "#3d97d8"); grd.addColorStop(0.45, "#7ec4ee"); grd.addColorStop(1, "#e7f6ff");
+    g.fillStyle = grd; g.fillRect(0, 0, 8, 256);
+    var sky = new THREE.Mesh(new THREE.SphereGeometry(190, 18, 12), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), side: THREE.BackSide, fog: false, depthWrite: false }));
+    sky.name = "skyDome"; scene.add(sky);
+  }
   function makeTerrain() {
     var geo = new THREE.PlaneGeometry(170, 170, 90, 90);
     geo.rotateX(-Math.PI / 2);
@@ -392,12 +401,18 @@ canvas#world { display: block; width: 100vw; height: 100vh; }
     var g1 = new THREE.Color(theme.grass), g2 = new THREE.Color(theme.grass2), sand = new THREE.Color(theme.sand), path = new THREE.Color(theme.path);
     for (var i = 0; i < pos.count; i++) {
       var x = pos.getX(i), z = pos.getZ(i), y = pos.getY(i);
-      var c = (Math.sin(x * 0.3) + Math.cos(z * 0.27) > 0) ? g1 : g2;
-      if (y < 0.85 || z > 36 || islandMask(x, z) < 0.45) c = sand;
-      if (Math.abs(x) < 2.4 && z > -28 && z < 42) c = path;
-      if (Math.abs(z - 4) < 2.2 && x > -28 && x < 28) c = path;
-      if (Math.abs(z + 26) < 2.2 && x > -18 && x < 18) c = path;
-      if (x > 16 && x < 34 && Math.abs(z - 6) < 2.4) c = path;
+      var c = ((Math.sin(x * 0.3) + Math.cos(z * 0.27) > 0) ? g1 : g2).clone();
+      if (y < 0.85 || z > 36 || islandMask(x, z) < 0.45) c = sand.clone();
+      if (Math.abs(x) < 3.1 && z > -28 && z < 42) c = path.clone();
+      if (Math.abs(z - 4) < 2.8 && x > -28 && x < 28) c = path.clone();
+      if (Math.abs(z + 26) < 2.8 && x > -18 && x < 18) c = path.clone();
+      if (x > 16 && x < 34 && Math.abs(z - 6) < 2.8) c = path.clone();
+      var shade = 0.78 + 0.22 * clamp((y + 0.2) / 5.2, 0, 1);
+      if (theme.id === "christmas") {
+        c.r *= shade * 0.96; c.g *= shade * 0.98; c.b *= Math.min(1, shade * 1.06);
+      } else {
+        c.r *= shade; c.g *= shade; c.b *= shade;
+      }
       col.setXYZ(i, c.r, c.g, c.b);
     }
     col.needsUpdate = true;
@@ -429,10 +444,10 @@ canvas#world { display: block; width: 100vw; height: 100vh; }
 
   function makeEggMesh(egg) {
     var g = new THREE.Group();
-    var body = new THREE.Mesh(new THREE.SphereGeometry(0.55, 16, 12), lam(theme.egg, theme.egg));
+    var body = new THREE.Mesh(new THREE.SphereGeometry(0.72, 16, 12), lam(theme.egg, theme.egg));
     body.scale.set(1, 1.28, 1);
     g.add(body);
-    var glow = new THREE.Mesh(new THREE.SphereGeometry(0.85, 12, 10), new THREE.MeshBasicMaterial({ color: 0xfff1a0, transparent: true, opacity: 0.22 }));
+    var glow = new THREE.Mesh(new THREE.SphereGeometry(1.15, 12, 10), new THREE.MeshBasicMaterial({ color: 0xfff1a0, transparent: true, opacity: 0.32 }));
     g.add(glow);
     g.userData.egg = egg;
     themeGroup.add(g);
@@ -519,7 +534,8 @@ canvas#world { display: block; width: 100vw; height: 100vh; }
     }
     makeAnimal("deer", 30, 4); makeAnimal("duck", 24, 10); makeAnimal("bear", 34, 8);
     makeAnimal("turkey", 28, 12); makeDino("trex", 32, -2, 0x5cbc5a); makeDino("tri", 22, -4, 0xd2a15a);
-    makeDino("trex", 6, 18, 0x6ad06a);
+    makeDino("trex", 5.2, 11.5, 0x6ad06a);
+    makeAnimal("deer", -5.5, 11.2);
 
     ZIPS.forEach(function (zp) {
       makeZipTower(zp.ax, zp.az, zp.ah);
@@ -533,9 +549,7 @@ canvas#world { display: block; width: 100vw; height: 100vh; }
     });
 
     playerMesh = new THREE.Group();
-    addMesh(new THREE.SphereGeometry(0.52, 12, 10), lam(0xf6d2b0), 0, 1.55, 0, playerMesh);
-    addMesh(new THREE.CylinderGeometry(0.46, 0.5, 1.0, 10), lam(0x3a7bd5), 0, 0.78, 0, playerMesh);
-    hatMesh = addMesh(new THREE.ConeGeometry(0.46, 0.5, 10), lam(0xffd447), 0, 2.05, 0, playerMesh);
+    playerMesh.visible = false;
     worldGroup.add(playerMesh);
     rebuildThemeBits();
     placeEggs();
@@ -597,7 +611,7 @@ canvas#world { display: block; width: 100vw; height: 100vh; }
     eggList().forEach(function (e) {
       if (eggFound(e.id)) return;
       var m = makeEggMesh(e);
-      m.position.set(e.x, heightAt(e.x, e.z) + 0.7, e.z);
+      m.position.set(e.x, heightAt(e.x, e.z) + 0.85, e.z);
       eggMeshes.push(m);
     });
   }
@@ -794,11 +808,13 @@ canvas#world { display: block; width: 100vw; height: 100vh; }
   }
 
   function updateCamera() {
-    var dist = 11.2, h = 6.2 + camPitch * 5;
-    var cx = player.x + Math.sin(camYaw) * dist;
-    var cz = player.z + Math.cos(camYaw) * dist;
-    camera.position.set(cx, player.y + h, cz);
-    camera.lookAt(player.x, player.y + 1.4, player.z);
+    var eyeY = player.y + EYE + (riding ? 0.35 : 0);
+    var ahead = riding ? 1.4 : 0;
+    var cx = player.x - Math.sin(camYaw) * ahead;
+    var cz = player.z - Math.cos(camYaw) * ahead;
+    camera.position.set(cx, eyeY, cz);
+    var cp = Math.cos(camPitch), sp = Math.sin(camPitch);
+    camera.lookAt(cx - Math.sin(camYaw) * cp, eyeY - sp, cz - Math.cos(camYaw) * cp);
   }
 
   function step() {
@@ -807,10 +823,12 @@ canvas#world { display: block; width: 100vw; height: 100vh; }
     frames += 1;
     if (started && !overlayOpen() && !riding) {
       var ix = 0, iz = 0;
-      if (keys.ArrowLeft || keys.KeyA) ix -= 1;
-      if (keys.ArrowRight || keys.KeyD) ix += 1;
+      if (keys.KeyA) ix -= 1;
+      if (keys.KeyD) ix += 1;
       if (keys.ArrowUp || keys.KeyW) iz -= 1;
       if (keys.ArrowDown || keys.KeyS) iz += 1;
+      if (keys.ArrowLeft) camYaw += dt * 1.6;
+      if (keys.ArrowRight) camYaw -= dt * 1.6;
       ix += stick.dx; iz += stick.dy;
       var mag = Math.hypot(ix, iz); if (mag > 1) { ix /= mag; iz /= mag; mag = 1; }
       if (mag < 0.18) { ix = 0; iz = 0; mag = 0; }
@@ -821,11 +839,7 @@ canvas#world { display: block; width: 100vw; height: 100vh; }
       var nx = player.x + mx * dt, nz = player.z + mz * dt;
       if (walkable(nx, player.z)) player.x = nx;
       if (walkable(player.x, nz)) player.z = nz;
-      if (mag > 0.2) {
-        var want = Math.atan2(mx, mz);
-        player.yaw = want;
-        camYaw += Math.atan2(Math.sin(want + Math.PI - camYaw), Math.cos(want + Math.PI - camYaw)) * Math.min(1, dt * 1.4);
-      }
+      if (mag > 0.2) player.yaw = camYaw;
       player.y = heightAt(player.x, player.z);
       visitAreas();
       near = findNear();
@@ -842,13 +856,14 @@ canvas#world { display: block; width: 100vw; height: 100vh; }
       player.z = aZ + (bZ - aZ) * riding.t;
       player.y = aH + (bH - aH) * riding.t + Math.sin(riding.t * Math.PI) * 1.4;
       camYaw = Math.atan2(aX - bX, aZ - bZ);
+      camPitch = 0.18;
       if (riding.t >= 1) finishZip();
     }
     if (playerMesh) {
       playerMesh.position.set(player.x, player.y, player.z);
       playerMesh.rotation.y = player.yaw;
     }
-    eggMeshes.forEach(function (m, i) { m.position.y = heightAt(m.userData.egg.x, m.userData.egg.z) + 0.7 + Math.sin(t * 3 + i) * 0.12; m.rotation.y = t * 0.8; });
+    eggMeshes.forEach(function (m, i) { m.position.y = heightAt(m.userData.egg.x, m.userData.egg.z) + 0.85 + Math.sin(t * 3 + i) * 0.12; m.rotation.y = t * 0.8; });
     if (snow) {
       var p = snow.geometry.attributes.position;
       for (var i = 0; i < p.count; i++) {
@@ -880,8 +895,8 @@ canvas#world { display: block; width: 100vw; height: 100vh; }
   $("lookZone").addEventListener("pointerdown", function (e) { look.on = true; look.id = e.pointerId; look.x = e.clientX; look.y = e.clientY; $("lookZone").setPointerCapture(e.pointerId); });
   $("lookZone").addEventListener("pointermove", function (e) {
     if (!look.on || e.pointerId !== look.id) return;
-    camYaw -= (e.clientX - look.x) * 0.008;
-    camPitch = clamp(camPitch + (e.clientY - look.y) * 0.004, 0.12, 0.85);
+    camYaw -= (e.clientX - look.x) * 0.007;
+    camPitch = clamp(camPitch + (e.clientY - look.y) * 0.005, -0.55, 0.72);
     look.x = e.clientX; look.y = e.clientY;
   });
   function endLook(e) { if (e && look.id !== null && e.pointerId !== look.id) return; look.on = false; look.id = null; }
@@ -947,6 +962,7 @@ canvas#world { display: block; width: 100vw; height: 100vh; }
   waterMat = new THREE.MeshLambertMaterial({ color: theme.water, transparent: true, opacity: 0.82 });
   resize();
   window.addEventListener("resize", resize);
+  makeSky();
   buildWorld();
   applyTheme(S.themePref, false);
   refreshHud();
@@ -956,15 +972,15 @@ canvas#world { display: block; width: 100vw; height: 100vh; }
 
   window.EZExplore = {
     state: function () {
-      return { started: started, theme: theme.id, themePref: S.themePref, auto: autoThemeId(), xp: S.xp, level: levelInfo(S.xp).cur, eggs: S.eggs.slice(), player: { x: player.x, y: player.y, z: player.z }, riding: !!riding, near: near, fish: S.fish, hunt: S.hunt, areas: S.areas, zips: S.zips, spoken: spoken.slice(), save: S, webgl: webglOk, frames: frames, is3D: true, eggMeshes: eggMeshes.length };
+      return { started: started, theme: theme.id, themePref: S.themePref, auto: autoThemeId(), xp: S.xp, level: levelInfo(S.xp).cur, eggs: S.eggs.slice(), player: { x: player.x, y: player.y, z: player.z }, camera: { x: camera.position.x, y: camera.position.y, z: camera.position.z, yaw: camYaw, pitch: camPitch, eye: EYE, firstPerson: true }, avatarVisible: !!(playerMesh && playerMesh.visible), riding: !!riding, near: near, fish: S.fish, hunt: S.hunt, areas: S.areas, zips: S.zips, spoken: spoken.slice(), save: S, webgl: webglOk, frames: frames, is3D: true, firstPerson: true, eggMeshes: eggMeshes.length };
     },
     start: function () { started = true; $("ovTitle").classList.remove("open"); },
     setTheme: function (id) { applyTheme(id); },
     autoTheme: autoThemeId,
-    teleport: function (x, z) { player.x = x; player.z = z; player.y = heightAt(x, z); camYaw = Math.atan2(-x, -z) + Math.PI; },
+    teleport: function (x, z) { player.x = x; player.z = z; player.y = heightAt(x, z); camYaw = Math.atan2(-x, -z); camPitch = 0.08; },
     findEgg: function () { var e = eggList().filter(function (x) { return !eggFound(x.id); })[0]; if (e) { player.x = e.x; player.z = e.z; player.y = heightAt(e.x, e.z); collectEgg(e); } return e; },
     openFish: openFish, openHunt: openHunt,
-    rideZip: function () { player.x = ZIPS[0].ax; player.z = ZIPS[0].az; player.y = heightAt(player.x, player.z); startZip(ZIPS[0], true); },
+    rideZip: function () { player.x = ZIPS[0].ax; player.z = ZIPS[0].az; player.y = ZIPS[0].ah; camYaw = Math.atan2(ZIPS[0].ax - ZIPS[0].bx, ZIPS[0].az - ZIPS[0].bz); startZip(ZIPS[0], true); },
     addXp: addXp, eggsLeft: function () { return eggList().filter(function (e) { return !eggFound(e.id); }); },
     zips: ZIPS, areas: AREAS,
     reset: function () { S = fresh(); save(); refreshHud(); placeEggs(); },
