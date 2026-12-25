@@ -10,7 +10,8 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
-<title>Start Here - Ezra</title>
+<title>EzraWorld | Dino Island Adventure</title>
+<meta name="description" content="Explore Dino Island with Chomper, collect expedition badges, practice letters, care for dinosaurs, and take peaceful breaks.">
 <style>
 html,body{margin:0;min-height:100%;background:linear-gradient(#cdeeff,#eafff0);font-family:'Century Gothic','Avenir Next','Segoe UI',sans-serif;color:#3a3350}
 main{max-width:1000px;margin:0 auto;padding:84px 20px 60px;text-align:center}
@@ -107,18 +108,34 @@ h1{font-size:46px;margin:0 0 4px;color:#2e7d4f}
 </script>
 </head>
 <body>
-<main>
-<h1>🦖 Ezra's Dino Island 🏝️</h1>
-<p class="sub">Pick a game. Tap a friend to hear hello.</p>
-<div id="friends"></div>
-<div class="games">
-  <a href="ezra-dino-island.html" data-say="Dino Island. Explore, build and play with your friends."><span class="em">🏝️</span>Dino Island<small>explore and build</small></a>
-  <a href="ezra-letters.html" data-say="Letters. Learn letters and their sounds."><span class="em">🔤</span>Letters<small>letters and sounds</small></a>
-  <a href="ezra-typing.html" data-say="Typing. Find the letters on the keyboard."><span class="em">⌨️</span>Typing<small>find the keys</small></a>
-  <a href="ezra-pet-dino.html" data-say="Pet Dinosaur. Hatch an egg, name your dinosaur with your voice, and take care of it."><span class="em">🥚</span>Pet Dinosaur<small>hatch and care</small></a>
-  <a href="ezra-helpers.html#calm" class="ezHelpCard ezCalmCard" data-say="Calm Down."><span class="em">😌</span>Calm Down<small>breathe and hug</small></a>
-  <a href="ezra-helpers.html" class="ezHelpCard" data-say="Mommy Bear Helpers."><span class="em">🐻</span>Mommy Bear Helpers<small>clean up and stories</small></a>
-</div>
+<main class="ez-adventure">
+  <section class="ew-hero" aria-labelledby="ew-title">
+    <div class="ew-hero-content">
+      <p class="ew-brand">EzraWorld</p>
+      <h1 id="ew-title">Dino Island<br>Adventure</h1>
+      <p class="sub">Explore a world of dinosaurs, make discoveries, build your own creations, and earn explorer badges.</p>
+      <div class="ew-actions"><a class="ew-play" id="ewPlay" href="ezra-dino-island.html" data-say="Let's go explore Dino Island!">Play adventure</a><a class="ew-passport" href="ezra-dino-island.html?passport=1">My passport</a></div>
+    </div>
+  </section>
+  <section class="ew-section ew-journey" aria-label="Your expedition progress">
+    <div><div class="ew-next-label">Your next adventure</div><h2 id="ewNextTitle">Meet the island</h2><p id="ewNextDesc">Say hello to Chomper and get ready to explore.</p><div class="ew-progress"><div id="ewProgress" class="ex-meter" role="progressbar" aria-label="Explorer badges" aria-valuemin="0" aria-valuemax="8" aria-valuenow="0"><i></i></div><span id="ewProgressNum">0 of 8 badges</span></div></div>
+    <a class="ew-continue" href="ezra-dino-island.html?passport=1">View expedition</a>
+  </section>
+  <div class="ew-main-grid">
+    <section aria-labelledby="ew-games">
+      <h2 id="ew-games" style="font-size:24px;margin:0 0 12px;letter-spacing:-.04em">More ways to play</h2>
+      <div class="games">
+        <a href="ezra-dino-island.html" data-say="Dino Island. Explore, build and play with your friends."><span class="em" aria-hidden="true">🏝️</span><span><strong>Dino Island</strong><small>Explore and build</small></span></a>
+        <a href="ezra-letters.html" data-say="Letters. Learn letters and their sounds."><span class="em" aria-hidden="true">🔤</span><span><strong>Letters</strong><small>Letters and sounds</small></span></a>
+        <a href="ezra-typing.html" data-say="Typing. Find the letters on the keyboard."><span class="em" aria-hidden="true">⌨️</span><span><strong>Typing</strong><small>Find the keys</small></span></a>
+        <a href="ezra-pet-dino.html" data-say="Pet Dinosaur. Hatch an egg, name your dinosaur with your voice, and take care of it."><span class="em" aria-hidden="true">🥚</span><span><strong>Pet Dinosaur</strong><small>Hatch and care</small></span></a>
+        <a href="ezra-helpers.html#calm" class="ezHelpCard ezCalmCard" data-say="Calm Down."><span class="em" aria-hidden="true">🌿</span><span><strong>Calm Down</strong><small>Breathe and hug</small></span></a>
+        <a href="ezra-helpers.html" class="ezHelpCard" data-say="Mommy Bear Helpers."><span class="em" aria-hidden="true">🐻</span><span><strong>Mommy Bear Helpers</strong><small>Clean up and stories</small></span></a>
+      </div>
+    </section>
+    <aside class="ew-friends" aria-labelledby="ew-friend-title"><h2 id="ew-friend-title">Your friends</h2><p>Tap a friend to hear hello.</p><div id="friends"></div></aside>
+  </div>
+  <p class="ew-foot">Play at your own pace. Your progress stays on this device.</p>
 </main>
 <script>/* ===== SHARED (Ezra's games): read words aloud with the browser's own built-in voice (speechSynthesis).
    Works offline with the voices installed in Windows (for example Microsoft David or Zira).
@@ -1760,4 +1777,4 @@ html.ez-touch #ezTalk.near span { font-size: 17px; }
   V.say(WELCOME, { kind: "ui", who: "bear" });
 })();
 </script>
-</body></html>
+<link rel="stylesheet" href="assets/expedition.css"><link rel="stylesheet" href="assets/home.css"><script src="assets/expedition.js"></script><script src="assets/home.js"></script></body></html>
