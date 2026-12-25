@@ -1,7 +1,7 @@
 {
   "name": "EzraWorld",
   "short_name": "EzraWorld",
-  "description": "Ezra's Dino Island, Letters and Typing games",
+  "description": "Ezra's Explore Island, Letters and Typing games",
   "start_url": "index.html",
   "scope": "./",
   "display": "standalone",

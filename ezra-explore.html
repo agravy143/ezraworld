@@ -1,0 +1,989 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="EzraWorld">
+<meta name="application-name" content="EzraWorld">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#2e7d4f">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<title>Ezra's Explore Island</title>
+<style>
+:root {
+  --ink: #2c3350;
+  --card: #fffaf0;
+  --go: #2fbf71;
+  --gold: #ffd447;
+  --pink: #ff7fbf;
+  --sky: #8fd4ff;
+  --safe-t: env(safe-area-inset-top, 0px);
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  --safe-l: env(safe-area-inset-left, 0px);
+  --safe-r: env(safe-area-inset-right, 0px);
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #7ec8f0; font-family: "Century Gothic", "Avenir Next", "Segoe UI", sans-serif; color: var(--ink); touch-action: none; user-select: none; -webkit-user-select: none; }
+canvas#world { display: block; width: 100vw; height: 100vh; }
+#fx { position: fixed; inset: 0; pointer-events: none; z-index: 8; }
+.hud { position: fixed; z-index: 10; pointer-events: none; }
+.hud > * { pointer-events: auto; }
+#topBar {
+  top: calc(8px + var(--safe-t)); left: calc(8px + var(--safe-l)); right: calc(8px + var(--safe-r));
+  display: flex; gap: 8px; align-items: stretch; flex-wrap: wrap;
+}
+.pill {
+  background: rgba(255,255,255,.92); border: 3px solid #fff; border-radius: 22px;
+  box-shadow: 0 4px 0 rgba(40,60,90,.18); padding: 6px 12px; min-height: 52px;
+  display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 16px;
+}
+#levelPill { flex: 1 1 220px; min-width: 180px; flex-direction: column; align-items: stretch; justify-content: center; gap: 4px; }
+#levelName { font-size: 15px; line-height: 1.1; }
+#xpTrack { height: 12px; border-radius: 8px; background: #e7eef8; overflow: hidden; }
+#xpFill { height: 100%; width: 0; border-radius: 8px; background: linear-gradient(90deg, #ffe14d, #ffb531); transition: width .35s ease; }
+#eggPill { min-width: 92px; justify-content: center; }
+#themeBtn, #homeBtn, #mapBtn {
+  min-width: 56px; min-height: 52px; border: 3px solid #fff; border-radius: 18px; font: 800 15px inherit;
+  background: linear-gradient(180deg, #fff, #ffe9b0); box-shadow: 0 4px 0 #d4a24a; cursor: pointer; padding: 4px 10px;
+}
+#homeBtn { background: linear-gradient(180deg, #fff, #c8f0d4); box-shadow: 0 4px 0 #4aa36a; }
+#mapBtn { background: linear-gradient(180deg, #fff, #cfe8ff); box-shadow: 0 4px 0 #4a86c4; }
+#greet {
+  top: calc(72px + var(--safe-t)); left: 50%; transform: translateX(-50%);
+  background: rgba(255,255,255,.94); border-radius: 18px; padding: 8px 16px; font-weight: 800; font-size: 18px;
+  box-shadow: 0 4px 0 rgba(40,60,90,.15); max-width: min(92vw, 560px); text-align: center; display: none;
+}
+#greet.show { display: block; }
+#stickZone {
+  position: fixed; z-index: 12; left: calc(14px + var(--safe-l)); bottom: calc(18px + var(--safe-b));
+  width: 168px; height: 168px;
+}
+#stick {
+  width: 150px; height: 150px; border-radius: 50%; margin: 9px;
+  background: radial-gradient(circle at 40% 35%, rgba(255,255,255,.55), rgba(40,90,70,.28));
+  border: 4px solid rgba(255,255,255,.85); position: relative;
+}
+#knob {
+  position: absolute; left: 50%; top: 50%; width: 68px; height: 68px; margin: -34px 0 0 -34px;
+  border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff, #7ad0ff 70%, #3a8fd0);
+  box-shadow: 0 4px 0 rgba(20,60,90,.35); border: 3px solid #fff;
+}
+#actBtn {
+  position: fixed; z-index: 12; right: calc(16px + var(--safe-r)); bottom: calc(28px + var(--safe-b));
+  width: 118px; height: 118px; border-radius: 50%; border: 5px solid #fff; cursor: pointer;
+  background: radial-gradient(circle at 35% 30%, #fff6c8, #ffb43a 62%, #f08a12);
+  box-shadow: 0 7px 0 #b35f00; font: 900 18px inherit; color: #5a3200; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 2px;
+}
+#actBtn .em { font-size: 34px; line-height: 1; }
+#actBtn:active { transform: translateY(3px); }
+#hintBar {
+  position: fixed; z-index: 11; left: 50%; bottom: calc(18px + var(--safe-b)); transform: translateX(-50%);
+  background: rgba(255,255,255,.94); border-radius: 18px; padding: 10px 16px; font-weight: 800; font-size: 18px;
+  max-width: min(70vw, 420px); text-align: center; box-shadow: 0 4px 0 rgba(40,60,90,.16); display: none;
+}
+#hintBar.show { display: block; }
+.overlay {
+  position: fixed; inset: 0; z-index: 30; display: none; align-items: center; justify-content: center;
+  background: rgba(20, 40, 60, .45); padding: 12px;
+}
+.overlay.open { display: flex; }
+.card {
+  width: min(640px, 96vw); max-height: min(92vh, 820px); overflow: auto; background: var(--card);
+  border: 4px solid #fff; border-radius: 28px; padding: 16px; box-shadow: 0 12px 40px rgba(20,30,50,.3);
+}
+.card h2 { margin: 0 0 8px; text-align: center; font-size: 28px; }
+.card p { margin: 6px 0; font-size: 20px; font-weight: 700; text-align: center; line-height: 1.35; }
+.row { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 12px; }
+.bigBtn {
+  min-height: 64px; min-width: 120px; padding: 10px 16px; border: 4px solid #fff; border-radius: 20px;
+  font: 900 20px inherit; cursor: pointer; background: linear-gradient(180deg, #8be28b, #33b552);
+  box-shadow: 0 5px 0 #1e7a38; color: #fff;
+}
+.bigBtn.blue { background: linear-gradient(180deg, #7cc8ff, #2f8fff); box-shadow: 0 5px 0 #1d5fb8; }
+.bigBtn.gold { background: linear-gradient(180deg, #ffd86b, #ffaa1f); box-shadow: 0 5px 0 #b97a00; color: #5a3200; }
+.bigBtn.pink { background: linear-gradient(180deg, #ff9ccc, #ff4f9a); box-shadow: 0 5px 0 #c22f72; }
+.bigBtn.quiet { background: linear-gradient(180deg, #fff, #e8eef6); box-shadow: 0 5px 0 #9aa8b8; color: var(--ink); }
+.choiceGrid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 10px; }
+.choice {
+  min-height: 88px; border: 4px solid #fff; border-radius: 22px; background: #fff; cursor: pointer;
+  font: 900 28px inherit; box-shadow: 0 5px 0 #d0c4a8; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+}
+.choice span { font-size: 42px; line-height: 1; }
+.choice small { font-size: 26px; font-weight: 900; }
+#btnFishClose, #btnHuntClose { color: #2c3350; font-size: 20px; min-height: 64px; }
+.choice.hit { box-shadow: 0 0 0 5px #ffd23a, 0 5px 0 #d0c4a8; }
+.choice.miss { animation: shake .45s; }
+@keyframes shake { 0%,100%{transform:none} 25%{transform:translateX(-8px)} 75%{transform:translateX(8px)} }
+#themeGrid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+.themePick { min-height: 64px; border-radius: 18px; border: 3px solid #fff; font: 800 16px inherit; cursor: pointer; background: #fff; box-shadow: 0 4px 0 #c8b48a; }
+.themePick.sel { outline: 4px solid #ffb531; }
+#titleCard { text-align: center; }
+#titleCard h1 { margin: 0; font-size: 34px; color: #2e7d4f; }
+.eggArt { font-size: 84px; line-height: 1; animation: bob 1.2s ease-in-out infinite; }
+@keyframes bob { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-8px)} }
+#levelUpCard { text-align: center; }
+#confetti { position: fixed; inset: 0; pointer-events: none; z-index: 40; }
+#ovLevel { z-index: 36; }
+#snow, #spark { position: fixed; inset: 0; pointer-events: none; z-index: 6; }
+@media (orientation: portrait) {
+  #levelPill { flex-basis: 100%; }
+  #greet { top: calc(168px + var(--safe-t)); }
+  #hintBar { bottom: calc(160px + var(--safe-b)); max-width: 86vw; }
+  .choiceGrid { grid-template-columns: 1fr 1fr; }
+  #actBtn { width: 104px; height: 104px; }
+}
+@media (max-width: 520px) {
+  .pill { font-size: 14px; }
+  #themeBtn, #homeBtn, #mapBtn { font-size: 13px; }
+}
+</style>
+</head>
+<body>
+<canvas id="world"></canvas>
+<canvas id="fx"></canvas>
+<canvas id="snow"></canvas>
+<canvas id="spark"></canvas>
+<canvas id="confetti"></canvas>
+
+<div class="hud" id="topBar">
+  <a class="pill" id="homeBtn" href="index.html" aria-label="Back to games">🏠 Home</a>
+  <div class="pill" id="levelPill">
+    <div id="levelName">Level 1 · Hatchling Scout</div>
+    <div id="xpTrack"><div id="xpFill"></div></div>
+  </div>
+  <div class="pill" id="eggPill">🥚 <span id="eggCount">0/12</span></div>
+  <button type="button" id="mapBtn">🗺️ Map</button>
+  <button type="button" id="themeBtn">🎄 Auto</button>
+</div>
+<div class="hud" id="greet"></div>
+<div id="stickZone"><div id="stick"><div id="knob"></div></div></div>
+<button type="button" id="actBtn"><span class="em">👋</span><span id="actLbl">Look</span></button>
+<div id="hintBar"></div>
+
+<div class="overlay open" id="ovTitle">
+  <div class="card" id="titleCard">
+    <h1>🦖 Ezra's Explore Island 🏝️</h1>
+    <p>Walk around, find eggs, fish, follow animal tracks, and ride zip lines. You can level up!</p>
+    <div class="row"><button type="button" class="bigBtn" id="btnPlay">Let's explore!</button></div>
+  </div>
+</div>
+
+<div class="overlay" id="ovTheme">
+  <div class="card">
+    <h2>Pick a holiday look</h2>
+    <p>Auto follows today's date. You can try any holiday anytime.</p>
+    <div id="themeGrid"></div>
+    <div class="row"><button type="button" class="bigBtn quiet" data-close="ovTheme">Close</button></div>
+  </div>
+</div>
+
+<div class="overlay" id="ovMap">
+  <div class="card">
+    <h2>Island Map</h2>
+    <p>Tap a place to walk there.</p>
+    <div class="choiceGrid" id="mapChoices"></div>
+    <div class="row"><button type="button" class="bigBtn quiet" data-close="ovMap">Close</button></div>
+  </div>
+</div>
+
+<div class="overlay" id="ovEgg">
+  <div class="card" style="text-align:center">
+    <div class="eggArt" id="eggArt">🥚</div>
+    <h2 id="eggTitle">You found an egg!</h2>
+    <p id="eggFact"></p>
+    <div class="row"><button type="button" class="bigBtn gold" id="btnEggOk">Yay!</button></div>
+  </div>
+</div>
+
+<div class="overlay" id="ovFish">
+  <div class="card">
+    <h2>🎣 Fishing Dock</h2>
+    <p id="fishAsk">Catch the right fish!</p>
+    <div class="choiceGrid" id="fishChoices"></div>
+    <p id="fishHint"></p>
+    <div class="row"><button type="button" class="bigBtn quiet" id="btnFishClose">Back to the island</button></div>
+  </div>
+</div>
+
+<div class="overlay" id="ovHunt">
+  <div class="card">
+    <h2>🐾 Nature Trail</h2>
+    <p id="huntAsk">Follow the tracks!</p>
+    <div class="choiceGrid" id="huntChoices"></div>
+    <p id="huntHint"></p>
+    <div class="row"><button type="button" class="bigBtn quiet" id="btnHuntClose">Back to the island</button></div>
+  </div>
+</div>
+
+<div class="overlay" id="ovLevel">
+  <div class="card" id="levelUpCard">
+    <div class="eggArt">⭐</div>
+    <h2 id="lvlTitle">Level up!</h2>
+    <p id="lvlText"></p>
+    <div class="row"><button type="button" class="bigBtn gold" id="btnLvlOk">Hooray!</button></div>
+  </div>
+</div>
+
+<div class="overlay" id="ovDoneEggs">
+  <div class="card" style="text-align:center">
+    <div class="eggArt">🧺</div>
+    <h2>You found every egg!</h2>
+    <p>Want a brand new egg hunt? The eggs will hide in new spots.</p>
+    <div class="row">
+      <button type="button" class="bigBtn gold" id="btnNewHunt">Hide new eggs!</button>
+      <button type="button" class="bigBtn quiet" data-close="ovDoneEggs">Keep exploring</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var KEY = "ezraExplore.v1";
+  var WLD = { w: 2200, h: 1700 };
+  var canvas = document.getElementById("world");
+  var ctx = canvas.getContext("2d");
+  var fx = document.getElementById("fx");
+  var fctx = fx.getContext("2d");
+  var snowC = document.getElementById("snow");
+  var sctx = snowC.getContext("2d");
+  var sparkC = document.getElementById("spark");
+  var pctx = sparkC.getContext("2d");
+  var confC = document.getElementById("confetti");
+  var cctx = confC.getContext("2d");
+
+  var THEMES = {
+    classic: { id: "classic", name: "Classic Sunny Island", btn: "☀️ Classic", sky: ["#7ec8f0", "#c8f0a8"], grass: "#6fcf6a", grass2: "#57b85a", path: "#e6c98a", water: "#3db7e0", sand: "#f0d48a", greet: "Hi Ezra! Let's explore the sunny island!", egg: "🥚", tree: "#2f8a3a", accent: "#ffd447" },
+    christmas: { id: "christmas", name: "Christmas / Winter", btn: "🎄 Christmas", sky: ["#9ec9ef", "#e8f4ff"], grass: "#d9eef8", grass2: "#c5e4f2", path: "#e8eef6", water: "#6aa8d8", sand: "#f4f7fb", greet: "Merry Christmas, Ezra! The island is covered in snow and twinkly lights!", egg: "🎁", tree: "#1f6b3a", accent: "#e23b3b" },
+    valentine: { id: "valentine", name: "Valentine's Day", btn: "💗 Valentine", sky: ["#ffc1dc", "#ffe6f2"], grass: "#8fd98a", grass2: "#74c872", path: "#f3c6d8", water: "#6ec4ea", sand: "#f7d7c4", greet: "Happy Valentine's Day, Ezra! Hearts are hiding all around the island!", egg: "💝", tree: "#3a9a4a", accent: "#ff4f8a" },
+    easter: { id: "easter", name: "Easter / Spring", btn: "🐰 Easter", sky: ["#b9e4ff", "#f3ffe0"], grass: "#8ee08a", grass2: "#79d07a", path: "#f0d9a0", water: "#5ec4e8", sand: "#f6e2b0", greet: "Happy Easter, Ezra! Pastel eggs and spring flowers are waiting!", egg: "🐣", tree: "#3aa34a", accent: "#c9a0ff" },
+    july4: { id: "july4", name: "4th of July / Summer", btn: "🎆 July 4", sky: ["#5eb4f0", "#ffe9a0"], grass: "#62c85c", grass2: "#4fb04c", path: "#e8c878", water: "#2aa8d8", sand: "#f0d080", greet: "Happy 4th of July, Ezra! Stars and sparkles are shining on the island!", egg: "⭐", tree: "#2d8a38", accent: "#e23b3b" },
+    halloween: { id: "halloween", name: "Halloween", btn: "🎃 Halloween", sky: ["#f0b070", "#ffe0b0"], grass: "#c9a24a", grass2: "#b0893a", path: "#d8b070", water: "#4aa0c8", sand: "#e8c888", greet: "Happy Halloween, Ezra! Friendly pumpkins and cute decorations are out!", egg: "🎃", tree: "#c46a22", accent: "#ff8a1f" },
+    thanksgiving: { id: "thanksgiving", name: "Thanksgiving / Fall", btn: "🍂 Thanksgiving", sky: ["#f0c070", "#ffe6b8"], grass: "#c9a04a", grass2: "#b88838", path: "#d8b070", water: "#4aa8c8", sand: "#e8c888", greet: "Happy Thanksgiving, Ezra! Autumn leaves and cozy harvest colors are everywhere!", egg: "🥧", tree: "#c46a22", accent: "#d4782a" }
+  };
+  var THEME_ORDER = ["auto", "classic", "christmas", "valentine", "easter", "july4", "halloween", "thanksgiving"];
+
+  var TITLES = [
+    { lv: 1, name: "Hatchling Scout", xp: 0 },
+    { lv: 2, name: "Trail Tracker", xp: 40 },
+    { lv: 3, name: "Island Ranger", xp: 90 },
+    { lv: 4, name: "Zip Line Rider", xp: 160 },
+    { lv: 5, name: "Dino Champion", xp: 250 },
+    { lv: 6, name: "Super Explorer", xp: 360 },
+    { lv: 7, name: "Island Hero", xp: 500 }
+  ];
+  var HATS = ["🧢", "🎩", "🤠", "👑", "🪖", "🎅", "🎓"];
+
+  var AREAS = [
+    { id: "home", name: "Home Meadow", x: 1100, y: 860, r: 220 },
+    { id: "pond", name: "Fishing Pond", x: 560, y: 1000, r: 200 },
+    { id: "forest", name: "Nature Trail", x: 1680, y: 980, r: 220 },
+    { id: "zipn", name: "North Zip Hills", x: 1100, y: 280, r: 200 },
+    { id: "beach", name: "Sunny Beach", x: 1100, y: 1420, r: 200 },
+    { id: "look", name: "Dino Lookout", x: 1760, y: 360, r: 180 }
+  ];
+
+  var ZIPS = [
+    { id: "zipA", name: "North Zip Line", ax: 860, ay: 300, bx: 1340, by: 300 },
+    { id: "zipB", name: "Lookout Zip Line", ax: 1500, ay: 420, bx: 1760, by: 300 },
+    { id: "zipC", name: "Beach Zip Line", ax: 700, ay: 1380, bx: 1500, by: 1380 }
+  ];
+
+  var EGG_SPOTS = [
+    [980, 780], [1220, 800], [1100, 700], [860, 980], [1320, 1040],
+    [480, 860], [300, 860], [1600, 860], [1820, 1100], [1100, 360],
+    [900, 1360], [1700, 420]
+  ];
+  var EGG_SPOTS_B = [
+    [1040, 920], [1180, 740], [760, 820], [1400, 900], [520, 1040],
+    [300, 900], [1740, 900], [1880, 1020], [980, 300], [1240, 340],
+    [1280, 1400], [1580, 500]
+  ];
+
+  var FACTS = [
+    "Dinosaurs laid eggs in nests, just like birds do today!",
+    "The letter E is for Egg and Explorer!",
+    "A baby dinosaur is called a hatchling.",
+    "Count with me: 1, 2, 3 eggs in a nest!",
+    "T-Rex means tyrant lizard king. He had tiny arms!",
+    "Triceratops had three horns on its face.",
+    "Fish breathe with gills under the water.",
+    "Deer leave heart-shaped tracks in the mud.",
+    "Ducks have webbed feet that help them swim.",
+    "The number 5 is a high five of explorer stars!",
+    "Trees give animals shade and homes.",
+    "Zip lines help explorers glide from hill to hill!"
+  ];
+  var HOLIDAY_FACTS = {
+    christmas: ["Christmas trees stay green even in winter!", "Snow is made of tiny ice crystals.", "A gift can be a kind hug!"],
+    valentine: ["Hearts can mean I love you!", "Pink and red are Valentine colors.", "Kind words are a Valentine gift."],
+    easter: ["Baby chicks hatch from eggs in spring!", "Bunnies hop with strong back legs.", "Spring flowers grow when the weather warms."],
+    july4: ["Stars shine in the night sky.", "Red, white, and blue are summer parade colors.", "Fireworks sparkle, then fade so we can rest."],
+    halloween: ["Pumpkins grow on vines.", "Owls can turn their heads almost all the way around.", "Friendly costumes are for pretend play."],
+    thanksgiving: ["Leaves change color in the fall.", "We can say thank you for food and friends.", "Turkeys say gobble gobble!"]
+  };
+
+  var FISH_ROUNDS = [
+    { kind: "letter", ask: "Catch the fish with the letter M!", ans: "M", opts: [["M", "🐟"], ["S", "🐠"], ["B", "🐡"], ["T", "🐟"]] },
+    { kind: "letter", ask: "Catch the fish with the letter E! E is for Ezra!", ans: "E", opts: [["A", "🐠"], ["E", "🐟"], ["P", "🐡"], ["R", "🐟"]] },
+    { kind: "number", ask: "Catch the fish with 5 dots!", ans: "5", opts: [["3", "🐟"], ["5", "🐠"], ["2", "🐡"], ["8", "🐟"]] },
+    { kind: "number", ask: "Catch the fish with the number 2!", ans: "2", opts: [["2", "🐟"], ["7", "🐠"], ["4", "🐡"], ["9", "🐟"]] },
+    { kind: "color", ask: "Catch the blue fish!", ans: "blue", opts: [["blue", "🔵"], ["red", "🔴"], ["green", "🟢"], ["yellow", "🟡"]] },
+    { kind: "color", ask: "Catch the yellow fish!", ans: "yellow", opts: [["pink", "💗"], ["yellow", "⭐"], ["blue", "🔵"], ["orange", "🟠"]] },
+    { kind: "word", ask: "Catch the fish that says CAT!", ans: "CAT", opts: [["CAT", "🐱"], ["DOG", "🐶"], ["SUN", "☀️"], ["BUG", "🐛"]] },
+    { kind: "word", ask: "Catch the fish that says GO!", ans: "GO", opts: [["NO", "🐟"], ["GO", "🐠"], ["UP", "🐡"], ["ME", "🐟"]] },
+    { kind: "add", ask: "Catch the fish with 2 + 1!", ans: "3", opts: [["3", "🐟"], ["5", "🐠"], ["1", "🐡"], ["4", "🐟"]] },
+    { kind: "add", ask: "Catch the fish with 1 + 1!", ans: "2", opts: [["4", "🐟"], ["2", "🐠"], ["3", "🐡"], ["0", "🐟"]] },
+    { kind: "sound", ask: "Catch the fish that starts with the /s/ sound! Sss!", ans: "SUN", opts: [["SUN", "☀️"], ["MOON", "🌙"], ["PIG", "🐷"], ["TOP", "🎩"]] },
+    { kind: "count", ask: "Catch the fish with 4 stars!", ans: "4", opts: [["1", "⭐"], ["4", "⭐⭐⭐⭐"], ["2", "⭐⭐"], ["6", "⭐"]] }
+  ];
+
+  var HUNT_ROUNDS = [
+    { ask: "These tracks look like little hearts. Who walked here?", hint: "Look for the animal with heart-shaped tracks.", ans: "deer", fact: "Deer are gentle plant eaters. Their tracks look like two little hearts.", opts: [["deer", "🦌", "Deer"], ["duck", "🦆", "Duck"], ["bear", "🐻", "Bear"], ["trex", "🦖", "T-Rex"]] },
+    { ask: "These tracks are webbed, like swim feet. Who walked here?", hint: "Webbed feet help an animal swim.", ans: "duck", fact: "Ducks have webbed feet. The webs push water so they can paddle.", opts: [["turkey", "🦃", "Turkey"], ["duck", "🦆", "Duck"], ["deer", "🦌", "Deer"], ["tri", "🦕", "Triceratops"]] },
+    { ask: "These big round tracks belong to a forest friend. Who is it?", hint: "This animal is big, furry, and loves berries.", ans: "bear", fact: "Bears have large paws. They eat berries, fish, and plants.", opts: [["bear", "🐻", "Bear"], ["duck", "🦆", "Duck"], ["deer", "🦌", "Deer"], ["turkey", "🦃", "Turkey"]] },
+    { ask: "These tracks have three toes and look huge! Which dinosaur?", hint: "This dinosaur has tiny arms and a big roar.", ans: "trex", fact: "T-Rex walked on two strong legs. Its footprints were huge!", opts: [["tri", "🦕", "Triceratops"], ["trex", "🦖", "T-Rex"], ["deer", "🦌", "Deer"], ["bear", "🐻", "Bear"]] },
+    { ask: "These tracks are wide, and the animal has three horns. Who is it?", hint: "Tri means three.", ans: "tri", fact: "Triceratops had three horns and a big frill to say hello to friends.", opts: [["trex", "🦖", "T-Rex"], ["tri", "🦕", "Triceratops"], ["duck", "🦆", "Duck"], ["turkey", "🦃", "Turkey"]] },
+    { ask: "Gobble gobble! Who lives near the meadow and the trees?", hint: "This bird says gobble.", ans: "turkey", fact: "Turkeys live in woods and fields. They eat seeds and bugs.", opts: [["turkey", "🦃", "Turkey"], ["duck", "🦆", "Duck"], ["bear", "🐻", "Bear"], ["tri", "🦕", "Triceratops"]] },
+    { ask: "Count the tracks: 1, 2, 3. How many tracks do you see?", hint: "Point to each track as you count.", ans: "3", fact: "Counting tracks helps explorers know how many animals walked by.", opts: [["2", "2️⃣", "Two"], ["3", "3️⃣", "Three"], ["5", "5️⃣", "Five"], ["1", "1️⃣", "One"]] },
+    { ask: "The tracks go toward the water. Which animal likes the pond?", hint: "This animal swims and says quack.", ans: "duck", fact: "Ducks live near ponds. They dabble for plants in the water.", opts: [["deer", "🦌", "Deer"], ["duck", "🦆", "Duck"], ["trex", "🦖", "T-Rex"], ["bear", "🐻", "Bear"]] },
+    { ask: "Which letter does DEER start with?", hint: "Deer starts with the /d/ sound.", ans: "D", fact: "D is for Deer! D says /d/.", opts: [["B", "🅱️", "B"], ["D", "🇩", "D"], ["T", "🇹", "T"], ["F", "🇫", "F"]] },
+    { ask: "Where would a fish live?", hint: "Fish need water.", ans: "pond", fact: "Fish live in water, like ponds, rivers, and oceans.", opts: [["pond", "💧", "Pond"], ["tree", "🌳", "Tree top"], ["cloud", "☁️", "Cloud"], ["hill", "⛰️", "Dry hill"]] }
+  ];
+
+  function $(id) { return document.getElementById(id); }
+  function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+  function dist(ax, ay, bx, by) { return Math.hypot(ax - bx, ay - by); }
+  function todayDate() {
+    var q = /[?&]date=(\d{4}-\d{2}-\d{2})/.exec(location.search);
+    if (q) { var p = q[1].split("-"); return new Date(+p[0], +p[1] - 1, +p[2]); }
+    return new Date();
+  }
+  function autoThemeId(d) {
+    d = d || todayDate();
+    var m = d.getMonth() + 1, day = d.getDate();
+    if (m === 12) return "christmas";
+    if (m === 2 && day >= 7 && day <= 21) return "valentine";
+    if ((m === 3 && day >= 20) || (m === 4 && day <= 20)) return "easter";
+    if (m === 7 && day <= 10) return "july4";
+    if (m === 10) return "halloween";
+    if (m === 11) return "thanksgiving";
+    return "classic";
+  }
+
+  function fresh() {
+    return { v: 1, xp: 0, eggs: [], eggRound: 0, areas: {}, zips: {}, fish: 0, hunt: 0, badges: [], hat: 0, themePref: "auto", stars: 0 };
+  }
+  function load() {
+    try { var o = JSON.parse(localStorage.getItem(KEY) || "null"); if (o && o.v === 1) return Object.assign(fresh(), o); } catch (e) {}
+    return fresh();
+  }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+
+  var S = load();
+  var themePref = /[?&]theme=([a-z0-9]+)/.exec(location.search);
+  if (themePref && THEMES[themePref[1]]) S.themePref = themePref[1];
+  var theme = THEMES[S.themePref === "auto" ? autoThemeId() : (THEMES[S.themePref] ? S.themePref : autoThemeId())];
+
+  var player = { x: 1100, y: 900, vx: 0, vy: 0, face: 1, bob: 0 };
+  var cam = { x: 1100, y: 900 };
+  var keys = {};
+  var stick = { on: false, dx: 0, dy: 0, id: null };
+  var started = false;
+  var riding = null;
+  var near = null;
+  var fishRound = 0, huntRound = 0;
+  var particles = [], flakes = [], sparks = [], confetti = [];
+  var t0 = performance.now();
+  var last = t0;
+  var audioCtx = null;
+  var spoken = [];
+
+  function resize() {
+    var dpr = Math.min(2, window.devicePixelRatio || 1);
+    [canvas, fx, snowC, sparkC, confC].forEach(function (c) {
+      c.width = Math.floor(innerWidth * dpr); c.height = Math.floor(innerHeight * dpr);
+      c.style.width = innerWidth + "px"; c.style.height = innerHeight + "px";
+      c.getContext("2d").setTransform(dpr, 0, 0, dpr, 0, 0);
+    });
+  }
+  window.addEventListener("resize", resize);
+  resize();
+
+  function audio() {
+    if (!audioCtx) {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === "suspended") { try { audioCtx.resume(); } catch (e) {} }
+    return audioCtx;
+  }
+  function beep(freq, dur, type, vol) {
+    var a = audio(); if (!a) return;
+    try {
+      var o = a.createOscillator(), g = a.createGain();
+      o.type = type || "sine"; o.frequency.value = freq;
+      g.gain.value = vol || 0.06; o.connect(g); g.connect(a.destination);
+      o.start(); g.gain.exponentialRampToValueAtTime(0.0001, a.currentTime + (dur || 0.18));
+      o.stop(a.currentTime + (dur || 0.18) + 0.02);
+    } catch (e) {}
+  }
+  function speak(text) {
+    spoken.push(text);
+    try {
+      if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) return;
+      window.speechSynthesis.cancel();
+      var u = new SpeechSynthesisUtterance(text);
+      u.rate = 0.86; u.pitch = 1.08; u.lang = "en-US";
+      window.speechSynthesis.speak(u);
+    } catch (e) {}
+  }
+
+  function levelInfo(xp) {
+    var cur = TITLES[0], next = TITLES[1];
+    for (var i = 0; i < TITLES.length; i++) {
+      if (xp >= TITLES[i].xp) { cur = TITLES[i]; next = TITLES[i + 1] || null; }
+    }
+    return { cur: cur, next: next };
+  }
+  function refreshHud() {
+    var info = levelInfo(S.xp);
+    $("levelName").textContent = "Level " + info.cur.lv + " · " + info.cur.name + "  " + HATS[Math.min(S.hat, HATS.length - 1)];
+    var span = info.next ? (info.next.xp - info.cur.xp) : 1;
+    var got = info.next ? (S.xp - info.cur.xp) : 1;
+    $("xpFill").style.width = Math.round(clamp(got / span, 0, 1) * 100) + "%";
+    var total = 12;
+    $("eggCount").textContent = S.eggs.length + "/" + total;
+    var pref = S.themePref === "auto" ? "Auto" : theme.name.split(" ")[0];
+    $("themeBtn").textContent = (S.themePref === "auto" ? "✨ Auto" : theme.btn);
+  }
+
+  function addXp(n, why) {
+    var before = levelInfo(S.xp).cur.lv;
+    S.xp += n; save(); refreshHud();
+    if (why) toast("+" + n + " stars! " + why);
+    var after = levelInfo(S.xp).cur;
+    if (after.lv > before) levelUp(after);
+  }
+  function levelUp(info) {
+    S.hat = Math.min(HATS.length - 1, info.lv - 1); save(); refreshHud();
+    $("lvlTitle").textContent = "Level " + info.lv + "!";
+    $("lvlText").textContent = "You are now a " + info.name + "! New explorer hat unlocked: " + HATS[S.hat];
+    $("ovLevel").classList.add("open");
+    burstConfetti();
+    beep(523, 0.15); setTimeout(function () { beep(659, 0.15); }, 120); setTimeout(function () { beep(784, 0.25); }, 240);
+    speak("Level up! You are now a " + info.name + "!");
+  }
+
+  function toast(msg) {
+    var h = $("hintBar"); h.textContent = msg; h.classList.add("show");
+    clearTimeout(toast.t); toast.t = setTimeout(function () { h.classList.remove("show"); }, 2600);
+  }
+
+  function applyTheme(id, persist) {
+    if (id === "auto") { S.themePref = "auto"; theme = THEMES[autoThemeId()]; }
+    else if (THEMES[id]) { S.themePref = id; theme = THEMES[id]; }
+    if (persist !== false) save();
+    document.body.style.background = theme.sky[0];
+    $("greet").textContent = theme.greet; $("greet").classList.add("show");
+    setTimeout(function () { $("greet").classList.remove("show"); }, 4200);
+    refreshHud();
+    makeWeather();
+  }
+
+  function eggList() {
+    var spots = (S.eggRound % 2) ? EGG_SPOTS_B : EGG_SPOTS;
+    return spots.map(function (p, i) { return { id: "e" + S.eggRound + "_" + i, x: p[0], y: p[1], i: i }; });
+  }
+  function eggFound(id) { return S.eggs.indexOf(id) >= 0; }
+
+  function inWater(x, y) {
+    var dx = (x - 420) / 210, dy = (y - 1040) / 150;
+    if (dx * dx + dy * dy < 1) {
+      if (x > 500 && x < 620 && y > 980 && y < 1040) return false;
+      return true;
+    }
+    if (y > 1520) return true;
+    return false;
+  }
+  function onIsland(x, y) {
+    var dx = (x - 1100) / 980, dy = (y - 880) / 760;
+    return dx * dx + dy * dy < 1 && y < 1540;
+  }
+
+  function findNear() {
+    var best = null, bd = 90;
+    eggList().forEach(function (e) {
+      if (eggFound(e.id)) return;
+      var d = dist(player.x, player.y, e.x, e.y);
+      if (d < bd) { bd = d; best = { type: "egg", egg: e, label: "Find egg", em: theme.egg }; }
+    });
+    ZIPS.forEach(function (z) {
+      var d1 = dist(player.x, player.y, z.ax, z.ay), d2 = dist(player.x, player.y, z.bx, z.by);
+      if (d1 < 80 && d1 < bd) { bd = d1; best = { type: "zip", zip: z, fromA: true, label: "Ride zip", em: "🪢" }; }
+      if (d2 < 80 && d2 < bd) { bd = d2; best = { type: "zip", zip: z, fromA: false, label: "Ride zip", em: "🪢" }; }
+    });
+    if (dist(player.x, player.y, 560, 1000) < 100 && 100 < bd) { bd = 100; best = { type: "fish", label: "Fish", em: "🎣" }; }
+    if (dist(player.x, player.y, 1680, 980) < 110 && 110 < bd) { best = { type: "hunt", label: "Track", em: "🐾" }; }
+    return best;
+  }
+
+  function visitAreas() {
+    AREAS.forEach(function (a) {
+      if (dist(player.x, player.y, a.x, a.y) < a.r && !S.areas[a.id]) {
+        S.areas[a.id] = 1; save();
+        addXp(10, "You explored " + a.name + "!");
+        speak("You found " + a.name + "!");
+      }
+    });
+  }
+
+  function collectEgg(egg) {
+    if (!egg || eggFound(egg.id)) return;
+    S.eggs.push(egg.id); save(); refreshHud();
+    var facts = HOLIDAY_FACTS[theme.id] || [];
+    var fact = (facts.length && egg.i % 2 === 0) ? facts[egg.i % facts.length] : FACTS[egg.i % FACTS.length];
+    $("eggArt").textContent = theme.egg;
+    $("eggTitle").textContent = "You found an egg!";
+    $("eggFact").textContent = fact + " You earned 25 explorer stars!";
+    $("ovEgg").classList.add("open");
+    beep(660, 0.12); setTimeout(function () { beep(880, 0.2); }, 100);
+    speak("You found an egg! " + fact);
+    addXp(25);
+    if (S.eggs.length >= 12) setTimeout(function () { $("ovDoneEggs").classList.add("open"); speak("You found every egg! Want a new egg hunt?"); }, 400);
+  }
+
+  function startZip(z, fromA) {
+    if (riding) return;
+    riding = { z: z, t: 0, fromA: fromA };
+    beep(740, 0.2, "triangle", 0.05);
+    speak("Zip line! Wheee!");
+    toast("Zip line! Hold on!");
+  }
+  function finishZip() {
+    if (!riding) return;
+    var z = riding.z, fromA = riding.fromA;
+    player.x = fromA ? z.bx : z.ax; player.y = fromA ? z.by : z.ay;
+    if (!S.zips[z.id]) { S.zips[z.id] = 1; addXp(20, "You rode the " + z.name + "!"); }
+    else addXp(8, "Wheee! Nice zip!");
+    riding = null; save();
+    speak("Nice ride!");
+  }
+
+  function openFish() {
+    var r = FISH_ROUNDS[fishRound % FISH_ROUNDS.length];
+    $("fishAsk").textContent = r.ask; $("fishHint").textContent = "Tap the fish that matches.";
+    var box = $("fishChoices"); box.innerHTML = "";
+    r.opts.forEach(function (o) {
+      var b = document.createElement("button"); b.type = "button"; b.className = "choice";
+      b.innerHTML = "<span>" + o[1] + "</span><small>" + o[0] + "</small>";
+      b.addEventListener("click", function () { pickFish(r, o[0], b); });
+      box.appendChild(b);
+    });
+    $("ovFish").classList.add("open");
+    speak(r.ask);
+  }
+  function pickFish(r, val, btn) {
+    if (val === r.ans) {
+      btn.classList.add("hit");
+      $("fishHint").textContent = "Splash! You caught it! Great job!";
+      beep(700, 0.15); S.fish += 1; S.stars += 1; save();
+      addXp(15, "You caught the right fish!");
+      speak("Splash! You caught it! Great job!");
+      fishRound += 1;
+      setTimeout(function () { if ($("ovFish").classList.contains("open")) openFish(); }, 1100);
+    } else {
+      btn.classList.add("miss");
+      $("fishHint").textContent = "Almost! " + r.ask;
+      speak("Almost! " + r.ask);
+      setTimeout(function () { btn.classList.remove("miss"); }, 450);
+    }
+  }
+
+  function openHunt() {
+    var r = HUNT_ROUNDS[huntRound % HUNT_ROUNDS.length];
+    $("huntAsk").textContent = r.ask; $("huntHint").textContent = "Look carefully, explorer.";
+    var box = $("huntChoices"); box.innerHTML = "";
+    r.opts.forEach(function (o) {
+      var b = document.createElement("button"); b.type = "button"; b.className = "choice";
+      b.innerHTML = "<span>" + o[1] + "</span><small>" + o[2] + "</small>";
+      b.addEventListener("click", function () { pickHunt(r, o[0], b); });
+      box.appendChild(b);
+    });
+    $("ovHunt").classList.add("open");
+    speak(r.ask);
+  }
+  function pickHunt(r, val, btn) {
+    if (val === r.ans) {
+      btn.classList.add("hit");
+      $("huntHint").textContent = r.fact;
+      beep(640, 0.15); S.hunt += 1;
+      if (S.badges.indexOf(r.ans) < 0) S.badges.push(r.ans);
+      save();
+      addXp(15, "You earned a tracker badge!");
+      speak("You found it! " + r.fact);
+      huntRound += 1;
+      setTimeout(function () { if ($("ovHunt").classList.contains("open")) openHunt(); }, 1600);
+    } else {
+      btn.classList.add("miss");
+      $("huntHint").textContent = r.hint;
+      speak("Good try! " + r.hint);
+      setTimeout(function () { btn.classList.remove("miss"); }, 450);
+    }
+  }
+
+  function act() {
+    if (!started || riding) return;
+    near = findNear();
+    if (!near) { speak("Walk up to an egg, a zip line, the fishing dock, or the nature trail."); toast("Walk up to something fun!"); return; }
+    if (near.type === "egg") collectEgg(near.egg);
+    else if (near.type === "zip") startZip(near.zip, near.fromA);
+    else if (near.type === "fish") openFish();
+    else if (near.type === "hunt") openHunt();
+  }
+
+  function overlayOpen() {
+    return !!document.querySelector(".overlay.open");
+  }
+
+  /* ---------- drawing helpers ---------- */
+  function circle(x, y, r, fill) { ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fillStyle = fill; ctx.fill(); }
+  function ellipse(x, y, rx, ry, fill) { ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); ctx.fillStyle = fill; ctx.fill(); }
+
+  function drawTree(x, y, s) {
+    ctx.save(); ctx.translate(x, y);
+    ctx.fillStyle = "#8a5a2a"; ctx.fillRect(-6 * s, -8 * s, 12 * s, 28 * s);
+    if (theme.id === "christmas") {
+      ctx.fillStyle = theme.tree;
+      ctx.beginPath(); ctx.moveTo(0, -58 * s); ctx.lineTo(28 * s, -8 * s); ctx.lineTo(-28 * s, -8 * s); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(0, -78 * s); ctx.lineTo(22 * s, -36 * s); ctx.lineTo(-22 * s, -36 * s); ctx.closePath(); ctx.fill();
+      circle(0, -82 * s, 5 * s, "#ffd447");
+      circle(-8 * s, -40 * s, 3 * s, "#e23b3b"); circle(10 * s, -28 * s, 3 * s, "#4db3ff"); circle(0, -20 * s, 3 * s, "#ffe14d");
+    } else if (theme.id === "halloween" || theme.id === "thanksgiving") {
+      circle(0, -28 * s, 26 * s, theme.id === "halloween" ? "#e07a22" : "#d4782a");
+      circle(-14 * s, -18 * s, 16 * s, "#c45a18"); circle(14 * s, -16 * s, 16 * s, "#e8a03a");
+    } else if (theme.id === "easter") {
+      circle(0, -28 * s, 26 * s, "#7ed67a");
+      circle(-10 * s, -36 * s, 6 * s, "#ffb0d0"); circle(12 * s, -24 * s, 5 * s, "#ffe14d"); circle(0, -18 * s, 5 * s, "#c9a0ff");
+    } else {
+      circle(0, -30 * s, 28 * s, theme.tree);
+      circle(-16 * s, -18 * s, 16 * s, theme.tree); circle(16 * s, -16 * s, 16 * s, "#3aa34a");
+    }
+    ctx.restore();
+  }
+
+  function drawWorld(t) {
+    var sky = ctx.createLinearGradient(0, 0, 0, innerHeight);
+    sky.addColorStop(0, theme.sky[0]); sky.addColorStop(1, theme.sky[1]);
+    ctx.fillStyle = sky; ctx.fillRect(0, 0, innerWidth, innerHeight);
+
+    ctx.save();
+    ctx.translate(innerWidth / 2 - cam.x, innerHeight / 2 - cam.y);
+
+    ellipse(1100, 900, 1020, 800, theme.id === "christmas" ? "#eaf6ff" : "#3aa0c8");
+    ellipse(1100, 880, 980, 760, theme.grass);
+    ellipse(1100, 900, 900, 680, theme.grass2);
+
+    ctx.fillStyle = theme.sand;
+    ctx.beginPath(); ctx.ellipse(1100, 1460, 520, 90, 0, 0, Math.PI * 2); ctx.fill();
+
+    ellipse(420, 1040, 210, 150, theme.water);
+    ellipse(420, 1040, 170, 110, theme.id === "christmas" ? "#8ec4e8" : "#5ec8ea");
+    ctx.fillStyle = "#c48a3a"; ctx.fillRect(500, 980, 130, 28);
+    ctx.fillStyle = "#a56e28"; ctx.fillRect(500, 1004, 130, 8);
+    ctx.fillStyle = "#fff"; ctx.font = "bold 22px sans-serif"; ctx.fillText("Fishing Dock", 508, 972);
+
+    ctx.strokeStyle = theme.path; ctx.lineWidth = 46; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(1100, 860); ctx.lineTo(560, 1000); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(1100, 860); ctx.lineTo(1680, 980); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(1100, 860); ctx.lineTo(1100, 320); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(1100, 860); ctx.lineTo(1100, 1400); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(1100, 320); ctx.lineTo(860, 300); ctx.lineTo(1340, 300); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(1340, 300); ctx.lineTo(1760, 320); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(700, 1380); ctx.lineTo(1500, 1380); ctx.stroke();
+
+    function hill(x, y) {
+      ellipse(x, y + 18, 70, 28, "rgba(0,0,0,.12)");
+      ellipse(x, y, 78, 36, theme.id === "christmas" ? "#f4fbff" : "#8ed48a");
+      ctx.fillStyle = "#8a5a2a"; ctx.fillRect(x - 8, y - 70, 16, 70);
+      ctx.fillStyle = theme.accent; ctx.fillRect(x - 28, y - 78, 56, 14);
+      ctx.fillStyle = "#fff"; ctx.font = "bold 16px sans-serif"; ctx.fillText("ZIP", x - 14, y - 66);
+    }
+    hill(860, 300); hill(1340, 300); hill(1500, 420); hill(1760, 300); hill(700, 1380); hill(1500, 1380);
+
+    ctx.strokeStyle = "#ffe066"; ctx.lineWidth = 5;
+    ZIPS.forEach(function (z) { ctx.beginPath(); ctx.moveTo(z.ax, z.ay - 70); ctx.lineTo(z.bx, z.by - 70); ctx.stroke(); });
+
+    var trees = [[980, 640], [1240, 620], [760, 700], [1460, 700], [1500, 860], [1860, 900], [1900, 1080], [1600, 1180], [900, 1200], [700, 1240], [1320, 1240], [1040, 500], [1180, 480], [600, 760], [400, 780], [300, 1180], [1760, 560], [1680, 300]];
+    trees.forEach(function (p, i) { drawTree(p[0], p[1], 0.9 + (i % 3) * 0.08); });
+
+    if (theme.id === "christmas") {
+      for (var i = 0; i < 18; i++) {
+        var lx = 700 + (i * 70) % 900, ly = 760 + (i * 47) % 280;
+        circle(lx, ly, 4, i % 2 ? "#e23b3b" : "#ffe14d");
+      }
+    }
+    if (theme.id === "valentine") {
+      ctx.font = "28px sans-serif"; ctx.fillText("💗", 1040, 800); ctx.fillText("💖", 1180, 840); ctx.fillText("💕", 980, 900);
+    }
+    if (theme.id === "easter") {
+      ctx.font = "26px sans-serif"; ctx.fillText("🌸", 1000, 820); ctx.fillText("🌷", 1200, 800); ctx.fillText("🐰", 1080, 760);
+    }
+    if (theme.id === "halloween") {
+      ctx.font = "30px sans-serif"; ctx.fillText("🎃", 1020, 820); ctx.fillText("🎃", 1200, 860); ctx.fillText("🍬", 1100, 780);
+    }
+    if (theme.id === "thanksgiving") {
+      ctx.font = "26px sans-serif"; ctx.fillText("🍂", 1000, 800); ctx.fillText("🍁", 1200, 840); ctx.fillText("🌽", 1120, 760);
+    }
+    if (theme.id === "july4") {
+      ctx.font = "26px sans-serif"; ctx.fillText("⭐", 1040, 800); ctx.fillText("🎆", 1180, 780); ctx.fillText("✨", 980, 860);
+    }
+
+    ctx.fillStyle = "#2e7d4f"; ctx.font = "bold 22px sans-serif";
+    ctx.fillText("Nature Trail", 1600, 900);
+    ctx.font = "28px sans-serif"; ctx.fillText("🐾", 1660, 960); ctx.fillText("🐾", 1700, 1000); ctx.fillText("🐾", 1640, 1040);
+    ctx.fillText("🦌", 1780, 940); ctx.fillText("🦆", 1840, 1040);
+
+    ellipse(1100, 860, 70, 28, "#d8b070");
+    ctx.fillStyle = "#8a5a2a"; ctx.fillRect(1070, 800, 60, 50);
+    ctx.fillStyle = "#c45a2a"; ctx.beginPath(); ctx.moveTo(1060, 800); ctx.lineTo(1100, 760); ctx.lineTo(1140, 800); ctx.fill();
+    ctx.fillStyle = "#fff"; ctx.font = "bold 16px sans-serif"; ctx.fillText("HOME", 1078, 832);
+
+    eggList().forEach(function (e) {
+      if (eggFound(e.id)) return;
+      var glow = 10 + Math.sin(t * 3 + e.i) * 4;
+      ctx.beginPath(); ctx.arc(e.x, e.y, 22 + glow * 0.3, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(255, 230, 120, .35)"; ctx.fill();
+      ctx.font = "34px sans-serif"; ctx.fillText(theme.egg, e.x - 16, e.y + 12);
+    });
+
+    if (riding) {
+      var z = riding.z, a = riding.fromA ? 0 : 1;
+      var x0 = riding.fromA ? z.ax : z.bx, y0 = riding.fromA ? z.ay : z.by;
+      var x1 = riding.fromA ? z.bx : z.ax, y1 = riding.fromA ? z.by : z.ay;
+      player.x = x0 + (x1 - x0) * riding.t;
+      player.y = y0 + (y1 - y0) * riding.t - Math.sin(riding.t * Math.PI) * 40;
+    }
+
+    drawPlayer(t);
+    ctx.restore();
+  }
+
+  function drawPlayer(t) {
+    var bob = Math.sin(t * 8) * (Math.hypot(player.vx, player.vy) > 8 ? 3 : 1);
+    ctx.save(); ctx.translate(player.x, player.y + bob);
+    ctx.scale(player.face, 1);
+    ellipse(0, 18, 16, 6, "rgba(0,0,0,.18)");
+    ctx.fillStyle = "#3a7bd5"; ctx.fillRect(-12, -6, 24, 22);
+    circle(0, -18, 14, "#f6d2b0");
+    ctx.fillStyle = "#3a2a20"; ctx.beginPath(); ctx.arc(0, -22, 14, Math.PI, 0); ctx.fill();
+    circle(-5, -18, 2, "#2c3350"); circle(5, -18, 2, "#2c3350");
+    ctx.font = "20px sans-serif"; ctx.fillText(HATS[Math.min(S.hat, HATS.length - 1)], -12, -30);
+    if (theme.id === "christmas") { ctx.font = "18px sans-serif"; ctx.fillText("🎅", -10, -34); }
+    ctx.restore();
+    ctx.font = "26px sans-serif"; ctx.fillText("🦖", player.x + 28, player.y + 8);
+  }
+
+  function makeWeather() {
+    flakes = []; sparks = [];
+    if (theme.id === "christmas") {
+      for (var i = 0; i < 70; i++) flakes.push({ x: Math.random() * innerWidth, y: Math.random() * innerHeight, r: 1.5 + Math.random() * 2.5, s: 20 + Math.random() * 30 });
+    }
+    if (theme.id === "july4" || theme.id === "christmas") {
+      for (var j = 0; j < 24; j++) sparks.push({ x: Math.random() * innerWidth, y: Math.random() * innerHeight * 0.5, a: Math.random() * 6, s: 1 + Math.random() });
+    }
+  }
+  function drawWeather(dt) {
+    sctx.clearRect(0, 0, innerWidth, innerHeight);
+    pctx.clearRect(0, 0, innerWidth, innerHeight);
+    if (theme.id === "christmas") {
+      sctx.fillStyle = "rgba(255,255,255,.9)";
+      flakes.forEach(function (f) {
+        f.y += f.s * dt; f.x += Math.sin(f.y * 0.02) * 8 * dt;
+        if (f.y > innerHeight) { f.y = -4; f.x = Math.random() * innerWidth; }
+        sctx.beginPath(); sctx.arc(f.x, f.y, f.r, 0, Math.PI * 2); sctx.fill();
+      });
+    }
+    if (theme.id === "july4") {
+      sparks.forEach(function (sp) {
+        sp.a += dt * 3;
+        pctx.fillStyle = "rgba(255, 220, 80," + (0.4 + Math.sin(sp.a) * 0.4) + ")";
+        pctx.beginPath(); pctx.arc(sp.x, sp.y, 2 + sp.s, 0, Math.PI * 2); pctx.fill();
+      });
+    }
+    if (theme.id === "halloween") {
+      pctx.fillStyle = "rgba(255, 160, 40, .15)"; pctx.fillRect(0, 0, innerWidth, innerHeight);
+    }
+  }
+
+  function burstConfetti() {
+    confetti = [];
+    for (var i = 0; i < 80; i++) confetti.push({ x: innerWidth / 2, y: innerHeight / 3, vx: (Math.random() - 0.5) * 420, vy: -80 - Math.random() * 280, c: ["#ffd447", "#ff7fbf", "#4db3ff", "#43e0a0", "#ff8a1f"][i % 5], r: 4 + Math.random() * 4, life: 1.6 });
+  }
+  function drawConfetti(dt) {
+    cctx.clearRect(0, 0, innerWidth, innerHeight);
+    confetti.forEach(function (p) {
+      p.life -= dt; p.vy += 380 * dt; p.x += p.vx * dt; p.y += p.vy * dt;
+      cctx.fillStyle = p.c; cctx.fillRect(p.x, p.y, p.r, p.r * 1.4);
+    });
+    confetti = confetti.filter(function (p) { return p.life > 0; });
+  }
+
+  function step(now) {
+    var dt = Math.min(0.05, (now - last) / 1000); last = now;
+    var t = (now - t0) / 1000;
+    if (started && !overlayOpen() && !riding) {
+      var ix = 0, iy = 0;
+      if (keys.ArrowLeft || keys.KeyA) ix -= 1;
+      if (keys.ArrowRight || keys.KeyD) ix += 1;
+      if (keys.ArrowUp || keys.KeyW) iy -= 1;
+      if (keys.ArrowDown || keys.KeyS) iy += 1;
+      ix += stick.dx; iy += stick.dy;
+      var mag = Math.hypot(ix, iy);
+      if (mag > 1) { ix /= mag; iy /= mag; mag = 1; }
+      if (mag < 0.18) { ix = 0; iy = 0; }
+      var spd = 210;
+      player.vx = ix * spd; player.vy = iy * spd;
+      if (ix) player.face = ix > 0 ? 1 : -1;
+      var nx = player.x + player.vx * dt, ny = player.y + player.vy * dt;
+      if (onIsland(nx, player.y) && !inWater(nx, player.y)) player.x = nx;
+      if (onIsland(player.x, ny) && !inWater(player.x, ny)) player.y = ny;
+      visitAreas();
+      near = findNear();
+      var actB = $("actBtn");
+      if (near) { $("actLbl").textContent = near.label; actB.querySelector(".em").textContent = near.em; }
+      else { $("actLbl").textContent = "Look"; actB.querySelector(".em").textContent = "👋"; }
+    }
+    if (riding) {
+      riding.t += dt * 0.45;
+      if (riding.t >= 1) finishZip();
+    }
+    cam.x += (player.x - cam.x) * Math.min(1, dt * 6);
+    cam.y += (player.y - cam.y) * Math.min(1, dt * 6);
+    drawWorld(t);
+    drawWeather(dt);
+    drawConfetti(dt);
+    requestAnimationFrame(step);
+  }
+
+  /* ---------- input ---------- */
+  function setStick(e) {
+    var r = $("stick").getBoundingClientRect();
+    var cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    var dx = (e.clientX - cx) / (r.width * 0.42), dy = (e.clientY - cy) / (r.height * 0.42);
+    var m = Math.hypot(dx, dy); if (m > 1) { dx /= m; dy /= m; }
+    stick.dx = dx; stick.dy = dy;
+    $("knob").style.transform = "translate(" + (dx * 36) + "px," + (dy * 36) + "px)";
+  }
+  $("stickZone").addEventListener("pointerdown", function (e) {
+    stick.on = true; stick.id = e.pointerId; $("stickZone").setPointerCapture(e.pointerId); setStick(e); audio();
+  });
+  $("stickZone").addEventListener("pointermove", function (e) { if (stick.on && e.pointerId === stick.id) setStick(e); });
+  function endStick(e) {
+    if (e && stick.id !== null && e.pointerId !== stick.id) return;
+    stick.on = false; stick.id = null; stick.dx = 0; stick.dy = 0; $("knob").style.transform = "translate(0,0)";
+  }
+  $("stickZone").addEventListener("pointerup", endStick);
+  $("stickZone").addEventListener("pointercancel", endStick);
+
+  window.addEventListener("keydown", function (e) {
+    keys[e.code] = true;
+    if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space"].indexOf(e.code) >= 0) e.preventDefault();
+    if (e.code === "KeyE" || e.code === "Space") act();
+  });
+  window.addEventListener("keyup", function (e) { keys[e.code] = false; });
+
+  canvas.addEventListener("pointerdown", function (e) {
+    if (!started || overlayOpen()) return;
+    audio();
+    var wx = e.clientX - innerWidth / 2 + cam.x, wy = e.clientY - innerHeight / 2 + cam.y;
+    var hit = null;
+    eggList().forEach(function (eg) { if (!eggFound(eg.id) && dist(wx, wy, eg.x, eg.y) < 36) hit = { type: "egg", egg: eg }; });
+    ZIPS.forEach(function (z) {
+      if (dist(wx, wy, z.ax, z.ay) < 50 || dist(wx, wy, z.bx, z.by) < 50) hit = { type: "zipnear" };
+    });
+    if (dist(wx, wy, 560, 1000) < 70) hit = { type: "fish" };
+    if (dist(wx, wy, 1680, 980) < 80) hit = { type: "hunt" };
+    if (hit && hit.type === "egg" && dist(player.x, player.y, hit.egg.x, hit.egg.y) < 110) collectEgg(hit.egg);
+    else if (hit && hit.type === "fish" && dist(player.x, player.y, 560, 1000) < 130) openFish();
+    else if (hit && hit.type === "hunt" && dist(player.x, player.y, 1680, 980) < 140) openHunt();
+    else if (hit && hit.type === "zipnear") act();
+  });
+
+  $("actBtn").addEventListener("click", function () { audio(); act(); });
+  $("btnPlay").addEventListener("click", function () {
+    audio(); started = true; $("ovTitle").classList.remove("open");
+    speak(theme.greet); toast(theme.greet);
+    if (!S.areas.home) { S.areas.home = 1; save(); }
+  });
+  $("themeBtn").addEventListener("click", function () { fillThemes(); $("ovTheme").classList.add("open"); });
+  $("mapBtn").addEventListener("click", function () { fillMap(); $("ovMap").classList.add("open"); });
+  $("btnEggOk").addEventListener("click", function () { $("ovEgg").classList.remove("open"); });
+  $("btnLvlOk").addEventListener("click", function () { $("ovLevel").classList.remove("open"); });
+  $("btnFishClose").addEventListener("click", function () { $("ovFish").classList.remove("open"); });
+  $("btnHuntClose").addEventListener("click", function () { $("ovHunt").classList.remove("open"); });
+  $("btnNewHunt").addEventListener("click", function () {
+    S.eggs = []; S.eggRound += 1; save(); refreshHud(); $("ovDoneEggs").classList.remove("open");
+    speak("New eggs are hidden! Happy hunting!"); toast("New eggs are hidden around the island!");
+  });
+  document.querySelectorAll("[data-close]").forEach(function (b) {
+    b.addEventListener("click", function () { $(b.getAttribute("data-close")).classList.remove("open"); });
+  });
+
+  function fillThemes() {
+    var g = $("themeGrid"); g.innerHTML = "";
+    THEME_ORDER.forEach(function (id) {
+      var b = document.createElement("button"); b.type = "button"; b.className = "themePick" + ((id === "auto" ? S.themePref === "auto" : S.themePref === id) ? " sel" : "");
+      b.textContent = id === "auto" ? "✨ Auto (today)" : THEMES[id].btn;
+      b.addEventListener("click", function () { applyTheme(id); fillThemes(); speak(id === "auto" ? "Holiday look will follow today's date." : THEMES[id].greet); });
+      g.appendChild(b);
+    });
+  }
+  function fillMap() {
+    var g = $("mapChoices"); g.innerHTML = "";
+    AREAS.forEach(function (a) {
+      var b = document.createElement("button"); b.type = "button"; b.className = "choice";
+      b.innerHTML = "<span>📍</span><small>" + a.name + "</small>";
+      b.addEventListener("click", function () {
+        player.x = a.x; player.y = a.y; $("ovMap").classList.remove("open");
+        speak("Let's go to " + a.name + "!");
+      });
+      g.appendChild(b);
+    });
+  }
+
+  applyTheme(S.themePref, false);
+  refreshHud();
+  makeWeather();
+  if (/[?&]autostart=1/.test(location.search)) {
+    started = true; $("ovTitle").classList.remove("open");
+  }
+  requestAnimationFrame(step);
+
+  window.EZExplore = {
+    state: function () { return { started: started, theme: theme.id, themePref: S.themePref, auto: autoThemeId(), xp: S.xp, level: levelInfo(S.xp).cur, eggs: S.eggs.slice(), player: { x: player.x, y: player.y }, riding: !!riding, near: near, fish: S.fish, hunt: S.hunt, areas: S.areas, zips: S.zips, spoken: spoken.slice(), save: S }; },
+    start: function () { started = true; $("ovTitle").classList.remove("open"); },
+    setTheme: function (id) { applyTheme(id); },
+    autoTheme: autoThemeId,
+    teleport: function (x, y) { player.x = x; player.y = y; cam.x = x; cam.y = y; },
+    findEgg: function () { var e = eggList().filter(function (x) { return !eggFound(x.id); })[0]; if (e) { player.x = e.x; player.y = e.y; collectEgg(e); } return e; },
+    openFish: openFish,
+    openHunt: openHunt,
+    rideZip: function () { startZip(ZIPS[0], true); },
+    addXp: addXp,
+    eggsLeft: function () { return eggList().filter(function (e) { return !eggFound(e.id); }); },
+    zips: ZIPS,
+    areas: AREAS,
+    reset: function () { S = fresh(); save(); refreshHud(); }
+  };
+})();
+</script>
+</body>
+</html>
