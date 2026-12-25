@@ -386,196 +386,9 @@ body.calm #title{color:#bfefff}
   window.EZArt = { has: has, src: src, tag: tag, plush: plush, name: name, key: key, BASE: BASE };
 })();
 </script>
-<style id="ezRaCss">/* EzraWorld Mommy Bear read-along bar (Dec 12, 2026) */
-.ezRA { position: fixed; z-index: 58; left: 50%; top: calc(var(--ezRAtop, 8px) + env(safe-area-inset-top, 0px)); transform: translateX(-50%) scale(.92); width: min(calc(100vw - 20px), 620px); box-sizing: border-box;
-  display: none; align-items: center; gap: 10px; padding: 8px 12px 8px 8px; border-radius: 28px; cursor: pointer; opacity: 0; transition: opacity .25s, transform .25s;
-  background: linear-gradient(180deg, #fffaf0, #ffeccf); border: 4px solid #fff; box-shadow: 0 0 0 3px #f0b46a, 0 8px 22px rgba(90,50,10,.35);
-  font-family: 'Century Gothic', 'Avenir Next', 'Trebuchet MS', 'Segoe UI', system-ui, Arial, sans-serif; color: #4a2c12; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
-.ezRA.on { display: flex; opacity: 1; transform: translateX(-50%) scale(1); }
-.ezRA.on.idle { opacity: .0; pointer-events: none; }
-.ezRA.waiting { animation: ezRAwait 1.1s ease-in-out infinite; }
-.ezRA.pop { animation: ezRAin .35s ease-out; }
-.ezRAb { flex: 0 0 auto; width: 66px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
-.ezRAe { width: 54px; height: 54px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 34px; line-height: 1; background: radial-gradient(circle at 35% 30%, #ffe2b8, #f6a95b 70%); border: 3px solid #fff; box-shadow: 0 3px 0 #c97b2c; }
-.ezRAn { margin-top: 3px; font: 900 10px/1 'Segoe UI', system-ui, Arial, sans-serif; color: #a8541a; text-align: center; white-space: nowrap; }
-.ezRAt { position: relative; flex: 1 1 auto; min-width: 0; --ezRAfs: clamp(18px, 4.9vw, 25px); font-size: var(--ezRAfs); line-height: 1.6; max-height: 4.8em; overflow: hidden; font-weight: 900; letter-spacing: 0; text-align: left; word-spacing: 0; }
-.ezRAs { flex: 0 0 auto; width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 20px; background: #fff; box-shadow: 0 2px 0 #e2b987; }
-.ezW { display: inline-block; padding: 0 5px; margin: 0; line-height: 1.35; border-radius: 14px; transition: background .12s, transform .12s, color .12s; }
-.ezW.ezWd { background: rgba(255, 190, 90, .22); color: #6b4423; }
-.ezW.ezWa { background: linear-gradient(180deg, #ffe24d, #ffc400); color: #3a1f00; transform: scale(1.14); box-shadow: 0 2px 0 #d99a00, 0 0 12px rgba(255, 200, 0, .8); }
-@keyframes ezRAin { from { transform: translateX(-50%) scale(.9); } to { transform: translateX(-50%) scale(1); } }
-@keyframes ezRAwait { 0%, 100% { box-shadow: 0 0 0 3px #f0b46a, 0 8px 22px rgba(90,50,10,.35); } 50% { box-shadow: 0 0 0 7px #ffd23f, 0 8px 22px rgba(90,50,10,.35); } }
-@media (orientation: landscape) and (max-height: 520px) {
-  .ezRA { width: min(calc(100vw - 20px), 560px); padding: 5px 10px 5px 6px; gap: 8px; border-radius: 22px; }
-  .ezRAb { width: 54px; } .ezRAe { width: 40px; height: 40px; font-size: 25px; } .ezRAn { font-size: 9px; }
-  .ezRAt { --ezRAfs: clamp(16px, 3.4vw, 20px); max-height: 3.2em; line-height: 1.6; } .ezRAs { width: 32px; height: 32px; font-size: 16px; }
-}
-/* in-page bar (Start page): sits between the title and the Hear again / Talk buttons, never over them */
-.ezRA.ezRA-flow { position: relative; left: auto; top: auto; transform: none; width: min(100%, 620px); margin: 6px auto 4px; box-shadow: 0 0 0 3px #f0b46a, 0 4px 12px rgba(90,50,10,.22); }
-.ezRA.ezRA-flow.on { display: flex; transform: none; }
-.ezRA.ezRA-flow.pop { animation: none; }
-.ezRA.ezRA-flow.on.idle { opacity: 1; pointer-events: auto; }
-.ezRA.ezRA-flow .ezRAt { --ezRAfs: clamp(17px, 4.6vw, 23px); max-height: 4.8em; }
-html.ez-ra-flow .sub { display: none !important; }
-.ezStartTop { display: flex; flex-direction: column; align-items: stretch; gap: 6px; max-width: 640px; margin: 4px auto 6px; }
-.ezStartTop > .ezVRow.ezv-flow { margin: 0 auto; }
-.ezStartTop > .ezRA.ezRA-flow { margin: 0 auto; }
-@media (orientation: portrait) and (max-height: 700px) { .ezRA.ezRA-flow .ezRAt { max-height: 3.2em; } .ezRA.ezRA-flow { padding-top: 5px; padding-bottom: 5px; } }
-@media (orientation: landscape) and (max-height: 520px) {
-  .ezStartTop { flex-direction: row-reverse; align-items: center; justify-content: center; gap: 12px; max-width: 900px; margin: 0 auto 4px; }
-  .ezStartTop > .ezVRow.ezv-flow { margin: 0 !important; flex: 0 0 auto; }
-  .ezStartTop > .ezRA.ezRA-flow { flex: 1 1 auto; width: auto; max-width: 560px; }
-}
-@media (orientation: landscape) and (max-height: 520px) { .ezRA.ezRA-flow { width: min(100%, 560px); margin: 2px auto 2px; } .ezRA.ezRA-flow .ezRAt { max-height: 3.2em; } }
-@media (prefers-reduced-motion: reduce) { .ezRA, .ezW { transition: none; } .ezRA.waiting, .ezRA.pop { animation: none; } }
-
-/* Dec 13, 2026: stuffie art in the speaker badge */
-.ezRAe img { width: 92%; height: 92%; object-fit: contain; object-position: 50% 100%; }
-</style>
-<script id="ezRaJs">/* EzraWorld Mommy Bear read-along (Dec 12, 2026): a big, warm reading bar. While a line is spoken aloud every word lights up in turn,
-   so Ezra can learn to read by following Mommy Bear's voice. Tap the bar to hear the line again.
-   Words follow the voice's own word marks (onboundary) when the phone sends them, otherwise a smooth timer weighted by word length. */
-(function () {
-  if (window.EZReadAlong) return;
-  var WHO = { bear: ["\u{1F43B}", "Mommy Bear"], me: ["\u{1F43B}", "Mommy Bear"], chomper: ["\u{1F996}", "Chomper"], elafee: ["\u{1F418}", "Elafee"], spiny: ["\u{1F995}", "Spiney"], benny: ["\u{1F436}", "Benny"], flash: ["\u26A1", "Flash"], kid: ["\u{1F9D2}", "Ezra"] };
-  var bar = null, badgeEl = null, nameEl = null, txtEl = null, words = [], text = "", curWho = "bear", replayFn = null, act = -1, cfg = null, raf = 0, hideT = 0, lastTapAt = 0, enabled = true, begun = 0;
-  var now = function () { return Date.now(); };
-  function mount() {
-    if (bar || !document.body) return !!bar;
-    bar = document.createElement("div"); bar.id = "ezRA"; bar.className = "ezRA"; bar.setAttribute("role", "button"); bar.setAttribute("aria-label", "Mommy Bear is reading. Tap to hear it again.");
-    bar.innerHTML = "<div class='ezRAb'><span class='ezRAe'></span><small class='ezRAn'></small></div><div class='ezRAt'></div><div class='ezRAs' aria-hidden='true'>\u{1F50A}</div>";
-    badgeEl = bar.querySelector(".ezRAe"); nameEl = bar.querySelector(".ezRAn"); txtEl = bar.querySelector(".ezRAt");
-    ["pointerdown", "touchstart", "mousedown"].forEach(function (n) { bar.addEventListener(n, function (e) { e.stopPropagation(); }); });
-    bar.addEventListener("contextmenu", function (e) { e.preventDefault(); });
-    bar.addEventListener("click", function (e) {
-      e.preventDefault(); e.stopPropagation();
-      if (now() - lastTapAt < 500) return; lastTapAt = now();
-      if (window.__ezGestureAt && now() - window.__ezGestureAt < 700) return;   /* this very tap already started the reading */
-      if (now() - begun < 450 && act < 0 && !bar.classList.contains("waiting")) return;
-      try { if (window.speechSynthesis) window.speechSynthesis.resume(); } catch (x) {}
-      if (replayFn) { try { replayFn(); } catch (x) {} }
-    });
-    document.body.appendChild(bar);
-    return true;
-  }
-  function stopLoop() { if (raf) { cancelAnimationFrame(raf); raf = 0; } }
-  function paint(i) {
-    var n = words.length, k;
-    for (k = 0; k < n; k++) {
-      var w = words[k], c = k < i ? "ezW ezWd" : k === i ? "ezW ezWa" : "ezW";
-      if (w.className !== c) w.className = c;
-    }
-    act = i;
-    if (i >= 0 && i < n && txtEl) {
-      /* keep the lit word on the 2nd visible line, with whole lines showing */
-      var w2 = words[i], lh = words[0].offsetHeight || 30, row = w2.offsetTop, want = Math.max(0, row - lh * 1.18);
-      if (Math.abs(txtEl.scrollTop - want) > 2 && (row < txtEl.scrollTop + 1 || row + lh > txtEl.scrollTop + txtEl.clientHeight - 1)) txtEl.scrollTop = want;
-    }
-  }
-  /* o: { text, who, replay, waiting } - shows the whole line, nothing lit yet */
-  function begin(o) {
-    if (!enabled || !o || !o.text || !mount()) return;
-    stopLoop(); cfg = null; clearTimeout(hideT); begun = now();
-    var same = text === o.text && words.length;
-    text = o.text; curWho = o.who || "bear"; replayFn = o.replay || null;
-    var w = WHO[curWho] || WHO.bear; if (window.EZArt && EZArt.has(curWho)) badgeEl.innerHTML = EZArt.tag(curWho, "ezBob ezSlow", 54); else badgeEl.textContent = w[0]; nameEl.textContent = w[1];
-    if (!same || bar.classList.contains("done")) {
-      txtEl.textContent = ""; words = []; txtEl.scrollTop = 0;
-      var re = /\S+/g, m, last = 0;
-      while ((m = re.exec(text))) {
-        if (m.index > last) txtEl.appendChild(document.createTextNode(" "));
-        var s = document.createElement("span"); s.className = "ezW"; s.textContent = m[0]; txtEl.appendChild(s); words.push(s); last = m.index + m[0].length;
-      }
-    }
-    act = -1; paint(-1);
-    bar.classList.remove("done", "idle", "pop"); bar.classList.toggle("waiting", !!o.waiting); bar.classList.add("on");
-    void bar.offsetWidth; bar.classList.add("pop");
-    fit();
-  }
-  /* Dec 13, 2026: a long line gets slightly smaller words so the whole line fits in the bar (the end is never cut off) */
-  function fit() {
-    try {
-      if (!txtEl) return; txtEl.style.removeProperty("--ezRAfs"); txtEl.style.removeProperty("max-height"); txtEl.scrollTop = 0;
-      var fs = parseFloat(getComputedStyle(txtEl).fontSize) || 20, n = 0, over = function () { return txtEl.scrollHeight > txtEl.clientHeight + 2; };
-      while (n < 8 && fs > 16 && over()) { fs -= 1; txtEl.style.setProperty("--ezRAfs", fs + "px"); n++; }
-      if (over() && !bar.classList.contains("ezRA-flow")) { txtEl.style.maxHeight = "6.4em"; while (n < 14 && fs > 14 && over()) { fs -= 1; txtEl.style.setProperty("--ezRAfs", fs + "px"); n++; } }
-    } catch (e) {}
-  }
-  /* a chunk (one sentence group) of the line just started being spoken. base = how many words came before it */
-  function chunk(chunkText, base, rate) {
-    if (!bar || !words.length) return;
-    stopLoop(); bar.classList.remove("waiting");
-    var starts = [], ws = [], re = /\S+/g, m, total = 0;
-    while ((m = re.exec(chunkText))) {
-      var wd = m[0], len = wd.replace(/[^A-Za-z0-9']/g, "").length, wt = Math.max(2, len) + 1.5;
-      if (/[.!?]["')]*$/.test(wd)) wt += 6; else if (/[,;:\u2014-]["')]*$/.test(wd)) wt += 3;
-      starts.push(m.index); ws.push(wt); total += wt;
-    }
-    if (!starts.length) return;
-    var ms = Math.max(500, total * 66 / Math.max(0.4, rate || 0.85));
-    cfg = { base: base, starts: starts, ws: ws, total: total, ms: ms, t0: now(), hit: false, n: starts.length };
-    if (base > words.length - 1) return;
-    paint(base);
-    var c = cfg;
-    (function tick() {
-      if (cfg !== c) return;
-      if (!c.hit) {
-        var p = Math.min(0.97, (now() - c.t0) / c.ms) * c.total, acc = 0, i = 0;
-        while (i < c.n - 1 && acc + c.ws[i] <= p) { acc += c.ws[i]; i++; }
-        if (c.base + i !== act) paint(c.base + i);
-      }
-      raf = requestAnimationFrame(tick);
-    })();
-  }
-  /* recorded clips: exact start/end time (ms) of every word on screen, and a clock giving ms since the clip began */
-  function timeline(times, clock) {
-    if (!bar || !words.length || !times) return;
-    stopLoop(); bar.classList.remove("waiting");
-    var c = cfg = { tl: times, clock: clock, exact: true, hit: true, base: 0, n: words.length };
-    /* a light timer as well, in case the phone slows animation frames (low power mode) */
-    var iv = setInterval(function () { if (cfg !== c) { clearInterval(iv); return; } step(); }, 60);
-    function step() {
-      var el = 0; try { el = clock(); } catch (e) {}
-      var i = -1; for (var k = 0; k < times.length && k < words.length; k++) { if (times[k][0] <= el + 15) i = k; else break; }
-      if (i >= 0 && i !== act) paint(i);
-    }
-    (function tick() {
-      if (cfg !== c) return;
-      var el = 0; try { el = clock(); } catch (e) {}
-      var i = -1; for (var k = 0; k < times.length && k < words.length; k++) { if (times[k][0] <= el + 15) i = k; else break; }
-      if (i >= 0 && i !== act) paint(i);
-      raf = requestAnimationFrame(tick);
-    })();
-  }
-  /* the voice told us exactly which word it is on */
-  function boundary(ci) {
-    if (!cfg || !words.length || cfg.exact) return;
-    cfg.hit = true;
-    var i = 0; for (var k = 0; k < cfg.n; k++) { if (cfg.starts[k] <= ci) i = k; else break; }
-    if (cfg.base + i !== act) paint(cfg.base + i);
-  }
-  function endChunk() { if (!cfg) return; stopLoop(); var e = cfg.base + cfg.n; cfg = null; if (words.length) paint(Math.min(e, words.length)); }
-  function pause() { stopLoop(); cfg = null; }
-  function done() {
-    stopLoop(); cfg = null; if (!bar || !words.length) return;
-    paint(words.length); bar.classList.add("done"); bar.classList.remove("waiting");
-    clearTimeout(hideT); hideT = setTimeout(function () { if (bar) bar.classList.add("idle"); }, 14000);
-  }
-  function hide() { stopLoop(); cfg = null; clearTimeout(hideT); if (bar) bar.classList.remove("on", "waiting"); }
-  /* put the bar inside the page (in the normal flow) instead of floating over it */
-  function place(parent, before) {
-    if (!mount() || !parent) return;
-    bar.classList.add("ezRA-flow"); document.documentElement.classList.add("ez-ra-flow");
-    try { parent.insertBefore(bar, before || null); } catch (e) {}
-  }
-  window.EZReadAlong = {
-    place: place, el: function () { mount(); return bar; },
-    begin: begin, timeline: timeline, chunk: chunk, boundary: boundary, endChunk: endChunk, pause: pause, done: done, hide: hide, enable: function (on) { enabled = on !== false; if (!enabled) hide(); },
-    state: function () { return { on: !!(bar && bar.classList.contains("on")), text: text, who: curWho, words: words.length, active: act, hit: !!(cfg && cfg.hit), exact: !!(cfg && cfg.exact), waiting: !!(bar && bar.classList.contains("waiting")), done: !!(bar && bar.classList.contains("done")) }; },
-    tap: function () { if (bar) bar.click(); }
-  };
-})();
-</script>
+<style id="ezRaCss">#ezRA,#raSlot,.ezRA{display:none!important}</style>
+<script id="ezRaJs">/* Read-alongs retired; compatibility only. */
+(function(){var dummy=document.createElement("div");dummy.style.display="none";window.EZReadAlong={place:function(){},el:function(){return dummy},begin:function(){},timeline:function(){},chunk:function(){},boundary:function(){},endChunk:function(){},pause:function(){},done:function(){},hide:function(){},enable:function(){},state:function(){return {on:false,done:true,text:""}},tap:function(){}};})();</script>
 <script id="ezClipsJs">/* EzraWorld Mommy Bear voice clips (Dec 12, 2026).
    iPhone Safari often stays silent with the browser's speech voice, but the music always plays. So the reading voice is now real recorded
    Mommy Bear clips (audio/voice/*.mp3, natural neural voice) played through Web Audio, the same sound path the music uses
@@ -653,6 +466,7 @@ html.ez-ra-flow .sub { display: none !important; }
   /* o: { onend(ok), onstart(), duck(on), ra: true } -> true when the clips will play it */
   function play(text, o) {
     o = o || {};
+    if(String(text||"").trim().split(/\s+/).length>6){if(o.onend)setTimeout(function(){o.onend(true)},0);return true;}
     if (!M || !getCtx()) return false;
     var P = plan(text);
     try { if (window.__ezMiss) window.__ezMiss({ text: text, toks: P.toks.length, covered: P.covered, words: P.segs.filter(function (s) { return s.word || s.gap; }).length }); } catch (e) {}
@@ -839,6 +653,7 @@ html.ez-ra-flow .sub { display: none !important; }
   var RA = window.EZReadAlong, CL = window.EZClips, sid = 0, tapped = false, pending = null, pendSid = 0;
   try { if (RA) RA.place($("raSlot"), null); } catch (e) {}
   function speak(text, then, who, keep) {
+    if(String(text||"").trim().split(/\s+/).length>6){sid++;if(then)setTimeout(then,0);return;}
     var my = keep ? sid : ++sid;   /* keep: the line that waited for the first tap keeps its place, so the rest of a two-line talk still follows */
     try { if (CL) CL.stop(); } catch (e) {}
     try { if (RA) RA.begin({ text: text, who: who || "bear", waiting: !tapped, replay: function () { speak(text, null, who); } }); } catch (e) {}
@@ -1234,5 +1049,5 @@ html.ez-ra-flow .sub { display: none !important; }
   if (h0 === "calm") show("calm", { tab: "breath" }); else if (h0 === "taste") show("taste"); else if (h0 === "feelings" || h0 === "feel") show("feelings"); else if (h0 === "clean") show("clean"); else if (h0 === "story" || h0 === "stories") show("story"); else show("home");
 })();
 </script>
-</body>
+<script>if(location.hash==="#calm")location.replace("ezra-calm-corner.html");</script></body>
 </html>
