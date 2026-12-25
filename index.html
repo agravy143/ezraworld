@@ -114,13 +114,13 @@ h1{font-size:46px;margin:0 0 4px;color:#2e7d4f}
 <p id="holidayNote" hidden></p>
 <div id="friends"></div>
 <div class="games">
-  <a href="ezra-explore.html" data-say="Dino Island. Explore, find eggs, fish, follow tracks, and ride zip lines."><span class="em">🏝️</span>Dino Island<small>explore, eggs, fish and zip</small></a>
+  <a href="ezra-explore.html" data-say="Dino Island. Explore the 3D island, find eggs, fish, follow tracks, and ride zip lines."><span class="em">🏝️</span>Dino Island<small>3D explore, eggs, fish and zip</small></a>
   <a href="ezra-letters.html" data-say="Letters. Learn letters and their sounds."><span class="em">🔤</span>Letters<small>letters and sounds</small></a>
   <a href="ezra-typing.html" data-say="Typing. Find the letters on the keyboard."><span class="em">⌨️</span>Typing<small>find the keys</small></a>
   <a href="ezra-pet-dino.html" data-say="Pet Dinosaur. Hatch an egg, name your dinosaur with your voice, and take care of it."><span class="em">🥚</span>Pet Dinosaur<small>hatch and care</small></a>
   <a href="ezra-helpers.html#calm" class="ezHelpCard ezCalmCard" data-say="Calm Down."><span class="em">😌</span>Calm Down<small>breathe and hug</small></a>
   <a href="ezra-helpers.html" class="ezHelpCard" data-say="Mommy Bear Helpers."><span class="em">🐻</span>Mommy Bear Helpers<small>clean up and stories</small></a>
-  <a href="ezra-dino-island.html" data-say="3D Island. Walk the big island with your friends."><span class="em">🌋</span>3D Island<small>walk the big island</small></a>
+  <a href="ezra-dino-island.html" data-say="Classic Island. Walk the big island with your friends."><span class="em">🌋</span>Classic Island<small>walk the big island</small></a>
 </div>
 </main>
 <script>/* ===== SHARED (Ezra's games): read words aloud with the browser's own built-in voice (speechSynthesis).
@@ -1700,8 +1700,8 @@ html.ez-touch #ezTalk.near span { font-size: 17px; }
   var WELCOME = "Hi Ezra! Welcome to Ezra's Dino Island. Pick a game, or tap a friend to say hello.";
   var GAMES = [
     { rx: /\b(pet dinosaur|pet dino|pet dino saur|pet dinos|egg|eggs|hatch)\b/, name: "Pet Dinosaur", sel: "ezra-pet-dino.html" },  /* EB-5, checked before Dino Island */
-    { rx: /\b(3d island|big island|voxel)\b/, name: "3D Island", sel: "ezra-dino-island.html" },
-    { rx: /\b(dino island|dinosaur island|the island|island|explore)\b/, name: "Dino Island", sel: "ezra-explore.html" },
+    { rx: /\b(classic island|big island|voxel)\b/, name: "Classic Island", sel: "ezra-dino-island.html" },
+    { rx: /\b(dino island|dinosaur island|3d island|the island|island|explore)\b/, name: "Dino Island", sel: "ezra-explore.html" },
     { rx: /\b(letters?|abc|alphabet|reading)\b/, name: "Letters", sel: "ezra-letters.html" },
     { rx: /\b(typing|type|keyboard|keys)\b/, name: "Typing", sel: "ezra-typing.html" }
   ];
