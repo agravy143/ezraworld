@@ -16,6 +16,7 @@ html,body{margin:0;min-height:100%;background:linear-gradient(#cdeeff,#eafff0);f
 main{max-width:1000px;margin:0 auto;padding:84px 20px 60px;text-align:center}
 h1{font-size:46px;margin:0 0 4px;color:#2e7d4f}
 .sub{font-size:22px;margin:0 0 14px}
+#holidayNote{font-size:20px;font-weight:800;color:#b42318;margin:0 0 12px}
 #friends{display:flex;justify-content:center;gap:18px;align-items:flex-end;flex-wrap:wrap;margin:6px 0 16px}
 #friends figure{margin:0;cursor:pointer}
 #friends figcaption{font-weight:800;font-size:20px}
@@ -109,15 +110,17 @@ h1{font-size:46px;margin:0 0 4px;color:#2e7d4f}
 <body>
 <main>
 <h1>🦖 Ezra's Dino Island 🏝️</h1>
-<p class="sub">Pick a game. Tap a friend to hear hello.</p>
+<p class="sub" id="holidaySub">Pick a game. Tap a friend to hear hello.</p>
+<p id="holidayNote" hidden></p>
 <div id="friends"></div>
 <div class="games">
-  <a href="ezra-dino-island.html" data-say="Dino Island. Explore, build and play with your friends."><span class="em">🏝️</span>Dino Island<small>explore and build</small></a>
+  <a href="ezra-explore.html" data-say="Dino Island. Explore the 3D island, find eggs, fish, follow tracks, and ride zip lines."><span class="em">🏝️</span>Dino Island<small>3D explore, eggs, fish and zip</small></a>
   <a href="ezra-letters.html" data-say="Letters. Learn letters and their sounds."><span class="em">🔤</span>Letters<small>letters and sounds</small></a>
   <a href="ezra-typing.html" data-say="Typing. Find the letters on the keyboard."><span class="em">⌨️</span>Typing<small>find the keys</small></a>
   <a href="ezra-pet-dino.html" data-say="Pet Dinosaur. Hatch an egg, name your dinosaur with your voice, and take care of it."><span class="em">🥚</span>Pet Dinosaur<small>hatch and care</small></a>
   <a href="ezra-helpers.html#calm" class="ezHelpCard ezCalmCard" data-say="Calm Down."><span class="em">😌</span>Calm Down<small>breathe and hug</small></a>
   <a href="ezra-helpers.html" class="ezHelpCard" data-say="Mommy Bear Helpers."><span class="em">🐻</span>Mommy Bear Helpers<small>clean up and stories</small></a>
+  <a href="ezra-dino-island.html" data-say="Classic Island. Walk the big island with your friends."><span class="em">🌋</span>Classic Island<small>walk the big island</small></a>
 </div>
 </main>
 <script>/* ===== SHARED (Ezra's games): read words aloud with the browser's own built-in voice (speechSynthesis).
@@ -1697,7 +1700,8 @@ html.ez-touch #ezTalk.near span { font-size: 17px; }
   var WELCOME = "Hi Ezra! Welcome to Ezra's Dino Island. Pick a game, or tap a friend to say hello.";
   var GAMES = [
     { rx: /\b(pet dinosaur|pet dino|pet dino saur|pet dinos|egg|eggs|hatch)\b/, name: "Pet Dinosaur", sel: "ezra-pet-dino.html" },  /* EB-5, checked before Dino Island */
-    { rx: /\b(dino island|dinosaur island|the island|island)\b/, name: "Dino Island", sel: "ezra-dino-island.html" },
+    { rx: /\b(classic island|big island|voxel)\b/, name: "Classic Island", sel: "ezra-dino-island.html" },
+    { rx: /\b(dino island|dinosaur island|3d island|the island|island|explore)\b/, name: "Dino Island", sel: "ezra-explore.html" },
     { rx: /\b(letters?|abc|alphabet|reading)\b/, name: "Letters", sel: "ezra-letters.html" },
     { rx: /\b(typing|type|keyboard|keys)\b/, name: "Typing", sel: "ezra-typing.html" }
   ];
@@ -1758,6 +1762,17 @@ html.ez-touch #ezTalk.near span { font-size: 17px; }
   if (fr) fr.addEventListener("click", function (e) { var f = e.target.closest && e.target.closest("figure"); if (!f) return; var c = f.querySelector("figcaption"); var w = c && V.whoFromName(c.textContent); if (w) V.who(w); }, true);
   /* read the welcome after his first tap (phones need a tap before they may talk) */
   V.say(WELCOME, { kind: "ui", who: "bear" });
+})();
+(function () {
+  var d = new Date(), m = d.getMonth() + 1, day = d.getDate(), note = "";
+  if (m === 12) note = "Merry Christmas! The island has snow, lights, and holiday eggs.";
+  else if (m === 2 && day >= 7 && day <= 21) note = "Happy Valentine's Day! Hearts are hiding on the island.";
+  else if ((m === 3 && day >= 20) || (m === 4 && day <= 20)) note = "Happy Easter! Spring eggs and flowers are on the island.";
+  else if (m === 7 && day <= 10) note = "Happy 4th of July! Stars and sparkles are on the island.";
+  else if (m === 10) note = "Happy Halloween! Friendly pumpkins are on the island.";
+  else if (m === 11) note = "Happy Thanksgiving! Autumn leaves are on the island.";
+  var el = document.getElementById("holidayNote");
+  if (note && el) { el.hidden = false; el.textContent = note; }
 })();
 </script>
 </body></html>

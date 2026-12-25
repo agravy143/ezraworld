@@ -79,6 +79,7 @@
   #saved { right: 14px; bottom: 14px; padding: 6px 12px; font-size: 0.82rem; opacity: 0; transition: opacity 0.4s; }
   #saved.show { opacity: 1; }
   #saved.bad { opacity: 1; color: #FFD0D0; border-color: #FF9FB4; }
+  #hotbar, #itemname, #ezToolbox { display: none !important; }
   #hotbar { left: 50%; bottom: 14px; transform: translateX(-50%); display: flex; gap: 4px; padding: 6px; }
   #hotbar .slot { width: 46px; height: 46px; border-radius: 8px; border: 2px solid rgba(255,255,255,0.2); background-size: cover; image-rendering: pixelated; position: relative; }
   #hotbar .slot.sel { border-color: var(--gold); box-shadow: 0 0 10px rgba(255,212,71,0.7); }
@@ -1081,7 +1082,7 @@ html:has(#ovGift.open) #bhvPath{display:none!important}
       <tr><th>Talk, hug, shake, open</th><td><kbd>E</kbd> when you are close</td></tr>
       <tr><th>Crystal lantern</th><td><kbd>F</kbd> to shine it and keep the Brave Loop going</td></tr>
       <tr><th>Whistle for Chomper</th><td><kbd>G</kbd></td></tr>
-      <tr><th>Build (anywhere)</th><td>Look at the ground or a block. A yellow outline shows where your block goes. Right click or <kbd>Q</kbd> (or <kbd>Enter</kbd>) places it. Left click or <kbd>X</kbd> takes away a block you placed. <kbd>1</kbd> to <kbd>9</kbd>, the mouse wheel or <kbd>Tab</kbd> picks a block.</td></tr>
+      <tr><th>Explore</th><td>Walk the paths, ride zip lines from the launch towers, and find eggs. This island is for exploring.</td></tr>
       <tr><th>Music</th><td><kbd>N</kbd> turns the gentle music on or off. Press <kbd>Esc</kbd> for the music volume slider.</td></tr>
       <tr><th>Graphics</th><td>If the game feels slow, press <kbd>Esc</kbd> and pick Graphics: Low</td></tr>
       <tr><th>Map, Brave Book</th><td><kbd>M</kbd>, <kbd>B</kbd></td></tr>
@@ -8998,7 +8999,7 @@ var MHMotion = (function () {
   var WORLD_SPAWN = [24.5, 4, 23.5, 0];
   var SECTIONS = [
     { id: "crystal", name: "Glowing Crystal Caves", r: [128, 76, 272, 204], spawn: [215.5, 4, 86.5, Math.PI], theme: "clouds", blurb: "Glowing crystals everywhere. Climb the Crystal Heart and bounce up the cloud steps." },
-    { id: "caverns", name: "Climbing Caverns", r: [0, 76, 128, 200], spawn: [24.5, 4, 86.5, Math.PI], theme: "meadow", blurb: "Climb the vines up the cliff towers, then ride the zip lines down. Press E at a zip line post." },
+    { id: "caverns", name: "Climbing Caverns", r: [0, 76, 128, 200], spawn: [24.5, 4, 86.5, Math.PI], theme: "meadow", blurb: "Walk up to a zip line launch tower and press E to ride. Elevators take you up if you want the high posts." },
     { id: "clouds", name: "Clouds Map", r: [114, 0, 182, 76], spawn: [126.5, 4, 40.5, -Math.PI / 2], theme: "clouds", blurb: "Walk into the thick vines to climb up to the clouds. Bouncy clouds lead higher." },
     { id: "gazebo", name: "Wind Swirl Gazebo", r: [182, 0, 248, 76], spawn: [196.5, 4, 40.5, -Math.PI / 2], theme: "gazebo", blurb: "Stand in the middle of the gazebo and hold Space to ride the wind swirl." },
     { id: "forest", name: "Stump House Forest", r: [0, 0, 66, 76], spawn: [24.5, 4, 39.5, 0], theme: "home", blurb: "Home Base: the Stump House, the campfire, and the forest." },
@@ -9137,7 +9138,9 @@ var MHMotion = (function () {
     for (i = 0; i < 6; i++) wcoin(30 + i * 6, 4, 40.5);
     wcoin(52.5, 6, 20.5); wcoin(5.5, 4, 60.5); wcoin(55.5, 4, 64.5); wcoin(40.5, 4, 62.5); wcoin(12.5, 4, 66.5);
     // signs
-    wsign(21.5, 46.5, ["To the Caverns", "south: climbing + zips"], 0);
+    wzip("Forest zip line", [12.5, 4, 52.5], [42.5, 4, 52.5]);
+    wsign(21.5, 46.5, ["To the Caverns", "south: walk-up zip lines"], 0);
+    wsign(18.5, 54.5, ["Forest zip line", "walk up and ride!"], 0, { w: 3 });
     wsign(31.5, 42.5, ["To the Tutorial Office", "east ->"], -Math.PI / 2 + 0.3);
     wsign(18.5, 31.5, ["Home Base", "Stump House + campfire"], 0.2, { w: 3 });
     wsign(37.5, 46.5, ["Old Trails", "gates to the west"], 0.4, { w: 2.8 });
@@ -9184,7 +9187,8 @@ var MHMotion = (function () {
     // --- Station 5: Practice zip line from the climb tower to a landing deck
     box(b, 99, 4, 49, 106, 5, 55, "planks");
     wzip("Office practice zip line", [76.5, 9, 54], [102, 6, 52]);
-    wsign(79.5, 56.4, ["5. Zip line", "Press E at the post"], Math.PI, { w: 3 });
+    wlift(76.5, 50.5, 4, 9, "Zip launch elevator");
+    wsign(79.5, 56.4, ["5. Zip line", "Walk up and press E"], Math.PI, { w: 3 });
     // --- Station 6/7: talk and map
     wsign(84.5, 45.5, ["6. Talk with E", "Friends, gifts, zip posts"], 0, { w: 3.4 });
     wsign(96.5, 45.5, ["7. M map, H home", "N music, G whistle for Chomper"], 0, { w: 3.6 });
@@ -9292,6 +9296,12 @@ var MHMotion = (function () {
     wzip("Cavern zip 3", [94.5, 30, 119.5], [103.5, 22, 148.5]);  // east tower -> south east tower
     wzip("Cavern zip 4", [101.5, 22, 152.5], [36.5, 14, 164.5]);  // the long one, all the way across
     wzip("Cavern zip 5", [61.5, 30, 157.5], [37.5, 14, 166.5]);   // center tower -> south west tower
+    wzip("Cavern ground zip", [28.5, 4, 108.5], [68.5, 4, 128.5]);
+    wlift(63.5, 148.5, 4, 30, "Zip tower elevator");
+    wlift(53.5, 111.5, 4, 24, "Zip tower elevator");
+    wlift(94.5, 122.5, 4, 30, "Zip tower elevator");
+    wlift(101.5, 149.5, 4, 22, "Zip tower elevator");
+    wlift(36.5, 123.5, 4, 16, "Zip tower elevator");
     // exits
     tunnel(b, 100, 140, 142, 140, 4, 7, 8, "path");                // east: through to the Crystal Caves
     tunnel(b, 40, 184, 40, 204, 4, 7, 8, "path");                  // south: to the Candy Mall
@@ -9300,8 +9310,8 @@ var MHMotion = (function () {
     for (i = 0; i < 10; i++) wcoin(40 + i * 6, 4, 130 + Math.sin(i) * 12);
     T.forEach(function (t, k) { wcoin((t[0] + t[2]) / 2 + 0.5, t[4], (t[1] + t[3]) / 2 + 0.5); wcoin((t[0] + t[2]) / 2 + 2.5, t[4], (t[1] + t[3]) / 2 - 0.5); wcoin((t[0] + t[2]) / 2 - 1.5, t[4], (t[1] + t[3]) / 2 + 2.5); });
     for (i = 0; i < 6; i++) wcoin(40.5, 4, 188 + i * 3);
-    wsign(21.5, 80.5, ["Climbing Caverns", "vines + zip lines"], 0, { w: 3.4, bg: "#2E7A4E", edge: "#1E5A36", c2: "#FFE14D" });
-    wsign(30.5, 112.5, ["Climb the vines", "then zip down!"], 0, { w: 3 });
+    wsign(21.5, 80.5, ["Climbing Caverns", "walk-up zip lines"], 0, { w: 3.4, bg: "#2E7A4E", edge: "#1E5A36", c2: "#FFE14D" });
+    wsign(30.5, 112.5, ["Zip lines this way", "walk up and ride!"], 0, { w: 3 });
     wsign(111.5, 128.5, ["To the Crystal Caves", "east tunnel ->"], -Math.PI / 2, { w: 3.2 });
     wsign(34.5, 186.5, ["To the Candy Mall", "south tunnel"], 0, { w: 3 });
   }
@@ -9348,6 +9358,8 @@ var MHMotion = (function () {
     // the Crystal Balcony ends with a zip line down to the top of the Crystal Heart
     b.set(226, 14, 119, "aquagem"); b.set(230, 14, 121, "pinkgem");
     wzip("Crystal zip line", [226.5, 14, 119.5], [203.5, 12, 140.5]);
+    wlift(226.5, 122.5, 4, 14, "Zip launch elevator");
+    wzip("Crystal ground zip", [188.5, 4, 140.5], [228.5, 4, 140.5]);
     // exits: west to the Caverns, south to the Elevator Maze
     tunnel(b, 122, 140, 150, 140, 4, 7, 8, "path");
     tunnel(b, 198, 190, 198, 210, 4, 7, 8, "path");
@@ -13626,19 +13638,11 @@ var MHMotion = (function () {
     return "";
   }
   function placeBlock() {
-    var t = buildTarget();
-    if (!t) { toast("Point the crosshair at the ground or at a block, then right click or press Q to place it."); return false; }
-    var c = t.cell, x = c[0], y = c[1], z = c[2], why = buildProblem(x, y, z);
-    if (why) { toast(why); return false; }
-    placedHere()[key3(x, y, z)] = B[HOTBAR[S.sel]]; setPlacedCell(x, y, z, B[HOTBAR[S.sel]]); S.totals.blocks += 1; S.settings.build = true; ui.lastBuildAt = ui.t; sfx("pop"); save(); rebuildAt(x, z);
-    if (LV().home && ui.t - ui.lastHugTalk > 80 && npc.elafee) { ui.lastHugTalk = ui.t; setTimeout(function () { toast("Elafee: That looks awesome! Hug break later?"); }, 900); }
-    return true;
+    toast("This island is for exploring. Walk the paths and ride the zip lines!");
+    return false;
   }
   function breakBlock() {
-    var r = voxelRay(toolReach()); if (!r) { toast("Point the crosshair at a block you placed, then left click or press X."); return false; }
-    var k = key3(r.hit[0], r.hit[1], r.hit[2]), pm = placedHere();
-    if (!pm[k]) { if (ui.t - (ui.lastStructMsg || 0) > 4) { ui.lastStructMsg = ui.t; toast("That is part of your world. You can take away blocks you placed."); } return false; }
-    delete pm[k]; setPlacedCell(r.hit[0], r.hit[1], r.hit[2], 0); save(); rebuildAt(r.hit[0], r.hit[2]); return true;
+    return false;
   }
   /* Outline showing where the next block goes */
   var outline = (function () {
@@ -13709,7 +13713,7 @@ var MHMotion = (function () {
   var drag = null;
   canvas.addEventListener("mousedown", function (e) {
     if (!ui.started || ui.panel) return;
-    if (e.button === 2) { e.preventDefault(); placeBlock(); return; }
+    if (e.button === 2) { e.preventDefault(); return; }
     if (!ui.ptrLock && !ui.fallback && !body.on) { requestLock(); return; }
     if (ui.ptrLock) { if (e.button === 0) leftAction(); return; }
     if (e.button === 0) drag = { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, t: performance.now() };
@@ -14309,8 +14313,6 @@ html.ez-touch.ez-calm.ez-playing #bhvToday { display: none !important; }
     "<button type='button' class='ezB' id='ezTalk' data-key='KeyE'><span>&#129303; HUG<br>TALK</span></button>" +
     "<div id='ezSmall'>" +
       "<button type='button' class='ezS' data-key='KeyF' title='Lantern (F)'>&#128294;<i>Lantern</i></button>" +
-      "<button type='button' class='ezS' data-key='KeyQ' title='Build (Q)'>&#129521;<i>Build</i></button>" +
-      "<button type='button' class='ezS' data-key='KeyX' title='Take a block (X)'>&#9935;&#65039;<i>Take</i></button>" +
     "</div>" +
     "<div id='ezTopBtns'>" +
       "<button type='button' class='ezS' id='ezMenu' data-key='Escape' title='Menu (Esc)'>&#9208;&#65039;<i>Menu</i></button>" +
