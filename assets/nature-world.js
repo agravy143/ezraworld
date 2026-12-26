@@ -31,7 +31,7 @@ $("hearModal").onclick=()=>{if(modalVoice&&voice())voice().replay(modalVoice)};
 
 function note(s){$("note").textContent=s}
 function open(title,html,clip=null){activeModal=true;stopWalking();silence();$("modalTitle").textContent=title;$("modalBody").innerHTML=html;$("overlay").hidden=false;hear(clip);}
-function close(){activeModal=false;silence();modalVoice=null;$("overlay").hidden=true;}
+function close(){activeModal=false;window.EzraFriends?.stop();silence();modalVoice=null;$("overlay").hidden=true;}
 $("closeModal").onclick=close;$("overlay").addEventListener("click",e=>{if(e.target===$("overlay"))close()});
 document.addEventListener("keydown",e=>{if(e.key==="Escape")close()});
 function photo(atlas,i,cls="fact-photo"){let z=island(),cols=z.cols||3,rows=z.rows||2;return '<div class="'+cls+'" style="background-image:url(assets/'+atlas+');background-size:'+(cols*100)+'% '+(rows*100)+'%;background-position:'+((i%cols)*100/(cols-1))+'% '+(Math.floor(i/cols)*100/(rows-1))+'%"></div>';}
@@ -47,7 +47,7 @@ function complete(){const z=state.zone;if(count(z)!==total(z))return;let fresh=!
 function showJournal(){const z=zones[state.zone];open("Field journal",'<p>'+count()+' of '+total()+' learned. Discover them in the island.</p><div class="grid">'+z.items.map((a,i)=>'<button class="journal-item '+(state.seen[a[0]]?'found':'')+'" data-j="'+i+'">'+photo(z.atlas,a[9],"journal-photo")+'<span><b>'+(state.seen[a[0]]?a[1]:"Mystery discovery")+'</b><small>'+(state.done[a[0]]?'✓ Learned':state.seen[a[0]]?'Try again':'Find on island')+'</small></span></button>').join("")+'</div>'+(count()===total()?'<button id="islandComplete" class="wide">Island complete</button>':''));document.querySelectorAll("[data-j]").forEach(b=>b.onclick=()=>{let i=+b.dataset.j;if(state.seen[z.items[i][0]])encounter(i);else{close();goToItem(i);}});if($("islandComplete"))$("islandComplete").onclick=complete;}
 function showMap(){open("Island map",zones.map((z,i)=>'<button class="level-button" data-zone="'+i+'" '+(i>state.unlocked?"disabled":"")+'><span><b>'+z.name+'</b><small>'+z.desc+' · '+count(i)+'/'+total(i)+'</small></span><strong>'+(i>state.unlocked?"🔒 Locked":i===state.zone?"You are here":"Visit")+'</strong></button>').join("")+'<p>Learn all discoveries to open the next island.</p>');document.querySelectorAll("[data-zone]").forEach(b=>b.onclick=()=>switchZone(+b.dataset.zone));}
 function showShop(){open("Explorer shop",'<div class="card-wallet"><b>EZRAWORLD · PRETEND DEBIT</b><div class="chip"></div><strong>'+state.coins+' coins</strong><small>Game coins only · no real money</small></div>'+shop.map(([id,em,name,price])=>'<div class="shoprow"><span>'+em+'</span><div><b>'+name+'</b><small style="display:block;color:#527262">'+(state.owned.includes(id)?"Owned":price+" coins")+'</small></div><button data-buy="'+id+'" '+(!state.owned.includes(id)&&state.coins<price?'disabled':'')+'>'+(state.owned.includes(id)?"Equip":"Buy")+'</button></div>').join("")+'<div class="shoprow"><span>🥚</span><div><b>Choose a dinosaur egg</b><small>40 coins</small></div><button id="buyEgg" '+(state.coins<40?'disabled':'')+'>Buy</button></div><p>Earn coins by exploring and answering questions.</p>');$("buyEgg").onclick=()=>{if(state.coins<40)return;state.coins-=40;collectEgg(null);refresh();showShop();};document.querySelectorAll("[data-buy]").forEach(b=>b.onclick=()=>{let v=shop.find(x=>x[0]===b.dataset.buy);if(!v)return;if(!state.owned.includes(v[0])){if(state.coins<v[3])return;state.coins-=v[3];state.owned.push(v[0]);}if(["sunny","ocean"].includes(v[0]))state.equipped.skin=v[0];else state.equipped[v[0]]=true;save();refresh();applyOutfit();showShop();});}
-$("tools").onclick=showTools;$("journal").onclick=showJournal;$("map").onclick=showMap;$("bank").onclick=()=>{rememberPosition();location.href="index.html#store"};$("activities").onclick=showActivities;
+$("tools").onclick=showTools;$("journal").onclick=showJournal;$("map").onclick=showMap;$("bank").onclick=showShop;$("activities").onclick=showActivities;
 let renderer,scene,camera,ground,world,avatar,bodyGroup,feet=[],heldObject,hat,backpack,skinMats=[],target=null,arrive=null,ride=null,player={x:0,z:19,y:0},yaw=0,distance=15,clock=0,last=performance.now(),bugs=[],coinObjs=[],markers=[],terrainGeo,ring,sky,walkPhase=0;
 const V=(x,y,z)=>new T.Vector3(x,y,z), clamp=(x,a,b)=>Math.max(a,Math.min(b,x));const rad=49;
 function shore(x,z){
@@ -79,11 +79,12 @@ function coinTrail(){
  for(const a of w.items){let p=[a[7]+1.4,a[8]-1.3];if(walkable(...p)&&pts.every(q=>Math.hypot(q[0]-p[0],q[1]-p[1])>1.8))pts.push(p);}
  return pts.slice(0,34);
 }
-let tileTextures=[],terrainMaterial=null,textureSlot=0;
+let tileTextures=[],terrainMaterial=null,textureSlot=0,waterMap=null,waterMaterial=null;
 function applyTerrainTexture(){if(!terrainMaterial)return;const theme=island().theme,slot=theme==="coral"?1:theme==="desert"?2:theme==="fossil"?3:0;if(tileTextures[slot]){terrainMaterial.map=tileTextures[slot];terrainMaterial.needsUpdate=true;}}
 function loadTerrainTextures(){
  if(typeof Image==="undefined"||!T.CanvasTexture)return;
  let img=new Image();img.onload=()=>{try{for(let j=0;j<4;j++){let cv=document.createElement("canvas");cv.width=cv.height=512;let c=cv.getContext("2d");if(!c)return;c.filter="grayscale(100%) brightness(155%) contrast(70%)";c.drawImage(img,(j%2)*img.width/2,Math.floor(j/2)*img.height/2,img.width/2,img.height/2,0,0,512,512);let t=new T.CanvasTexture(cv);t.wrapS=t.wrapT=1000;t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;tileTextures.push(t);}applyTerrainTexture();}catch(_){}};img.src="assets/terrain-textures.png";
+ let ocean=new Image();ocean.onload=()=>{try{let cv=document.createElement("canvas");cv.width=cv.height=512;let c=cv.getContext("2d");if(!c)return;c.filter="grayscale(100%) brightness(188%) contrast(75%)";c.drawImage(ocean,ocean.width/2,ocean.height/2,ocean.width/2,ocean.height/2,0,0,512,512);waterMap=new T.CanvasTexture(cv);waterMap.wrapS=waterMap.wrapT=1000;waterMap.colorSpace=T.SRGBColorSpace;waterMap.anisotropy=4;if(waterMaterial){waterMaterial.map=waterMap;waterMaterial.needsUpdate=true;}}catch(_){}};ocean.src="assets/clubhouse-materials.png";
 }
 const materialCache=new Map();function mat(c,em){let k=c+":"+!!em;if(!materialCache.has(k))materialCache.set(k,em?new T.MeshBasicMaterial({color:c}):new T.MeshLambertMaterial({color:c}));return materialCache.get(k)}
 let sphereGeo,cylGeo,coneGeo,boxGeo,groundShadows=[];
@@ -131,7 +132,24 @@ function foliage(){const r=rng(945+state.zone*25);for(let i=0;i<(island().theme=
  for(let i=0;i<(island().theme==="desert"?35:100);i++){let x=(r()-.5)*88,z=(r()-.5)*88;if(shore(x,z)<4.4||pathDist(x,z)<1.7||Math.hypot(x-island().spawn[0],z-island().spawn[1])<3)continue;let y=h(x,z),s=.16+r()*.38;ell(world,[island().grass,"#789f66","#5d935e","#a8bd78"][i%4],x,y+s*.5,z,s*1.4,s*.7,s);if(i%5===0){let c=["#e9c77f","#dca1a1","#e8d9b3"][i%3];for(let k=0;k<3;k++)ell(world,c,x+(k-1)*.15,y+s*.9+.1,z,.13,.09,.13);}}
  for(let i=0;i<20;i++){let a=r()*Math.PI*2,rr=40+r()*6,x=Math.cos(a)*rr,z=Math.sin(a)*rr;ell(world,"#8b9788",x,h(x,z)+.13,z,.5+r(),.32+r()*.5,.6+r());}
 }
-function water(){let n=50,ps=[],c=[],ix=[],norm=[];for(let j=0;j<=n;j++)for(let i=0;i<=n;i++){let x=(i/n-.5)*235,z=(j/n-.5)*235;ps.push(x,-.34,z);let rr=shore(x,z);let co=new T.Color(island().sea);co.lerp(new T.Color("#7ddabf"),clamp((rr+12)/12,0,1));co.multiplyScalar(.97+.03*Math.sin(x*.5+z*.3));c.push(co.r,co.g,co.b);norm.push(0,1,0);}for(let j=0;j<n;j++)for(let i=0;i<n;i++){let a=j*(n+1)+i,b=a+1,c=a+n+1,d=c+1;ix.push(a,c,b,b,c,d);}let g=new T.BufferGeometry();g.setAttribute("position",new T.Float32BufferAttribute(ps,3));g.setAttribute("normal",new T.Float32BufferAttribute(norm,3));g.setAttribute("color",new T.Float32BufferAttribute(c,3));g.setIndex(ix);world.add(new T.Mesh(g,new T.MeshLambertMaterial({vertexColors:true})));for(let i=0;i<52;i++){let a=i*2.39996,rr=52;let x=Math.cos(a)*rr,z=Math.sin(a)*rr;for(let j=0;j<30;j++){let sd=shore(x,z);if(sd<-5&&sd>-9)break;rr+=sd>0?1.4:sd<-12?-1.4:.8;x=Math.cos(a)*rr;z=Math.sin(a)*rr;}if(shore(x,z)<-1){let o=ell(world,"#c2ebdd",x,-.315,z,.65+(i%3)*.32,.012,.035);o.rotation.y=a;}}}
+function decorativePlants(){
+ const F=window.EzraFoliage;if(!F)return;let zone=state.zone,group=world,z=island();
+ F.load(T,ts=>{if(world!==group||state.zone!==zone)return;
+ const r=rng(8451+zone*389),theme=z.theme,desert=theme==="desert",snow=theme==="fossil";let made=0;
+ const plants=({meadow:[4,5,2,4,5],woodland:[2,1,3,4,5],pine:[1,1,3,5],dino:[3,2,3,5],farm:[5,4,2,5],river:[5,5,4,2],coral:[0,3,5,0],desert:[5],jungle:[0,3,2,4,3],fossil:[1,5]})[theme]||[3,4,5];
+ for(let i=0;i<260&&made<(desert?13:snow?24:48);i++){
+  const x=(r()-.5)*86,zz=(r()-.5)*86,pd=pathDist(x,zz),height=h(x,zz);
+  if(!walkable(x,zz)||pd<2.0||pd>10.0||Math.hypot(x-z.spawn[0],zz-z.spawn[1])<3.6||z.items.some(a=>Math.hypot(x-a[7],zz-a[8])<3.3))continue;
+  if(snow&&height>9)continue;
+  if(z.rides.includes("zip")&&z.zip.some(a=>Math.hypot(x-a[0],zz-a[1])<4))continue;
+  if(z.rides.includes("slide")&&z.slide.some(a=>Math.hypot(x-a[0],zz-a[1])<4))continue;
+  let k=plants[Math.floor(r()*plants.length)];if(k<3&&pd<4)k=theme==="coral"?3:5;
+  let scale=k<3?4.7+r()*2.1:.65+r()*1.05;
+  made++;F.use(T,ts[k],group,x,height-.02,zz,scale*(k===0?.85:1.12),scale);
+ }
+ });
+}
+function water(){let n=50,ps=[],c=[],ix=[],norm=[],uv=[];for(let j=0;j<=n;j++)for(let i=0;i<=n;i++){let x=(i/n-.5)*235,z=(j/n-.5)*235;ps.push(x,-.34,z);uv.push(x/16,z/16);let rr=shore(x,z);let co=new T.Color(island().sea);co.lerp(new T.Color("#7ddabf"),clamp((rr+12)/12,0,1));co.multiplyScalar(.97+.03*Math.sin(x*.5+z*.3));c.push(co.r,co.g,co.b);norm.push(0,1,0);}for(let j=0;j<n;j++)for(let i=0;i<n;i++){let a=j*(n+1)+i,b=a+1,c=a+n+1,d=c+1;ix.push(a,c,b,b,c,d);}let g=new T.BufferGeometry();g.setAttribute("position",new T.Float32BufferAttribute(ps,3));g.setAttribute("normal",new T.Float32BufferAttribute(norm,3));g.setAttribute("color",new T.Float32BufferAttribute(c,3));g.setAttribute("uv",new T.Float32BufferAttribute(uv,2));g.setIndex(ix);waterMaterial=new T.MeshLambertMaterial({vertexColors:true,map:waterMap});world.add(new T.Mesh(g,waterMaterial));for(let i=0;i<52;i++){let a=i*2.39996,rr=52;let x=Math.cos(a)*rr,z=Math.sin(a)*rr;for(let j=0;j<30;j++){let sd=shore(x,z);if(sd<-5&&sd>-9)break;rr+=sd>0?1.4:sd<-12?-1.4:.8;x=Math.cos(a)*rr;z=Math.sin(a)*rr;}if(shore(x,z)<-1){let o=ell(world,"#c2ebdd",x,-.315,z,.65+(i%3)*.32,.012,.035);o.rotation.y=a;}}}
 function makePond(){let [x,z]=island().pond||[19,12],y=h(x,z);circle(world,x,y+.06,z,3.3,"#80c6ba");circle(world,x,y+.09,z,2.7,"#4cabae");for(let i=0;i<9;i++){let a=i/9*Math.PI*2;ell(world,"#8d9c80",x+Math.cos(a)*3.1,y+.13,z+Math.sin(a)*3.1,.4,.2,.33);}}
 let zipStart=[-20,-21],zipEnd=[15,19];let zipA,zipB;
 function zip(){const a=zipStart,b=zipEnd;zipA=V(a[0],h(...a)+3.1,a[1]);zipB=V(b[0],h(...b)+2.8,b[1]);for(const pt of [a,b]){let y=h(...pt);circle(world,pt[0],y+.05,pt[1],2.2,"#d6b781");segment(world,[pt[0],y,pt[1]],[pt[0],y+3.4,pt[1]],.21,"#8a6242");ell(world,"#f3c879",pt[0],y+3.3,pt[1],.35,.35,.35);}segment(world,zipA.toArray(),zipB.toArray(),.045,"#d6e2d4");}
@@ -155,6 +173,31 @@ function startMount(){if(!mountObj||ride)return;stopWalking();mounted=true;force
 function stopMount(){if(!mounted)return;mounted=false;if(mountObj){mountObj.position.set(player.x+.8,player.y,player.z);if(mountMarker){mountMarker.x=mountObj.position.x;mountMarker.z=mountObj.position.z;mountMarker.y=mountObj.position.y+2.6;}}$("dismount").hidden=true;forceCam=true;note("Dinosaur ride finished.");}
 function mountHere(){if(mounted){stopMount();return;}if(!mountObj)return;go(mountObj.position.x,mountObj.position.z,startMount);}
 function goRide(type){if(ride)return;if(type==="dino"){mountHere();return;}if(mounted)stopMount();if(type==="zip")go(zipStart[0],zipStart[1],()=>startRide("zip"));else if(type==="slide")go(slideStart[0],slideStart[1],()=>startRide("slide"));else if(type==="dino")mountHere();}
+// The same original stuffies who live in the clubhouse can accompany Ezra.
+let buddy=null,buddyTexture=null,buddyId="";
+function refreshBuddy(){
+ const F=window.EzraFriends;if(!F)return;let f=F.get(F.selected),button=$("friendBuddy");
+ if(button)button.innerHTML='<img src="'+f.image+'" alt="">'+f.name;
+ if(!scene||!T.Sprite||!T.CanvasTexture||typeof Image==="undefined")return;
+ if(buddyId===f.id&&buddy)return;buddyId=f.id;if(buddy){scene.remove(buddy);buddy.material.dispose();buddyTexture?.dispose();}
+ let cv=document.createElement("canvas");cv.width=cv.height=256;let ctx=cv.getContext("2d");if(!ctx)return;
+ buddyTexture=new T.CanvasTexture(cv);buddyTexture.colorSpace=T.SRGBColorSpace;buddyTexture.minFilter=T.LinearFilter;
+ let img=new Image();let t=buddyTexture;img.onload=()=>{ctx.clearRect(0,0,256,256);ctx.drawImage(img,0,0,256,256);t.needsUpdate=true;};img.src=f.image;
+ buddy=new T.Sprite(new T.SpriteMaterial({map:t,transparent:true,depthWrite:false}));buddy.scale.set(1.65,1.65,1);buddy.position.set(player.x,player.y+1,player.z);scene.add(buddy);
+}
+function showFriends(){
+ let F=window.EzraFriends;if(!F)return;
+ open("My stuffy friends",'<p>Choose a friend to explore with you. They are always free.</p><div class="grid buddy-grid">'+F.friends.map(f=>'<button class="tile" data-buddy="'+f.id+'"><img src="'+f.image+'" alt=""><strong>'+f.name+'</strong><small>'+(F.selected===f.id?"Adventure buddy":"Take along")+'</small></button>').join("")+'</div><div class="buddy-msg" id="buddyMessage"></div><div class="buddy-actions"><button class="wide secondary" id="hugBuddy">🤗 Give a hug</button><button class="wide" id="keepBuddy">Explore together</button></div>');
+ document.querySelectorAll("[data-buddy]").forEach(b=>b.onclick=()=>{let f=F.get(b.dataset.buddy);F.select(f.id);refreshBuddy();document.querySelectorAll("[data-buddy]").forEach(q=>q.querySelector("small").textContent=q.dataset.buddy===F.selected?"Adventure buddy":"Take along");$("buddyMessage").textContent=F.hello(f.id);});
+ $("hugBuddy").onclick=()=>{$("buddyMessage").textContent=F.hello(F.selected,true)};
+ $("keepBuddy").onclick=()=>{F.stop();close()};
+}
+if($("friendBuddy"))$("friendBuddy").onclick=showFriends;
+function followBuddy(dt){if(!buddy)return;buddy.visible=!ride&&!mounted;
+ let vx=-Math.sin(yaw)*2.65+Math.cos(yaw)*1.35,vz=-Math.cos(yaw)*2.65-Math.sin(yaw)*1.35,x=player.x+vx,z=player.z+vz;
+ if(!walkable(x,z)){x=player.x-Math.sin(yaw)*1.7;z=player.z-Math.cos(yaw)*1.7;}if(!walkable(x,z)){buddy.visible=false;return;}
+ const blend=1-Math.exp(-dt*7);buddy.position.x+=(x-buddy.position.x)*blend;buddy.position.z+=(z-buddy.position.z)*blend;buddy.position.y=h(buddy.position.x,buddy.position.z)+.8;
+}
 function showActivities(){
  let z=island(),list=z.rides.map(t=>({zip:["🪢","Zip line","Glide from the hill"],slide:["🛝","Adventure slide","Slide down the hillside"],dino:["🦕",mounted?"Dismount":"Ride a dinosaur","Steer with your finger"]})[t]);
  open("Adventures",list.map((r,i)=>'<button class="level-button" data-ride="'+z.rides[i]+'"><span><b>'+r[0]+' '+r[1]+'</b><small>'+r[2]+'</small></span><strong>Go →</strong></button>').join("")+'<button id="findCoin" class="wide">🪙 Find a coin</button><p>Collect the glowing coins as you explore.</p>');
@@ -241,7 +284,7 @@ function batchScenery(){
  for(const o of remove)if(o.parent)o.parent.remove(o);
  for(const b of batches.values()){let g=new T.BufferGeometry();g.setAttribute("position",new T.Float32BufferAttribute(b.pos,3));g.setAttribute("normal",new T.Float32BufferAttribute(b.nor,3));g.setIndex(b.idx);g.computeBoundingSphere();world.add(new T.Mesh(g,b.mat));}
 }
-function buildWorld(){mounted=false;mountObj=null;mountMarker=null;$("dismount").hidden=true;slidePath=[];groundShadows=[];if(world){scene.remove(world);world.traverse(o=>{if(o.geometry&&![sphereGeo,boxGeo,cylGeo,coneGeo].includes(o.geometry))o.geometry.dispose()});}world=new T.Group();scene.add(world);scene.background=new T.Color(island().sky);let z=island();if(z.zip){[zipStart,zipEnd]=z.zip}if(z.slide){[slideStart,slideEnd]=z.slide}if(z.mount)mountStart=z.mount;water();horizonScenery();mkTerrain();foliage();if(["woodland","meadow","dino","coral","river","jungle"].includes(island().theme))makePond();scenery();if(island().rides.includes("zip"))zip();if(island().rides.includes("slide"))makeSlide();if(island().rides.includes("dino"))makeMount();bakeGroundShadows();batchScenery();markersAndThings();ring=new T.Group();let rr=.55;for(let i=0;i<12;i++){let a=i/12*6.283,b=(i+1)/12*6.283;segment(ring,[rr*Math.cos(a),0,rr*Math.sin(a)],[rr*Math.cos(b),0,rr*Math.sin(b)],.032,"#f8e6b4");}world.add(ring);ring.visible=false;}
+function buildWorld(){mounted=false;mountObj=null;mountMarker=null;$("dismount").hidden=true;slidePath=[];groundShadows=[];if(world){scene.remove(world);world.traverse(o=>{if(o.geometry&&![sphereGeo,boxGeo,cylGeo,coneGeo].includes(o.geometry))o.geometry.dispose()});}world=new T.Group();scene.add(world);scene.background=new T.Color(island().sky);let z=island();if(z.zip){[zipStart,zipEnd]=z.zip}if(z.slide){[slideStart,slideEnd]=z.slide}if(z.mount)mountStart=z.mount;water();horizonScenery();mkTerrain();foliage();if(["woodland","meadow","dino","coral","river","jungle"].includes(island().theme))makePond();scenery();if(island().rides.includes("zip"))zip();if(island().rides.includes("slide"))makeSlide();if(island().rides.includes("dino"))makeMount();bakeGroundShadows();batchScenery();decorativePlants();markersAndThings();ring=new T.Group();let rr=.55;for(let i=0;i<12;i++){let a=i/12*6.283,b=(i+1)/12*6.283;segment(ring,[rr*Math.cos(a),0,rr*Math.sin(a)],[rr*Math.cos(b),0,rr*Math.sin(b)],.032,"#f8e6b4");}world.add(ring);ring.visible=false;}
 function startRide(type="zip"){
  if(ride||!island().rides.includes(type))return;stopWalking();
  let points=type==="zip"?[zipA.clone().add(V(0,-1.6,0)),zipB.clone().add(V(0,-1.6,0))]:slidePath.map(p=>p.clone().add(V(0,.12,0)));
@@ -250,7 +293,7 @@ function startRide(type="zip"){
 function rememberPosition(){if(ride)return;try{let all=read("ezraNature.positions",{});all[state.zone]={x:player.x,z:player.z,yaw};localStorage.setItem("ezraNature.positions",JSON.stringify(all));}catch(_){}}
 function restorePosition(){let q=read("ezraNature.positions",{})[state.zone];if(q&&Number.isFinite(q.x)&&Number.isFinite(q.z)&&walkable(q.x,q.z)){player.x=q.x;player.z=q.z;yaw=Number.isFinite(q.yaw)?q.yaw:0;}else{[player.x,player.z,yaw]=island().spawn;}player.y=h(player.x,player.z);}
 window.addEventListener("pagehide",rememberPosition);
-function switchZone(i){if(i>state.unlocked||i<0||i>=zones.length)return;rememberPosition();state.zone=i;save();close();ride=null;target=null;arrive=null;restorePosition();forceCam=true;buildWorld();refresh();note("Welcome to "+zones[i].name+"!");}
+function switchZone(i){if(i>state.unlocked||i<0||i>=zones.length)return;rememberPosition();state.zone=i;save();close();ride=null;target=null;arrive=null;restorePosition();forceCam=true;buildWorld();if(buddy)buddy.position.set(player.x,player.y+1,player.z);refresh();note("Welcome to "+zones[i].name+"!");}
 function action(){if(activeModal||ride)return;let list=zones[state.zone].items.map((a,i)=>({i,d:Math.hypot(player.x-a[7],player.z-a[8]),a})).sort((a,b)=>a.d-b.d);let next=list.find(x=>!state.done[x.a[0]]);if(!next){complete();return;}goToItem(next.i);}
 $("action").onclick=action;
 const keys={};window.addEventListener("keydown",e=>{if(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight","KeyW","KeyA","KeyS","KeyD"].includes(e.code)){e.preventDefault();keys[e.code]=true;}});window.addEventListener("keyup",e=>keys[e.code]=false);window.addEventListener("blur",()=>Object.keys(keys).forEach(k=>keys[k]=false));
@@ -311,8 +354,8 @@ if(firstPerson){
  camera.lookAt(player.x,player.y+1,player.z-0.7);
 }forceCam=false;camera.updateMatrixWorld();
 for(const m of markers){let v=V(m.x,m.y,m.z).project(camera),d=Math.hypot(m.x-player.x,m.z-player.z);let visible=!(mounted&&m.kind==="mount")&&v.z>-1&&v.z<1&&Math.abs(v.x)<.96&&Math.abs(v.y)<.83&&d<(m.kind?.startsWith("bug")?40:58);m.b.hidden=!visible;if(visible){m.b.style.left=(v.x*.5+.5)*100+"%";m.b.style.top=(-v.y*.5+.5)*100+"%";}}
-renderer.render(scene,camera);}
-function init(){renderer=new T.WebGLRenderer({canvas:$("world"),antialias:true,powerPreference:"high-performance"});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.45));renderer.outputColorSpace=T.SRGBColorSpace;scene=new T.Scene();scene.background=new T.Color("#a9d9e6");camera=new T.PerspectiveCamera(62,1,.06,180);scene.add(camera);scene.add(new T.HemisphereLight("#fff8e7","#8faba6",1.65));let sun=new T.DirectionalLight("#fff1cf",1.8);sun.position.set(-20,30,12);scene.add(sun);sphereGeo=new T.SphereGeometry(1,12,9);cylGeo=new T.CylinderGeometry(1,1,1,10);coneGeo=new T.CylinderGeometry(0,1,1,16);boxGeo=new T.BoxGeometry(1,1,1);restorePosition();buildWorld();makeAvatar();loadTerrainTextures();camera.position.set(player.x,player.y+12,player.z+15);save();input();resize();addEventListener("resize",resize);refresh();chooseTool("lens");viewButton();note("Slide your finger to walk. Lift to stop.");if(new URLSearchParams(location.search).get("passport"))showJournal();if(new URLSearchParams(location.search).get("shop"))showShop();requestAnimationFrame(frame);}
+if(waterMap)waterMap.offset.y=Math.sin(clock*.10)*.025;followBuddy(dt);renderer.render(scene,camera);}
+function init(){renderer=new T.WebGLRenderer({canvas:$("world"),antialias:true,powerPreference:"high-performance"});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.45));renderer.outputColorSpace=T.SRGBColorSpace;scene=new T.Scene();scene.background=new T.Color("#a9d9e6");camera=new T.PerspectiveCamera(62,1,.06,180);scene.add(camera);scene.add(new T.HemisphereLight("#fff8e7","#8faba6",1.65));let sun=new T.DirectionalLight("#fff1cf",1.8);sun.position.set(-20,30,12);scene.add(sun);sphereGeo=new T.SphereGeometry(1,12,9);cylGeo=new T.CylinderGeometry(1,1,1,10);coneGeo=new T.CylinderGeometry(0,1,1,16);boxGeo=new T.BoxGeometry(1,1,1);restorePosition();buildWorld();makeAvatar();refreshBuddy();loadTerrainTextures();camera.position.set(player.x,player.y+12,player.z+15);save();input();resize();addEventListener("resize",resize);refresh();chooseTool("lens");viewButton();note("Slide your finger to walk. Lift to stop.");if(new URLSearchParams(location.search).get("passport"))showJournal();if(new URLSearchParams(location.search).get("shop"))showShop();requestAnimationFrame(frame);}
 try{init()}catch(e){console.error(e);$("error").hidden=false;}
 // Testing/accessibility hooks, no network or account data.
 window.EzraNature={get state(){return state},zones,chooseTool,showTools,showShop,showMap,showJournal,goToItem,encounter,switchZone,complete,height:h,setView,get firstPerson(){return firstPerson},get yaw(){return yaw},showActivities,goRide,startRide,startMount,stopMount,get mounted(){return mounted},get riding(){return ride?.type||null},get coinsRemaining(){return coinObjs.filter(c=>c.g.visible).length},shore,coinTrail,zip:()=>({start:zipStart,end:zipEnd}),player};

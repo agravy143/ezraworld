@@ -1,7 +1,7 @@
 {
   "name": "EzraWorld",
   "short_name": "EzraWorld",
-  "description": "Ezra's Dino Island, Letters and Typing games",
+  "description": "Ezra\u2019s walkable clubhouse, stuffy friends and ten nature discovery islands",
   "start_url": "index.html",
   "scope": "./",
   "display": "standalone",
