@@ -1,6 +1,6 @@
 (()=>{"use strict";
 const $=id=>document.getElementById(id),c=$("play"),x=c.getContext("2d");let W=1,H=1,px=1,mode="slime",paused=false,playing=false,last=performance.now(),t=0,pointers=new Map(),nodes=[],particles=[],ripples=[],gelHue=157,jarHue=205,swirl=0,jarTilt=0,jarV=0;let center={x:0,y:0,r:0};const TAU=Math.PI*2,cl=(v,a,b)=>Math.max(a,Math.min(b,v));
-if(new URLSearchParams(location.search).get("from")==="island")$("back").href="ezra-dino-island.html";
+
 function resize(){let r=c.getBoundingClientRect();W=r.width;H=r.height;px=Math.min(devicePixelRatio||1,2);c.width=Math.round(W*px);c.height=Math.round(H*px);x.setTransform(px,0,0,px,0,0);reset();}
 function reset(){center={x:W/2,y:H*.53,r:Math.min(W*.26,H*.33)};nodes=[];for(let i=0;i<72;i++){let a=i/72*TAU;nodes.push({a,x:center.x+Math.cos(a)*center.r*1.15,y:center.y+Math.sin(a)*center.r*.84,vx:0,vy:0});}particles=[];for(let i=0;i<220;i++)particles.push({x:Math.random(),y:Math.random(),vx:0,vy:0,s:.7+Math.random()*2.1,phase:Math.random()*TAU,h:Math.random()});ripples=[];pointers.clear();}
 function backdrop(){let g=x.createRadialGradient(W*.46,H*.2,10,W*.5,H*.55,W*.67);g.addColorStop(0,"#416975");g.addColorStop(1,"#152c39");x.fillStyle=g;x.fillRect(0,0,W,H);}
