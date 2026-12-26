@@ -5,9 +5,10 @@ let s=read(KEY,{v:1,eggs:0,found:0,hatched:0,snacks:5,stars:0,bonus:0,active:"ch
 s.have=s.have||{};s.order=Array.isArray(s.order)?s.order:[];s.eggs=Math.max(0,Number(s.eggs)||0);s.hatched=Math.max(0,Number(s.hatched)||0);s.snacks=Number(s.snacks)||0;s.names=s.names||{};s.starter=!!s.starter;
 let old=read(OLD,null);if(old&&old.hatched&&lookup(old.species)[0]===old.species){if(!s.have[old.species]){s.have[old.species]={h:80,p:80,j:80,at:Date.now()};s.order.push(old.species);}if(old.name)s.names[old.species]=old.name;s.starter=true;}
 if(!s.have.chomper){s.have.chomper={h:80,p:80,j:80,at:Date.now()};s.order.unshift("chomper");}s.order=[...new Set(s.order.filter(k=>s.have[k]&&D.some(d=>d[0]===k)))];if(!s.have[s.active])s.active=s.order[0]||"chomper";
-let view=!s.starter?"egg":location.hash==="#eggs"&&s.eggs>0?"egg":"pet",sel="trex",taps=0,busy=false;
+let view=location.hash==="#chomper"?"pet":!s.starter?"egg":location.hash==="#eggs"&&s.eggs>0?"egg":"pet",sel="trex",taps=0,busy=false;
+if(location.hash==="#chomper")s.active="chomper";
 function save(){try{localStorage.setItem(KEY,JSON.stringify(s))}catch(_){}}save();
-function art(d){return 'background-image:url(assets/dino-atlas-'+(d[2]?"b":"a")+'.png);background-position:'+(d[3]%3*50)+'% '+(d[3]>=3?100:0)+'%;'}
+function art(d){if(d[0]==="chomper")return "background-image:url(art/chomper-512.webp);background-size:contain;background-position:center;background-repeat:no-repeat;background-color:#dbead4;";return 'background-image:url(assets/dino-atlas-'+(d[2]?"b":"a")+'.png);background-position:'+(d[3]%3*50)+'% '+(d[3]>=3?100:0)+'%;'}
 function namestr(id){return s.names[id]||lookup(id)[1]}
 function renderCollection(){$("colCount").textContent=s.order.length+"/12";const host=$("collection");host.replaceChildren();D.forEach(d=>{let b=document.createElement("button");b.className="collect"+(s.have[d[0]]?"":" locked")+(s.active===d[0]?" sel":"");let img=document.createElement("div");img.className="pet-thumb";img.style.cssText=art(d);let lab=document.createElement("span");lab.textContent=s.have[d[0]]?d[1]:"Mystery egg";b.setAttribute("aria-label",lab.textContent);b.append(img,lab);b.onclick=()=>{if(s.have[d[0]]){s.active=d[0];view="pet";save();render();}else if(s.eggs||!s.starter){sel=d[0];taps=0;view="egg";render();}else {if($("message"))$("message").textContent="Find an egg on the island to hatch this dinosaur.";}};host.append(b);});}
 function eggChoices(){return s.starter?D.filter(d=>!s.have[d[0]]):D.filter(d=>["trex","trike","stego","brachio"].includes(d[0]));}

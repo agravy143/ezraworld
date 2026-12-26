@@ -1,0 +1,21 @@
+/* Ezra's original, Amanda-approved stuffy artwork; friends never cost coins. */
+(()=>{"use strict";
+const FRIENDS=[
+ {id:"bear",name:"Mommy Bear",image:"art/bear-512.webp",hello:"Mommy Bear is right here. You are safe.",voice:"s/391d700643c.mp3",hug:"Big squishy hug! Mommy Bear loves you, Ezra!",hugVoice:"s/aefd2351baa.mp3"},
+ {id:"chomper",name:"Chomper",image:"art/chomper-512.webp",hello:"Chomper is right here with you.",voice:"s/20da43bb0c6.mp3",hug:"Big squishy hug for Chomper!",hugVoice:"s/0037ae2b335.mp3"},
+ {id:"elafee",name:"Elafee",image:"art/elafee-512.webp",hello:"Let's give Elafee a hug!",voice:"s/5543c442bf9.mp3",hug:"Big squishy hug for Elafee!",hugVoice:"s/ea2b4070c15.mp3"},
+ {id:"spiney",name:"Spiney",image:"art/spiney-512.webp",hello:"Hi Ezra! I'm Spiney. Let's play!",voice:"s/a56be084255.mp3",hug:"Big squishy hug for Spiney!",hugVoice:"s/a3dddc04e27.mp3"}
+],KEY="ezraWorld.travelFriend";
+const get=id=>FRIENDS.find(f=>f.id===id)||FRIENDS[0];
+let player=null,selected="bear";try{selected=localStorage.getItem(KEY)||"bear"}catch(_){}
+function stop(){if(player){player.pause();player=null}}
+function speak(file){stop();if(!window.EzraVoice?.enabled)return;window.EzraVoice?.stop();try{const a=new Audio("audio/voice/"+file);a.volume=.8;player=a;a.play().catch(()=>{});}catch(_){}}
+function select(id){selected=get(id).id;try{localStorage.setItem(KEY,selected)}catch(_){}window.dispatchEvent(new Event("ezraFriendChanged"));renderCards();}
+function renderCards(){const box=document.getElementById("friendCards");if(!box)return;box.querySelectorAll("[data-friend]").forEach(b=>{b.classList.toggle("selected",b.dataset.friend===selected);b.querySelector("small").textContent=b.dataset.friend===selected?"Adventure buddy":"Say hello";});}
+function hello(id, hug=false){const f=get(id);speak(hug?f.hugVoice:f.voice);let talk=document.getElementById("friendTalk");if(talk){talk.replaceChildren();let p=document.createElement("p");p.textContent=hug?f.hug:f.hello;let h=document.createElement("button");h.textContent="🤗 Hug";h.onclick=()=>hello(f.id,true);let t=document.createElement("button");t.textContent=selected===f.id?"✓ Adventure buddy":"Take along";t.onclick=()=>{select(f.id);hello(f.id)};talk.append(p,h,t);}return hug?f.hug:f.hello;}
+const box=document.getElementById("friendCards");
+if(box){for(const f of FRIENDS){const b=document.createElement("button");b.className="friend-card";b.dataset.friend=f.id;const pic=document.createElement("img");pic.src=f.image;pic.alt=f.name;let n=document.createElement("b");n.textContent=f.name;let sub=document.createElement("small");b.append(pic,n,sub);b.onclick=()=>hello(f.id);box.append(b);}renderCards();let msg=document.getElementById("friendTalk");msg.textContent="Tap a friend to say hello, give a hug, or choose an adventure buddy.";}
+document.addEventListener("visibilitychange",()=>{if(document.hidden)stop()});
+window.addEventListener("pagehide",stop);
+window.EzraFriends={friends:FRIENDS,get,select,hello,stop,get selected(){return selected}};
+})();
