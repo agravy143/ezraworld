@@ -3,19 +3,20 @@
 const $=id=>document.getElementById(id), T=window.THREE, root=$("hubWorld"), canvas=$("hubCanvas"), markerHost=$("hubMarkers"), D=window.EzraWorldData, friends=window.EzraFriends, club=window.EzraClubhouse;
 const drawer=$("hubDrawer"), roomGuide=$("roomGuide");const note=s=>$("hubHelp").textContent=s;
 const matCache=new Map();
-let buddyPhones=null,hubExplorer=null,hubFirstPerson=false,gesture=null,roomNow="Welcome hall",aquariumFish=[];try{hubFirstPerson=localStorage.getItem("ezraHub.camera")==="first"}catch(_){}
-let renderer,scene,camera,rendering=true,available=false,paused=false,indoor=true,markerList=[],objects=[],framePictures=[],friendSprites=[],textures=[],sailing=false,route=[],arrival=null,finger=null,position={x:0,z:3.25},yaw=.55,pitch=-.08,last=0,time=0,frameId=0,keys={},lastCollection=null,boatGroup=null,voyage=null,waterTex=null,materialMaps=[];
-const clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),spawn={x:0,z:3.25};
-function openPanel(name){if(sailing)return;roomGuide.hidden=true;paused=true;finger=null;route=[];arrival=null;drawer.hidden=false;club.choosePanel(name,false);drawer.querySelector(".hub-sheet").scrollTop=0}
-function closePanel(){drawer.hidden=true;paused=false;friends.stop();refreshFriendArt();window.EzraVoice?.stop();refreshPictures();note(indoor?"Slide your finger to walk. Tap a friend or place.":"Walk to the boat or tap Sail away.");}
+let buddyPhones=null,hubExplorer=null,hubFirstPerson=false,gesture=null,roomNow="Welcome hall",aquariumFish=[];try{hubFirstPerson=localStorage.getItem("ezraHub.camera.v9")==="first"}catch(_){}
+let renderer,scene,camera,rendering=true,available=false,paused=false,indoor=true,markerList=[],objects=[],framePictures=[],friendSprites=[],textures=[],sailing=false,route=[],arrival=null,finger=null,position={x:0,z:3.25},yaw=0,pitch=-.12,last=0,time=0,frameId=0,keys={},lastCollection=null,boatGroup=null,voyage=null,waterTex=null,materialMaps=[];
+const clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),spawn={x:0,z:2.30};
+function openPanel(name){if(sailing)return;roomGuide.hidden=true;paused=true;finger=null;keys={};route=[];arrival=null;drawer.hidden=false;club.choosePanel(name,false);drawer.querySelector(".hub-sheet").scrollTop=0}
+function closePanel(){drawer.hidden=true;paused=false;friends.stop();refreshFriendArt();window.EzraVoice?.stop();refreshPictures();note(indoor?"Hold an arrow to move. Tap a room to visit.":"Tap Islands to sail away.");}
 window.EzraHub={openPanel,closePanel,sailTo,get position(){return {...position}},get inside(){return indoor},get ready(){return available},get room(){return roomNow}};
 $("drawerClose").onclick=closePanel;drawer.addEventListener("click",e=>{if(e.target===drawer)closePanel()});
-$("hubFriends").onclick=()=>openPanel("friends");$("hubLook").onclick=()=>{route=[];arrival=null;yaw-=Math.PI/2};$("hubCamera").onclick=()=>{hubFirstPerson=!hubFirstPerson;try{localStorage.setItem("ezraHub.camera",hubFirstPerson?"first":"third")}catch(_){};cameraLabel();};$("hubHome").onclick=()=>travel(0,3.25,()=>{yaw=.55;note("Welcome home!")});
+$("hubFriends").onclick=()=>openPanel("friends");$("hubLook").onclick=()=>turnView(Math.PI);$("lookLeft").onclick=()=>turnView(Math.PI/4);$("lookRight").onclick=()=>turnView(-Math.PI/4);function turnView(a){route=[];arrival=null;yaw+=a;}$("hubCamera").onclick=()=>{hubFirstPerson=!hubFirstPerson;try{localStorage.setItem("ezraHub.camera.v9",hubFirstPerson?"first":"third")}catch(_){};cameraLabel();};$("hubHome").onclick=()=>jumpRoom(0,3.25,0,"Welcome hall");
 function closeRooms(){roomGuide.hidden=true;paused=false;}
-$("hubRooms").onclick=()=>{if(sailing)return;paused=true;finger=null;route=[];arrival=null;roomGuide.hidden=false;};
+$("hubRooms").onclick=()=>{if(sailing)return;paused=true;finger=null;keys={};route=[];arrival=null;roomGuide.hidden=false;};
 $("roomGuideClose").onclick=closeRooms;roomGuide.addEventListener("click",e=>{if(e.target===roomGuide)closeRooms()});
-for(let [id,x,z,name,panel] of [["roomWelcome",0,3.25,"Welcome hall","friends"],["roomGallery",-11.15,0,"Discovery Gallery","collection"],["roomOutfitter",11.15,0,"Explorer Outfitter","store"],["roomHatchery",4.15,8.15,"Hatchery","pets"],["roomCalm",-4.15,8.15,"Calm Cove","calm"],["roomDock",0,-16.8,"Clubhouse dock","islands"]]){
- $(id).onclick=()=>{closeRooms();if(!available){if(panel==="pets")location.href="ezra-pet-dino.html";else if(panel==="calm")location.href="ezra-calm-corner.html";else openPanel(panel);return;}travel(x,z,()=>{note("Welcome to "+name+"!");if(name==="Welcome hall")yaw=.55;});};
+function jumpRoom(x,z,angle,name){if(!available||!walkable(x,z))return false;route=[];arrival=null;finger=null;keys={};gesture=null;position={x,z};yaw=angle;updateLocation();updateHubCamera(0);note("Welcome to "+name+"!");return true;}
+for(let [id,x,z,angle,name,panel] of [["roomWelcome",0,3.25,0,"Welcome hall","friends"],["roomGallery",-11.15,0,0,"Discovery Gallery","collection"],["roomOutfitter",11.15,0,0,"Explorer Outfitter","store"],["roomHatchery",4.15,8.15,Math.PI,"Wildlife Sanctuary","pets"],["roomCalm",-4.15,8.15,Math.PI,"Calm Cove","calm"],["roomDock",0,-16.8,0,"Clubhouse dock","islands"]]){
+ $(id).onclick=()=>{closeRooms();if(panel==="pets"){location.href="ezra-pet-dino.html";return;}if(panel==="calm"){location.href="ezra-calm-corner.html";return;}if(panel==="islands"){dock();return;}if(!jumpRoom(x,z,angle,name)){openPanel(panel);return;}if(panel==="collection"||panel==="store")openPanel(panel);};
 }
 $("hubSail").onclick=()=>dock();$("continue").onclick=()=>{closePanel();dock()};
 document.addEventListener("keydown",e=>{if(e.key==="Escape"){if(!roomGuide.hidden)closeRooms();else if(!drawer.hidden)closePanel()}});
@@ -33,9 +34,9 @@ function friendTexture(f,phones){return imageTexture(f.image,(c,img)=>{c.drawIma
 function refreshFriendArt(){let eq=club.game().equipped;hubExplorer?.outfit(eq);for(let f of friendSprites)f.rig?.outfit(eq);}
 function imageTexture(src,fn){let c=document.createElement("canvas");c.width=c.height=256;let ctx=c.getContext("2d");let tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;tex.minFilter=T.LinearFilter;let img=new Image();img.onload=()=>{ctx.clearRect(0,0,256,256);fn?fn(ctx,img):ctx.drawImage(img,0,0,256,256);tex.needsUpdate=true};img.src=src;return tex;}
 function sprite(tex,x,y,z,size=1.7){const o=new T.Sprite(new T.SpriteMaterial({map:tex,transparent:true,depthWrite:false}));o.position.set(x,y,z);o.scale.set(size,size,1);scene.add(o);return o;}
-function mark(id,label,x,y,z,tx,tz,action,wide=false){let b=document.createElement("button");b.className="world-marker"+(wide?" important":"");b.textContent=label;b.hidden=true;b.onclick=()=>{if(available&&!paused){travel(tx,tz,action)}else action()};markerHost.append(b);let obj={id,label,x,y,z,tx,tz,b,action};markerList.push(obj);return obj;}
+function mark(id,label,x,y,z,tx,tz,action,wide=false){let b=document.createElement("button");b.className="world-marker"+(wide?" important":"");b.textContent=label;b.hidden=true;b.onclick=()=>{if(available&&!paused)jumpRoom(tx,tz,yaw,roomAt(tx,tz));action()};markerHost.append(b);let obj={id,label,x,y,z,tx,tz,b,action};markerList.push(obj);return obj;}
 function adoptMaterialAtlas(maps){
- let img=new Image();img.onload=()=>{for(let i=0;i<maps.length;i++){let t=maps[i],cv=t.image,c=cv.getContext("2d"),w=img.width/2,h=img.height/2;c.clearRect(0,0,cv.width,cv.height);c.drawImage(img,(i%2)*w,Math.floor(i/2)*h,w,h,0,0,cv.width,cv.height);t.needsUpdate=true;}};img.src="assets/clubhouse-materials.png";
+ let img=new Image();img.onload=()=>{for(let i=0;i<maps.length;i++){let t=maps[i],cv=t.image,c=cv.getContext("2d"),w=img.width/2,h=img.height/2;c.clearRect(0,0,cv.width,cv.height);c.drawImage(img,(i%2)*w,Math.floor(i/2)*h,w,h,0,0,cv.width,cv.height);t.needsUpdate=true;}};img.src="assets/clubhouse-materials-v9.png";img.onerror=()=>{img.onerror=null;img.src="assets/clubhouse-materials.png";};
 }
 function textureRepeat(t,x,y){t.wrapS=t.wrapT=1000;t.repeat.set(x,y);return t;}
 function lamp(x,y,z,post=false){if(post){cylinder(x,y-1.15,z,.09,.13,2.25,"#574a38");cylinder(x,y-2.19,z,.24,.3,.12,"#655243");}
@@ -44,7 +45,7 @@ function lamp(x,y,z,post=false){if(post){cylinder(x,y-1.15,z,.09,.13,2.25,"#574a
  for(let dx of [-.20,.20])for(let dz of [-.20,.20])box(x+dx,y,z+dz,.045,.49,.045,"#624c2d");
  cylinder(x,y+.33,z,0,.32,.20,"#70583c",4);
 }
-function rock(x,y,z,sx,sy,sz,tex){let o=new T.Mesh(new T.SphereGeometry(1,10,7),surface("#e9e0d0",tex));o.scale.set(sx,sy,sz);o.rotation.set(.2,x*.17,.11);o.position.set(x,y,z);scene.add(o);return o;}
+function rock(x,y,z,sx,sy,sz,tex){let o=new T.Mesh(new T.SphereGeometry(1,19,12),surface("#adae9e",tex));o.scale.set(sx,sy,sz);o.rotation.set(.2,x*.17,.11);o.position.set(x,y,z);scene.add(o);return o;}
 function bush(x,z,s,r){let col=["#527d4c","#608c50","#779c5f","#3d7547"];for(let i=0;i<6;i++){let a=i*2.399,z0=z+Math.sin(a)*s*.68,x0=x+Math.cos(a)*s*.68;sphere(x0,-.75+s*.38,z0,s*(.50+r()*.27),s*(.45+r()*.38),s*(.49+r()*.26),col[i%col.length]);}for(let k=0;k<4;k++){let a=r()*Math.PI*2;sphere(x+Math.cos(a)*s*.72,-.75+s*.8,z+Math.sin(a)*s*.72,.075*s,.075*s,.075*s,["#f3d786","#f1c6ba","#f7f0da"][k%3]);}}
 function batchStatic(){
  scene.updateMatrixWorld(true);let groups=new Map();
@@ -122,16 +123,16 @@ function buildWings(wood,wallWood,stone,weave){
  sign("GALLERY",-7.68,3.55,0,2.95,.53,"#325d4d",Math.PI/2);sign("OUTFITTER",7.68,3.55,0,2.95,.53,"#664a33",-Math.PI/2);
  sign("CALM COVE",-4.15,3.55,5.50,3.0,.53,"#3d7376",Math.PI);sign("HATCHERY",4.15,3.55,5.50,3.0,.53,"#6b7045",Math.PI);
 }
-function build(){scene=new T.Scene();scene.background=new T.Color("#9ad1db");camera=new T.PerspectiveCamera(66,1,.09,100);
-let dome=new T.HemisphereLight("#fff2d4","#a2ab88",2.0);scene.add(dome);let sun=new T.DirectionalLight("#fff1ce",2.15);sun.position.set(6,12,-15);scene.add(sun);
-const wood=textureRepeat(woodTexture(0),2.8,2.7),wallWood=textureRepeat(woodTexture(1),1.7,1.3);
+function build(){scene=new T.Scene();scene.background=new T.Color("#bddde9");camera=new T.PerspectiveCamera(73,1,.09,100);
+let dome=new T.HemisphereLight("#fff7e9","#d4decc",2.2);scene.add(dome);let sun=new T.DirectionalLight("#fff7e8",1.45);sun.position.set(6,12,-15);scene.add(sun);
+const wood=textureRepeat(woodTexture(0),1.65,1.8),wallWood=textureRepeat(woodTexture(1),1.1,1.1);
  const stone=textureRepeat(canvasTex(512,512,(c,w,h)=>{c.fillStyle="#8d8572";c.fillRect(0,0,w,h);}),2,2);
  waterTex=textureRepeat(canvasTex(512,512,(c,w,h)=>{c.fillStyle="#4b9ca7";c.fillRect(0,0,w,h);let r=rng(160);for(let i=0;i<420;i++){c.strokeStyle=r()>.5?"#77cbd140":"#2d849b35";let x=r()*w,y=r()*h;c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(x+11,y-4,x+25,y);c.stroke();}}),12,11);
  materialMaps=[wood,wallWood,stone,waterTex];adoptMaterialAtlas(materialMaps);
 box(0,-.26,0,16,.42,11.6,"#ffffff",wood);
 for(let i=-7;i<=7;i+=1)plank(i,-.07,0,.023,.022,11.5,"#7a533a");
 box(0,-.67,0,16.5,.43,12,"#8f6546");
-box(0,-.96,2,38,.23,31,"#d7c69c");box(0,-1.31,-17,85,.25,65,"#ffffff",waterTex);
+sphere(0,-1.03,2,20,.19,15.0,"#e1d2b2");box(0,-1.31,-17,85,.25,65,"#ffffff",waterTex);
 for(let i=0;i<19;i++){let x=-33+i*3.6;plank(x,-1.16,-19-(i%3)*3,2.7,.016,.08,"#b1e4df");}
 for(let x of [-6,6]){box(x,2.1,-5.75,4,4.2,.35,"#f1ece1",wallWood);}
 box(0,3.7,-5.75,4.1,1,.35,"#efe0bc",wallWood);
@@ -146,11 +147,16 @@ for(let x of [-7.85,7.85]){
 }
 for(let [x,w] of [[-6.83,2.34],[0,5.2],[6.83,2.34]])box(x,2.1,5.75,w,4.2,.3,"#f1ece1",wallWood);
 for(let x of [-4.15,4.15]){box(x,3.72,5.75,3.2,1.00,.35,"#e9d6bc",wallWood);for(let d of [-1.57,1.57])box(x+d,1.68,5.75,.21,3.36,.43,"#79543d");box(x,3.28,5.75,3.4,.26,.43,"#79543d");}
-box(0,4.35,0,16.6,.32,12.2,"#e3c7a0",wallWood); // solid roof so the clubhouse really feels indoors
-for(let z of [-5.5,-2.6,0,2.6,5.5])box(0,4.1,z,16,.29,.27,"#855c40");
+box(0,4.55,0,16.6,.22,12.2,"#ece1cc",wallWood); // solid roof so the clubhouse really feels indoors
+for(let z of [-5.5,-2.6,0,2.6,5.5])box(0,4.34,z,16,.16,.22,"#a18b6b");
 for(let x of [-7.6,7.6])for(let z of [-5.5,5.45])box(x,2.05,z,.36,4.3,.36,"#765139");
+// Warm pale trim, larger doorway and carefully proportioned details.
+for(let x of [-1.83,1.83]){box(x,1.82,-5.39,.11,3.64,.12,"#c0a582");box(x,.12,-5.45,.37,.16,.31,"#d5c3a3");}
+box(0,3.49,-5.41,3.92,.12,.12,"#c0a582");
+for(let x of [-6.8,6.8]){cylinder(x,.35,4.65,.44,.30,.70,"#bda17a",24);cylinder(x,.71,4.65,.42,.42,.10,"#d2b88b",24);}
+for(let x of [-7.62,7.62]){for(let z of [-3.7,3.7]){box(x,.13,z,.13,.24,3.75,"#d5c5a4");}}
 // central woven runner
-let weave=canvasTex(256,512,(c,w,h)=>{c.fillStyle="#527c70";c.fillRect(0,0,w,h);for(let i=0;i<w;i+=5){c.fillStyle=i%10?"#6e9980":"#426a60";c.fillRect(i,0,1,h);}for(let i=0;i<h;i+=4){c.fillStyle="#b0c6a12d";c.fillRect(0,i,w,1);}c.strokeStyle="#c9ba8a";c.lineWidth=8;c.strokeRect(10,10,w-20,h-20);});box(0,.015,-1.2,2.8,.035,7.2,"#ffffff",weave);for(let x of [-1.32,1.32])box(x,.04,-1.2,.07,.016,7,"#c2d3ab");
+let weave=canvasTex(256,512,(c,w,h)=>{c.fillStyle="#78978b";c.fillRect(0,0,w,h);for(let i=0;i<w;i+=5){c.fillStyle=i%10?"#90aba0":"#66887c";c.fillRect(i,0,1,h);}for(let i=0;i<h;i+=4){c.fillStyle="#b0c6a12d";c.fillRect(0,i,w,1);}c.strokeStyle="#c9ba8a";c.lineWidth=8;c.strokeRect(10,10,w-20,h-20);});box(0,.015,-1.2,2.8,.035,7.2,"#ffffff",weave);for(let x of [-1.32,1.32])box(x,.04,-1.2,.07,.016,7,"#c2d3ab");
 // Collection wall with real individual pictures
 sign("MY COLLECTION",-4.8,3.43,-5.48,4.5,.68);
 for(let row=0;row<2;row++)for(let c=0;c<3;c++){
@@ -172,8 +178,10 @@ let cap=new T.Mesh(new T.CylinderGeometry(0,.24,.57,18),new T.MeshLambertMateria
  box(5.98,1.42,-3.36,.56,.38,.35,"#446354");box(5.98,1.5,-3.16,.34,.13,.02,"#bcdec7");
 for(let x of [3.7,4.05]){cylinder(x,1.36,-3.21,.12,.12,.035,"#e6bf55");}
 // Stuffy corner: original approved images, cushions and sofa.
-box(-4.55,.37,-.8,3.5,.5,2.2,"#789b88");box(-4.55,1.03,-1.79,3.5,1.05,.35,"#6e8f7d");
-for(let x of [-6.23,-2.87])box(x,.72,-.8,.30,.69,2.2,"#6b8d76");
+box(-4.55,.34,-.8,3.5,.48,2.2,"#8ea89b");box(-4.55,.96,-1.79,3.5,.84,.28,"#8ba397");
+for(let i=0;i<3;i++){let x=-5.65+i*1.1;sphere(x,.64,-.73,.53,.13,.92,"#a7bcae");sphere(x,1.14,-1.52,.53,.50,.18,"#a5b7a6");}
+for(let [x,color] of [[-5.75,"#e7c69c"],[-3.40,"#efe0c3"]]){let p=sphere(x,.98,-1.18,.32,.34,.18,color);p.rotation.z=x<-4.5?.22:-.24;}
+for(let x of [-6.23,-2.87]){box(x,.62,-.8,.31,.51,2.2,"#8ba595");sphere(x,.85,-.8,.19,.18,1.08,"#9bb4a4");}
 col(-6.53,-2.57,-2.06,.46);
 box(-4.55,.02,1.19,4.3,.03,2.7,"#d7b98d");
  for(let i=0;i<4;i++){let f=friends.friends[i],x=-5.87+i*.89,z=.84,rig=window.EzraRigs.stuffy(T,f.id),o=rig.root;o.position.set(x,0,z);o.rotation.y=Math.PI;rig.outfit(club.game().equipped);scene.add(o);friendSprites.push({id:f.id,o,rig,x,y:0,z});}
@@ -211,21 +219,24 @@ cylinder(boatX-.72,1.0,boatZ-.85,.035,.035,2.2,"#e5d5bd");box(boatX-.4,1.78,boat
 boatGroup=new T.Group();for(let o of [...scene.children])if(!boatStart.has(o)){scene.remove(o);boatGroup.add(o);}scene.add(boatGroup);
  sign("SAIL AWAY",0,1.55,-16.35,2.25,.63,"#276565");box(0,.55,-16.35,.14,1.12,.14,"#8f6c49");
 mark("boat","🛶 Sail away",2.15,1.38,-18.5,1.8,-17.1,()=>openPanel("islands"),true);
-mark("home","🏡 Clubhouse",0,2.7,-5.94,0,4.35,()=>{yaw=.55;note("Welcome home!")});
-for(let i=0;i<6;i++){const x=i%2===0?-17.0:17.2,z=-4.5+(i>>1)*4;let h=3.6+(i%3)*.44;cylinder(x,h/2-.8,z,.14,.28,h,"#8e704d");for(let j=0;j<6;j++){let a=j*Math.PI/3;let leaf=sphere(x+Math.cos(a)*1.35,h-.7,z+Math.sin(a)*1.35,1.7,.17,.45,"#548e65");leaf.rotation.y=-a;}sphere(x,h-.47,z,.45,.3,.45,"#659d70");}
+mark("home","🏡 Clubhouse",0,2.7,-5.94,0,4.35,()=>{yaw=0;note("Welcome home!")});
+
 // Rocky shore, flowering shrubs and distant islands visible through the doors/windows.
  const r=rng(812);
  for(let side of [-1,1]){
-  for(let i=0;i<12;i++){let x=side*(3.0+r()*8.8),z=-7.1-r()*2.7,scale=.45+r()*.72;rock(x,-.77,z,scale*(1.1+r()),scale*.73,scale,stone);if(i%2===0)bush(x,z+.21,.35+r()*.42,r);}
-  for(let i=0;i<9;i++){let x=side*(16+r()*2.5),z=-4.7+r()*10; if(i%3===0)rock(x,-.7,z,.8,.55,.7,stone);else bush(x,z,.58+r()*.24,r);}
+  for(let i=0;i<12;i++){let x=side*(3.0+r()*8.8),z=-7.1-r()*2.7,scale=.45+r()*.72;rock(x,-.77,z,scale*.85,scale*.36,scale*.66,stone);}
+  for(let i=0;i<9;i++){let x=side*(16+r()*2.5),z=-4.7+r()*10; if(i%3===0)rock(x,-.7,z,.8,.32,.7,stone);}
  }
- for(let [x,z,sx,sy,sz] of [[-18,-26,9,3.4,5.5],[13,-30,9,4.5,6],[0,-45,13,4.1,8]]){rock(x,-.85,z,sx,sy,sz,stone);for(let i=0;i<8;i++){let xx=x+(r()-.5)*sx*1.4,zz=z+(r()-.5)*sz;let y=sy*.65; sphere(xx,y,zz,.8+r()*1.6,.46+r()*.8,.9+r()*1.4,"#547f58");}}
- contactShadow(-4.55,-.8,4.5,3.1);contactShadow(4.8,-3.28,5.4,1.9);contactShadow(5.88,2.75,3.9,2.25);contactShadow(5.2,-.1,3.15,2.0);batchStatic();refreshPictures();hubExplorer=window.EzraRigs.explorer(T);hubExplorer.outfit(club.game().equipped);scene.add(hubExplorer.root);
+ for(let [x,z,sx,sy,sz] of [[-18,-26,9,3.4,5.5],[13,-30,9,4.5,6],[0,-45,13,4.1,8]]){let land=sphere(x,-.8,z,sx,sy*.42,sz,"#79916a");}
+ // Soft, texture-backed clouds rather than polygonal white balls.
+let cloud=canvasTex(256,128,(c,w,h)=>{for(let i=0;i<6;i++){let x=35+i*36,y=63+Math.sin(i*1.8)*14,rr=36+(i%3)*7;let g=c.createRadialGradient(x,y,0,x,y,rr);g.addColorStop(0,"rgba(255,255,252,.86)");g.addColorStop(.6,"rgba(255,255,252,.52)");g.addColorStop(1,"rgba(255,255,252,0)");c.fillStyle=g;c.fillRect(0,0,w,h);}});
+for(let [x,y,z,w] of [[-24,13,-48,16],[4,15,-57,20],[27,12,-48,14]]){let o=sprite(cloud,x,y,z,w);o.scale.set(w,w*.42,1);}
+contactShadow(-4.55,-.8,4.5,3.1);contactShadow(4.8,-3.28,5.4,1.9);contactShadow(5.88,2.75,3.9,2.25);contactShadow(5.2,-.1,3.15,2.0);batchStatic();refreshPictures();hubExplorer=window.EzraRigs.explorer(T);hubExplorer.outfit(club.game().equipped);scene.add(hubExplorer.root);
  if(window.EzraFoliage)window.EzraFoliage.load(T,ts=>{
-  const F=window.EzraFoliage;
+  const F=window.EzraFoliage;for(let x of [-6.8,6.8])F.use(T,ts[3],scene,x,.70,4.65,1.5,1.75);
   for(let side of [-1,1]){
-   F.use(T,ts[0],scene,side*6.2,-.82,-8.15,4.6,5.5);
-   F.use(T,ts[0],scene,side*17,-.82,-5.3,5.0,6.2);
+   F.use(T,ts[0],scene,side*6.4,-.82,-9.3,6.2,7.2);F.use(T,ts[1],scene,side*10.2,-.82,-12.0,5.0,6.4);F.use(T,ts[0],scene,side*12.2,-.82,-8.5,5.7,6.5);
+   F.use(T,ts[0],scene,side*17,-.82,-5.3,5.0,6.2);for(let j=0;j<7;j++){let x=side*(13+j*1.7),z=-25-(j%3)*2;F.use(T,ts[j%2],scene,x,.0,z,5.2,6.5);}
    for(let i=0;i<5;i++){let x=side*(3.6+i*1.45),z=-8.6+Math.sin(i)*.56;F.use(T,ts[i%2?3:4],scene,x,-.8,z,1.6+i*.12,1.1+i*.08);}
    for(let i=0;i<3;i++){let x=side*17,z=-3+i*3.1;F.use(T,ts[i===1?4:3],scene,x,-.8,z,2.15,1.5);}
   }
@@ -235,7 +246,7 @@ for(let i=0;i<6;i++){const x=i%2===0?-17.0:17.2,z=-4.5+(i>>1)*4;let h=3.6+(i%3)*
 function refreshPictures(){if(!available&&!scene)return;let s=club.game(),entries=D.zones.flatMap(z=>z.items.map(a=>({z,a}))).filter(q=>s.seen[q.a[0]]||s.done[q.a[0]]);let ks=Object.keys({...s.seen,...s.done});entries.sort((a,b)=>ks.indexOf(b.a[0])-ks.indexOf(a.a[0]));let sig=entries.slice(0,framePictures.length).map(q=>q.a[0]).join();if(sig===lastCollection&&framePictures.length)return;lastCollection=sig;
  framePictures.forEach((m,i)=>{let q=entries[i<6?i:i-6];if(m.material.map)m.material.map.dispose();if(q){let z=q.z,ix=q.a[9],tex=imageTexture("assets/"+z.atlas,(c,im)=>{let w=im.width/z.cols,h=im.height/z.rows;c.drawImage(im,(ix%z.cols)*w,Math.floor(ix/z.cols)*h,w,h,0,0,256,256);});m.material.map=tex;m.material.color.set("#ffffff");}else{m.material.map=canvasTex(256,256,(c)=>{c.fillStyle="#d7d7ba";c.fillRect(0,0,256,256);c.fillStyle="#80937e";c.font="bold 92px sans-serif";c.textAlign="center";c.fillText("?",128,158);});m.material.color.set("#ffffff");}m.material.needsUpdate=true;});
 }
-function roomAt(x,z){if(z<-5.8)return "Clubhouse dock";if(x<-8.0)return "Discovery Gallery";if(x>8.0)return "Explorer Outfitter";if(z>5.78)return x<0?"Calm Cove":"Hatchery";return "Welcome hall";}
+function roomAt(x,z){if(z<-5.8)return "Clubhouse dock";if(x<-8.0)return "Discovery Gallery";if(x>8.0)return "Explorer Outfitter";if(z>5.78)return x<0?"Calm Cove":"Wildlife Sanctuary";return "Welcome hall";}
 function space(x,z){
  if(!Number.isFinite(x)||!Number.isFinite(z))return false;
  if(z<=-5.36&&z>=-6.05&&Math.abs(x)>1.36)return false;
@@ -261,10 +272,10 @@ function sailTo(i){
  const launch=()=>{sailing=true;voyage={start:time,dest,name:D.zones[i].name};position.x=2.5;position.z=-19.0;yaw=0;pitch=-.13;root.classList.add("sailing");markerList.forEach(m=>m.b.hidden=true);note("Sailing to "+voyage.name+"…");$("hubLocation").textContent="On your boat";};
  travel(1.8,-17.1,launch);
 }
-function dock(){if(sailing)return;if(!available){openPanel("islands");return;}if(!drawer.hidden)closePanel();travel(0,-16.8,()=>{note("Tap your boat to choose an island.");yaw=-.35;openPanel("islands")});}
+function dock(){if(sailing)return;if(!available){openPanel("islands");return;}if(!drawer.hidden)closePanel();jumpRoom(0,-16.8,-.35,"Clubhouse dock");openPanel("islands");}
 function tap(e){let r=canvas.getBoundingClientRect(),p=V((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1,.5).unproject(camera),o=camera.position.clone(),d=p.sub(o).normalize();if(d.y>=-.015)return;let t=-o.y/d.y;if(t<0||t>45)return;let x=o.x+d.x*t,z=o.z+d.z*t;if(walkable(x,z))travel(x,z);}
-function reset(){sailing=false;voyage=null;root.classList.remove("sailing");if(boatGroup)boatGroup.position.z=0;position={...spawn};gesture=null;yaw=.55;pitch=-.06;route=[];arrival=null;finger=null;indoor=true;drawer.hidden=true;paused=false;note("Slide your finger to walk. Left and right turn. Tap a place to walk there.");updateLocation();}
-function updateLocation(){let inside=position.z>-5.8;if(inside!==indoor)indoor=inside;roomNow=roomAt(position.x,position.z);$("hubLocation").textContent=roomNow;$("hubHome").hidden=roomNow==="Welcome hall";$("hubSail").textContent=inside?"🛶 Walk to dock":"🛶 Sail away";}
+function reset(){sailing=false;voyage=null;root.classList.remove("sailing");if(boatGroup)boatGroup.position.z=0;position={...spawn};gesture=null;yaw=0;pitch=-.06;route=[];arrival=null;finger=null;indoor=true;drawer.hidden=true;paused=false;note("Hold an arrow to move. Tap a room to visit.");updateLocation();}
+function updateLocation(){let inside=position.z>-5.8;if(inside!==indoor)indoor=inside;roomNow=roomAt(position.x,position.z);$("hubLocation").textContent=roomNow;$("hubHome").hidden=roomNow==="Welcome hall";$("hubSail").textContent="🛶 Islands";}
 function updateMarkers(){let w=innerWidth,h=innerHeight;
  for(let m of markerList){let d=Math.hypot(m.x-position.x,m.z-position.z);let indoorMark=!["boat","home"].includes(m.id);if((indoorMark&&!indoor&&m.id!=="door")||(!indoorMark&&indoor)||m.id==="door"&&!indoor){m.b.hidden=true;continue;}
  // Individual friend labels appear only up close; the sofa has a single long-range label.
@@ -274,12 +285,12 @@ function updateMarkers(){let w=innerWidth,h=innerHeight;
  }
 }
 function move(dx,dz,dt){let nx=position.x+dx*dt,nz=position.z+dz*dt;if(walkable(nx,nz)){position.x=nx;position.z=nz;return;}if(walkable(nx,position.z))position.x=nx;else if(walkable(position.x,nz))position.z=nz;}
-function cameraLabel(){$("hubCamera").textContent=hubFirstPerson?"👁 First person":"🧭 Third person";}
+function cameraLabel(){$("hubCamera").textContent=hubFirstPerson?"👁 Close view":"🧭 Wide view";}
 function updateHubCamera(dt){
  if(hubFirstPerson){camera.position.set(position.x,1.70,position.z);camera.lookAt(position.x-Math.sin(yaw)*10,1.70+pitch*10,position.z-Math.cos(yaw)*10);}
- else{let d=3.4;for(let j=.4;j<=3.4;j+=.2){let x=position.x+Math.sin(yaw)*j,z=position.z+Math.cos(yaw)*j;if(!space(x,z)){d=Math.max(.42,j-.24);break;}}
-  camera.position.set(position.x+Math.sin(yaw)*d,Math.min(3.5,1.65+d*.40),position.z+Math.cos(yaw)*d);
-  camera.lookAt(position.x-Math.sin(yaw)*2.0,1.02,position.z-Math.cos(yaw)*2.0);}
+ else{let d=4.4;for(let j=.4;j<=4.4;j+=.2){let x=position.x+Math.sin(yaw)*j,z=position.z+Math.cos(yaw)*j;if(!space(x,z)||!walkable(x,z)){d=Math.max(1.0,j-.24);break;}}
+  camera.position.set(position.x+Math.sin(yaw)*d,Math.min(3.25,2.1+d*.25),position.z+Math.cos(yaw)*d);
+  camera.lookAt(position.x-Math.sin(yaw)*3.0,1.25,position.z-Math.cos(yaw)*3.0);}
  camera.updateMatrixWorld();
 }
 window.EzraInteractStuffy=(id,act)=>{
@@ -289,11 +300,11 @@ window.EzraInteractStuffy=(id,act)=>{
 function frame(now){frameId=requestAnimationFrame(frame);let dt=Math.min(.045,Math.max(0,(now-last)/1000));last=now;time+=dt;if(sailing&&voyage){let age=time-voyage.start,d=age*4.2;boatGroup.position.z=-d;if(hubExplorer){hubExplorer.root.visible=!hubFirstPerson;hubExplorer.root.position.set(2.5,0,-19-d);hubExplorer.root.rotation.y=0;hubExplorer.animate(dt,{moving:false});}camera.position.set(2.5,hubFirstPerson?1.65:2.65,-19.0-d+(hubFirstPerson?0:2.5));camera.lookAt(2.5,.92,-29-d);if(age>1.65){if(!voyage.done){voyage.done=true;location.href=voyage.dest;}return;}renderer.render(scene,camera);return;}
  if(waterTex)waterTex.offset.y=Math.sin(time*.13)*.012;
  if(!paused){
- let dx=0,dz=0,speed=3.9;let turn=(keys.ArrowRight||keys.KeyD?1:0)-(keys.ArrowLeft||keys.KeyA?1:0),go=(keys.ArrowUp||keys.KeyW?1:0)-(keys.ArrowDown||keys.KeyS?1:0);
- if(finger?.drag){turn=clamp(finger.dx/50,-1,1);go=clamp(-finger.dy/50,-1,1);yaw-=turn*dt*1.85;dx=-Math.sin(yaw)*go;dz=-Math.cos(yaw)*go;}
- else if(turn||go){yaw-=turn*dt*1.85;dx=-Math.sin(yaw)*go;dz=-Math.cos(yaw)*go;route=[];arrival=null;}
+ let dx=0,dz=0,speed=3.1;let turn=(keys.ArrowRight||keys.KeyD?1:0)-(keys.ArrowLeft||keys.KeyA?1:0),go=(keys.ArrowUp||keys.KeyW?1:0)-(keys.ArrowDown||keys.KeyS?1:0);
+ if(finger?.drag){turn=clamp(finger.dx/44,-1,1);go=clamp(-finger.dy/44,-1,1);dx=Math.cos(yaw)*turn-Math.sin(yaw)*go;dz=-Math.sin(yaw)*turn-Math.cos(yaw)*go;}
+ else if(turn||go){dx=Math.cos(yaw)*turn-Math.sin(yaw)*go;dz=-Math.sin(yaw)*turn-Math.cos(yaw)*go;route=[];arrival=null;}
  else if(route.length){let p=route[0],x=p.x-position.x,z=p.z-position.z,d=Math.hypot(x,z);if(d<.13){route.shift();if(!route.length){let f=arrival;arrival=null;f?.();}}else{dx=x/d;dz=z/d;let a=Math.atan2(-dx,-dz),delta=Math.atan2(Math.sin(a-yaw),Math.cos(a-yaw));yaw+=clamp(delta,-dt*3.3,dt*3.3);speed=Math.min(speed,d/dt);}}
- if(dx||dz){gesture=null;move(dx*speed,dz*speed,dt);}updateLocation();
+ if(dx||dz){gesture=null;let len=Math.hypot(dx,dz);if(len>1){dx/=len;dz/=len;}move(dx*speed,dz*speed,dt);}updateLocation();
  if(hubExplorer){hubExplorer.root.visible=!hubFirstPerson;hubExplorer.root.position.set(position.x,0,position.z);hubExplorer.root.rotation.y=yaw;hubExplorer.animate(dt,{moving:!!(dx||dz),phase:time*8});}
  if(gesture){gesture.left-=dt;if(gesture.left<=0)gesture=null;}
  for(let f of friendSprites){let active=gesture?.f===f,dx=position.x-f.x,dz=position.z-f.z,dist=Math.hypot(dx,dz),aim=dist<6?Math.atan2(-dx,-dz):Math.PI;
@@ -305,14 +316,15 @@ function frame(now){frameId=requestAnimationFrame(frame);let dt=Math.min(.045,Ma
  }
  renderer.render(scene,camera);
 }
-function resize(){if(!renderer)return;renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();}
+function resize(){if(!renderer)return;renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.fov=camera.aspect<.8?84:72;camera.updateProjectionMatrix();}
 function start(){try{if(!T)throw Error("3D engine missing");renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:"high-performance"});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.65));renderer.outputColorSpace=T.SRGBColorSpace;build();available=true;resize();reset();cameraLabel();$("hubFallback").hidden=true;last=performance.now();frame(last);}catch(e){console.warn("Clubhouse 3D fallback",e);available=false;canvas.hidden=true;root.classList.add("fallback");note("3D is unavailable on this device. Choose Friends or Sail away.");$("hubSail").textContent="🛶 Sail away";}}
+for(const b of document.querySelectorAll("[data-move]")){let k=b.dataset.move;const stop=e=>{keys[k]=false;b.classList.remove("held");};b.addEventListener("pointerdown",e=>{if(paused||sailing)return;e.preventDefault();route=[];arrival=null;keys[k]=true;b.classList.add("held");try{b.setPointerCapture(e.pointerId)}catch(_){}});for(const ev of ["pointerup","pointercancel","lostpointercapture"])b.addEventListener(ev,stop);b.addEventListener("keydown",e=>{if(e.key===" "||e.key==="Enter"){e.preventDefault();keys[k]=true;}});b.addEventListener("keyup",e=>{if(e.key===" "||e.key==="Enter"){e.preventDefault();keys[k]=false;}});}
 canvas.addEventListener("pointerdown",e=>{if(paused||sailing||finger||e.button>0)return;route=[];arrival=null;finger={id:e.pointerId,x:e.clientX,y:e.clientY,dx:0,dy:0,drag:false};try{canvas.setPointerCapture(e.pointerId)}catch(_){}});
 canvas.addEventListener("pointermove",e=>{if(finger?.id!==e.pointerId)return;finger.dx=e.clientX-finger.x;finger.dy=e.clientY-finger.y;if(Math.hypot(finger.dx,finger.dy)>7)finger.drag=true;});
 canvas.addEventListener("pointerup",e=>{if(finger?.id!==e.pointerId)return;let wasTap=!finger.drag;finger=null;if(wasTap)tap(e);});
 for(let ev of ["pointercancel","lostpointercapture"])canvas.addEventListener(ev,()=>finger=null);
 window.addEventListener("resize",resize);window.addEventListener("blur",()=>{finger=null;keys={}});window.addEventListener("keydown",e=>{if(!paused&&["ArrowUp","ArrowDown","ArrowLeft","ArrowRight","KeyW","KeyA","KeyS","KeyD"].includes(e.code)){e.preventDefault();keys[e.code]=true;}});window.addEventListener("keyup",e=>keys[e.code]=false);
 window.addEventListener("pageshow",e=>{if(e.persisted){if(available)reset();else drawer.hidden=true;club.render();refreshPictures();}});document.addEventListener("visibilitychange",()=>{if(document.hidden){finger=null;keys={};}});
-window.EzraHub.test={walkable,pathTo,travel,reset,scene:()=>scene};
+window.EzraHub.test={walkable,pathTo,travel,reset,jumpRoom,scene:()=>scene};
 start();
 })();
