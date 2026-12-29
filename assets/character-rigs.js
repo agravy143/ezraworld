@@ -16,7 +16,7 @@ function lib(T){
   else if(kind==="leather"){for(let i=0;i<1900;i++){c.fillStyle=r()>.5?"#f8eee726":"#a6968730";c.fillRect(r()*128,r()*128,.7,.7);}}
   let t=new T.CanvasTexture(canvas);t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=1000;t.repeat.set(1.5,1.5);t.minFilter=T.LinearFilter;texs.set(kind,t);return t;
  }
- function material(color,kind="",unique=false){let k=color+":"+kind;if(!unique&&mats.has(k))return mats.get(k);let m=new T.MeshLambertMaterial({color,map:kind?grain(kind):null});if(!unique)mats.set(k,m);return m;}
+ function material(color,kind="",unique=false){let k=color+":"+kind;if(!unique&&mats.has(k))return mats.get(k);let m=new (T.MeshStandardMaterial||T.MeshLambertMaterial)({color,map:kind?grain(kind):null});if(!unique)mats.set(k,m);return m;}
  function group(parent,x=0,y=0,z=0){let g=new T.Group();g.position.set(x,y,z);parent?.add(g);return g;}
  function add(parent,shape,color,x,y,z,sx,sy,sz,kind="",unique=false){let m=new T.Mesh(geo[shape]||geo.sphere,typeof color==="string"?material(color,kind,unique):color);m.position.set(x,y,z);m.scale.set(sx,sy,sz);parent.add(m);return m;}
  function ell(parent,color,x,y,z,sx,sy,sz,kind="",unique=false){return add(parent,"sphere",color,x,y,z,sx,sy,sz,kind,unique);}
@@ -38,7 +38,7 @@ function compact(T,root){
 function animateEyes(eyes,t,offset){let q=(t+offset)%4.9,blink=q<.13?Math.max(.12,Math.abs(q-.065)/.065):1;for(let e of eyes)e.scale.y=blink;}
 function explorer(T){
  const {group,ell,add,bar,label,faceEyes,mouth,material}=lib(T),root=group(null),body=group(root,0,0,0),torso=group(body,0,1.04,0),head=group(body,0,1.468,-.015);
- const skin="#e8b599",skinShadow="#c78a72",hair="#826548",hairLight="#aa8966",hairDark="#69513d",shirt=material("#40423d","fabric",true),sleeve=material("#71974d","fabric",true),pants=material("#625f59","fabric"),boot="#514739",sole="#3b3b35";
+ const skin="#e8b599",skinShadow="#c78a72",hair="#826548",hairLight="#aa8966",hairDark="#69513d",shirt=material("#40423d","fabric",true),sleeve=material("#4f8c40","fabric",true),pants=material("#3e525a","fabric"),boot="#514739",sole="#3b3b35";
  // Continuous, rounded ring meshes instead of disconnected body ellipsoids.
  // Each ring: height, width radius, depth radius, optional forward/back offset.
  function ringMesh(parent,mat,rings,segments=32,warp=null){
@@ -83,7 +83,13 @@ function explorer(T){
  // Realistic short brown haircut: a close-fitting scalp cap, fine tapered strands along the hairline.
  let capPos=[],capUv=[],capIdx=[],N=64,M=22;
  const hairline=a=>.237+.047*Math.max(0,Math.cos(a))-.097*Math.max(0,-Math.cos(a))+.006*Math.sin(5*a)+.004*Math.sin(11*a);
- function scalp(a,t){let low=hairline(a),y=low+( .399-low)*t,cy=.192,ratio=Math.sqrt(Math.max(.00001,1-((y-cy)/.207)**2));return [Math.sin(a)*.189*ratio,y,.013-Math.cos(a)*.174*ratio];}
+ function scalp(a,t){
+  const low=hairline(a),y=low+(.408-low)*t;let yy=Math.min(y,.385),j=1;while(j<headRings.length-1&&headRings[j][0]<yy)j++;
+  let l=headRings[j-1],u=headRings[j],f=(yy-l[0])/(u[0]-l[0]),lerp=k=>l[k]+(u[k]-l[k])*f;
+  let lift=.013+Math.sin(a*5+t*7)*.004+Math.sin(a*11-t*5)*.0025;
+  let taper=y>.385?Math.max(0,1-(y-.385)/.023):1;
+  return [Math.sin(a)*(lerp(1)+lift)*taper,y,lerp(3)-Math.cos(a)*(lerp(2)+lift)*taper];
+ }
  for(let j=0;j<=M;j++)for(let i=0;i<=N;i++){let a=i/N*Math.PI*2;capPos.push(...scalp(a,j/M));capUv.push(i/N,j/M);}
  for(let j=0;j<M;j++)for(let i=0;i<N;i++){let a=j*(N+1)+i,b=a+N+1;capIdx.push(a,b,a+1,b,b+1,a+1);}
  let hg=new T.BufferGeometry();hg.setAttribute("position",new T.Float32BufferAttribute(capPos,3));hg.setAttribute("uv",new T.Float32BufferAttribute(capUv,2));hg.setIndex(capIdx);hg.computeVertexNormals();hg.computeBoundingSphere();// Painterly directional micro-strands on the scalp give a continuous surface (not polygon plugs).
@@ -91,12 +97,19 @@ function explorer(T){
  let hs=3413,hr=()=>((hs=(Math.imul(hs,1664525)+1013904223)>>>0)/4294967296);
  const hairGradient=hc.createLinearGradient(0,0,0,512);hairGradient.addColorStop(0,"#71583e");hairGradient.addColorStop(.6,"#886a4b");hairGradient.addColorStop(1,"#6f5137");hc.fillStyle=hairGradient;hc.fillRect(0,0,512,512);
  for(let i=0;i<23000;i++){let x=hr()*512,y=hr()*512,l=7+hr()*42;hc.strokeStyle=["#5e452d80","#a98b6378","#765636b0","#c5a57a45","#49351f55"][i%5];hc.lineWidth=.20+hr()*.7;hc.beginPath();hc.moveTo(x,y);hc.quadraticCurveTo(x+Math.sin(y*.012)*7,y-l*.5,x+Math.sin(y*.011+.4)*10,y-l);hc.stroke();}
- let htex=new T.CanvasTexture(hairCanvas);htex.colorSpace=T.SRGBColorSpace;htex.minFilter=T.LinearFilter;let hairMesh=new T.Mesh(hg,new T.MeshLambertMaterial({color:"#ffffff",map:htex}));hairMesh.name="EzraHair";head.add(hairMesh);
+ let htex=new T.CanvasTexture(hairCanvas);htex.colorSpace=T.SRGBColorSpace;htex.minFilter=T.LinearFilter;let hairMesh=new T.Mesh(hg,new (T.MeshStandardMaterial||T.MeshLambertMaterial)({color:"#ffffff",map:htex}));hairMesh.name="EzraHair";head.add(hairMesh);
+ // Overlapping tapered sculpted locks, not an exposed scalp cap.
+ const locks=group(head);
+ for(let n=0;n<35;n++){let a=n*2.399963, t=.25+(n%7)*.092;let v=scalp(a,t),q=scalp(a+.12,Math.min(.91,t+.20));
+  let mid=v.map((x,i)=>(x+q[i])/2);let outward=new T.Vector3(Math.sin(a),.4,-Math.cos(a)).normalize();let m=ell(locks,[hair,hairDark,"#8d6d4c","#967653"][n%4],mid[0]+outward.x*.006,mid[1]+outward.y*.006,mid[2]+outward.z*.006,.032,.076,.016);
+  m.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),new T.Vector3(q[0]-v[0],q[1]-v[1],q[2]-v[2]).normalize());
+ }
+
  // Texture is generated from the approved game design, not the family's original photos.
  // Loaded only as a front-projected game material; the animated mesh remains truly three-dimensional.
  let faceTextureCanvas=document.createElement("canvas");faceTextureCanvas.width=faceTextureCanvas.height=512;
  const faceCtx=faceTextureCanvas.getContext("2d"),faceTexture=new T.CanvasTexture(faceTextureCanvas);faceTexture.colorSpace=T.SRGBColorSpace;faceTexture.minFilter=T.LinearFilter;
- let faceMaterial=new T.MeshLambertMaterial({color:"#ffffff",map:faceTexture,transparent:true,depthWrite:false});
+ let faceMaterial=new (T.MeshStandardMaterial||T.MeshLambertMaterial)({color:"#ffffff",map:faceTexture,transparent:true,depthWrite:false});
  let fp=[],fu=[],fi=[],rows=headRings.length,cols=48;
  for(let j=0;j<rows;j++)for(let i=0;i<=cols;i++){let a=-Math.PI*.48+i/cols*Math.PI*.96,[y,rx,rz,cz=0]=headRings[j],x=rx*Math.sin(a),z=cz-rz*Math.cos(a),v=sculpt(x,y,z,a,j);v[0]*=1.002;v[2]-=.0017*Math.max(0,Math.cos(a));fp.push(...v);fu.push(.5+x/.60,(y+.032)/.417);}
  for(let j=0;j<rows-1;j++)for(let i=0;i<cols;i++){let a=j*(cols+1)+i,b=a+cols+1;fi.push(a,b,a+1,b,b+1,a+1);}
@@ -161,7 +174,7 @@ function explorer(T){
  // Optional hat belongs to pets, not the explorer. His backpack stays equipped.
  const held=group(hands[1],0,-.015,-.047);let time=0,act="",actTime=0;
  function trigger(name){act=name;actTime=0;}
- function outfit(eq){shirt.color.set(eq?.skin==="sunny"?"#b69245":eq?.skin==="ocean"?"#347e94":"#40423d");sleeve.color.set(eq?.skin==="sunny"?"#d8bf79":eq?.skin==="ocean"?"#7daeae":"#71974d");packmat.color.set(eq?.backpack?"#b35e75":"#a58c65");}
+ function outfit(eq){shirt.color.set(eq?.skin==="sunny"?"#b69245":eq?.skin==="ocean"?"#347e94":"#40423d");sleeve.color.set(eq?.skin==="sunny"?"#d8bf79":eq?.skin==="ocean"?"#7daeae":"#4f8c40");packmat.color.set(eq?.backpack?"#b35e75":"#a58c65");}
  function animate(dt,opt={}){
   time+=dt;let walk=opt.moving&&!opt.ride&&!opt.mounted,phase=(opt.phase??time*8),swing=walk?Math.sin(phase):0;
   body.position.y=walk?Math.abs(swing)*.018:Math.sin(time*2)*.003;body.rotation.z=walk?Math.sin(phase)*.012:0;
