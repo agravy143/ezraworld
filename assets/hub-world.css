@@ -4,3 +4,40 @@ html,body.walkable-hub{margin:0;height:100%;overflow:hidden;background:#1c4136;o
 .explorer-preview{width:85px;height:150px;flex:none;background-image:url(explorer-turnaround.png);background-size:400% 100%;background-position:0 0;background-repeat:no-repeat;filter:drop-shadow(0 3px 5px #17281b46)}.hub-controls{gap:5px}.hub-controls button{min-height:46px}.friend-talk{gap:7px}.friend-talk button{min-height:41px}@media(max-width:480px){.hub-controls{width:calc(100vw - 14px);bottom:max(9px,env(safe-area-inset-bottom))}.hub-controls button{flex:0 1 auto;min-height:42px;padding:7px 9px}.hub-help{bottom:max(111px,calc(env(safe-area-inset-bottom) + 104px))}.explorer-preview{height:120px;width:64px}}
 
 .room-guide{width:min(440px,100%);max-height:100%;overflow:auto;display:flex;flex-direction:column;gap:8px;padding:18px;background:#f8f4e8;border:1px solid #f7e5bf;border-radius:24px;box-shadow:0 20px 60px #102a239c;color:#234c40}.room-guide header{display:flex;align-items:center;justify-content:space-between;gap:12px}.room-guide h2{font-size:clamp(18px,5vw,25px);margin:0 0 4px}.room-guide header button{border-radius:50%;background:#e7e6d8;width:40px;height:40px;font-size:25px}.room-guide>button{display:flex;text-align:left;gap:12px;align-items:center;padding:11px 14px;border:1px solid #cdd9c5;border-radius:15px;background:#e9eedf;font-size:22px;min-height:55px;color:#234c40}.room-guide>button span{font-size:15px;font-weight:800}.room-guide small{display:block;font-weight:500;font-size:12px;color:#537264;margin-top:2px}.room-guide>button:active{background:#d9e8d1}[hidden]{display:none!important}
+
+/* Clubhouse v9: simple, fixed touch navigation with generous hit targets. */
+.walkable-hub .header{top:max(8px,env(safe-area-inset-top));align-items:flex-start;gap:8px}
+.walkable-hub .header>div:first-child{padding:10px 12px;background:#1d3d34e6;box-shadow:0 3px 12px #14291d30}
+.walkable-hub .header h1{font-size:clamp(17px,4.2vw,28px);line-height:1.1}
+.hub-location{top: max(75px,calc(env(safe-area-inset-top) + 66px));background:#254638e8;font-size:14px;max-width:90vw;overflow:hidden;text-overflow:ellipsis}
+.hub-help{bottom:calc(max(10px,env(safe-area-inset-bottom)) + 172px);background:#163c32e6;max-width:92%;padding:7px 12px;min-width:0;font-size:12px}
+.hub-controls{bottom:max(10px,env(safe-area-inset-bottom));left:50%;width:min(620px,calc(100% - 20px));display:flex;gap:7px;flex-wrap:wrap;justify-content:center}
+.hub-controls button{border-radius:13px;min-width:0;flex:1 1 86px;min-height:49px;text-align:center;padding:9px 8px;font-size:13px;white-space:nowrap;box-shadow:0 3px 12px #162f2770}
+.hub-controls #hubSail{flex:1 1 105px;background:linear-gradient(#ffefc3,#e9bd6a);color:#2f3e28;}
+.hub-controls #hubLook{display:none}
+.hub-move,.hub-view{position:absolute;bottom:calc(max(10px,env(safe-area-inset-bottom)) + 63px);z-index:4;touch-action:none;user-select:none;-webkit-user-select:none}
+.hub-move{left:max(14px,env(safe-area-inset-left));display:grid;grid-template-columns:repeat(3,54px);grid-template-rows:repeat(2,51px);gap:4px;grid-template-areas:". up ." "left down right"}
+.hub-move button,.hub-view button{display:grid;place-items:center;border-radius:14px;min-width:0;min-height:50px;padding:0;background:#235344e8;color:#fffdf4;border:1px solid #e0e9d8b3;box-shadow:0 3px 10px #102e2660,inset 0 1px 1px #ffffff42;font-size:29px;font-weight:700;touch-action:none}
+.hub-move button.held,.hub-move button:active,.hub-view button:active{background:#e9c681;color:#244538;transform:scale(.96)}
+.move-up{grid-area:up}.move-left{grid-area:left}.move-down{grid-area:down}.move-right{grid-area:right}
+.hub-view{right:max(14px,env(safe-area-inset-right));display:grid;grid-template-columns:repeat(2,52px);gap:5px}
+.world-marker{min-height:44px;font-size:13px;box-shadow:0 2px 9px #12372d55}
+.hub-world.fallback .hub-move,.hub-world.fallback .hub-view,.hub-world.sailing .hub-move,.hub-world.sailing .hub-view{display:none}
+.room-guide>button{min-height:62px;background:#f4f1e4;border-color:#d5dfcb}
+.room-guide>button span{font-size:16px}
+@media(max-width:480px){
+ .walkable-hub .header>div:first-child{max-width:65%;padding:8px 10px}
+ .walkable-hub .header h1{max-width:none}
+ .hub-controls{width:calc(100% - 16px);gap:5px}
+ .hub-controls button{flex:1 1 29%;font-size:12px;padding:7px 5px;min-height:46px}
+ .hub-controls #hubSail{flex:1 1 29%}
+ .hub-move,.hub-view{bottom:calc(max(10px,env(safe-area-inset-bottom)) + 109px)}
+ .hub-help{bottom:calc(max(10px,env(safe-area-inset-bottom)) + 220px);font-size:12px}
+ .hub-location{top: max(87px,calc(env(safe-area-inset-top) + 77px));}
+}
+@media(max-height:530px) and (orientation:landscape){
+ .hub-move,.hub-view{bottom:calc(max(10px,env(safe-area-inset-bottom)) + 55px);}
+ .hub-help{bottom:calc(max(10px,env(safe-area-inset-bottom)) + 160px);}
+ .hub-move{grid-template-columns:repeat(3,47px);grid-template-rows:repeat(2,44px)}
+ .hub-move button,.hub-view button{min-height:44px;}
+}
