@@ -41,3 +41,7 @@ html,body.walkable-hub{margin:0;height:100%;overflow:hidden;background:#1c4136;o
  .hub-move{grid-template-columns:repeat(3,47px);grid-template-rows:repeat(2,44px)}
  .hub-move button,.hub-view button{min-height:44px;}
 }
+
+/* Keep the lower-center world visible; controls remain large and accessible. */
+.hub-help{font-size:11px;background:#16392ebd;max-width:80%;padding:6px 10px}
+@media(max-width:480px){.hub-help{bottom:calc(max(10px,env(safe-area-inset-bottom)) + 215px);font-size:11px;max-width:82%;}.hub-move{grid-template-columns:repeat(3,49px);grid-template-rows:repeat(2,48px);}.hub-move button{min-height:48px}.hub-view{grid-template-columns:repeat(2,48px)}.hub-view button{min-height:48px}}
