@@ -101,7 +101,7 @@ function explorer(T){
  // Overlapping tapered sculpted locks, not an exposed scalp cap.
  const locks=group(head);
  for(let n=0;n<35;n++){let a=n*2.399963, t=.25+(n%7)*.092;let v=scalp(a,t),q=scalp(a+.12,Math.min(.91,t+.20));
-  let mid=v.map((x,i)=>(x+q[i])/2);let outward=new T.Vector3(Math.sin(a),.4,-Math.cos(a)).normalize();let m=ell(locks,[hair,hairDark,"#8d6d4c","#967653"][n%4],mid[0]+outward.x*.006,mid[1]+outward.y*.006,mid[2]+outward.z*.006,.032,.076,.016);
+  let mid=v.map((x,i)=>(x+q[i])/2);let outward=new T.Vector3(Math.sin(a),.4,-Math.cos(a)).normalize();let m=ell(locks,[hair,hairDark,"#8d6d4c","#967653"][n%4],mid[0]+outward.x*.003,mid[1]+outward.y*.003,mid[2]+outward.z*.003,.026,.051,.010);
   m.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),new T.Vector3(q[0]-v[0],q[1]-v[1],q[2]-v[2]).normalize());
  }
 

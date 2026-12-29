@@ -143,7 +143,7 @@ for(let x of [-6,6]){box(x,2.1,-5.75,4,4.2,.35,"#f1ece1",wallWood);}
 box(0,3.7,-5.75,4.1,1,.35,"#efe0bc",wallWood);
 box(-3,2.1,-5.75,2,4.2,.35,"#f1ece1",wallWood);box(3,2.1,-5.75,2,4.2,.35,"#f1ece1",wallWood);
 for(let x of [-1.78,1.78]){box(x,1.8,-5.66,.25,3.6,.46,"#79543d");}
-box(0,3.34,-5.65,3.7,.29,.45,"#79543d");lamp(-2.24,2.81,-5.36);lamp(2.24,2.81,-5.36);sign("THE DOCK",0,3.75,-5.49,2.6,.62);
+box(0,3.34,-5.65,3.7,.29,.45,"#79543d");lamp(-2.24,2.81,-5.36);lamp(2.24,2.81,-5.36);sign("THE DOCK",0,3.97,-5.04,2.6,.46);
 for(let x of [-7.85,7.85]){
  box(x,2.15,-3.65,.28,4.3,4.30,"#f1ece1",wallWood);box(x,2.15,3.65,.28,4.3,4.30,"#f1ece1",wallWood);
  box(x,3.73,0,.35,1.12,3.12,"#e9d6bc",wallWood);
@@ -155,6 +155,15 @@ for(let x of [-4.15,4.15]){box(x,3.72,5.75,3.2,1.00,.35,"#e9d6bc",wallWood);for(
 // High exposed timber rafters and sloping roof, safely above the follow camera.
 for(let side of [-1,1]){let roof=box(side*4.15,6.1,0,9.05,.24,12.4,"#9f7448",wallWood);roof.rotation.z=-side*.38;roof.userData.noShadow=true;
  for(let z of [-5.55,-2.8,0,2.8,5.55]){let r=box(side*4.13,5.92,z,9.0,.28,.26,"#573a27",wood);r.rotation.z=-side*.38;r.userData.noShadow=true;}
+}
+// Close both gables with a continuous timber wall above the main door height.
+for(let z of [-5.75,5.75]){
+ let v=[-8.0,4.19,z,8.0,4.19,z,0,7.63,z],g=new T.BufferGeometry();
+ g.setAttribute("position",new T.Float32BufferAttribute(v,3));g.setAttribute("uv",new T.Float32BufferAttribute([0,0,3,0,1.5,1],2));g.setIndex([0,1,2,2,1,0]);g.computeVertexNormals();
+ // Two faces with independent normals avoid cancellation.
+ let g2=new T.BufferGeometry();g2.setAttribute("position",new T.Float32BufferAttribute([...v,...v],3));g2.setAttribute("uv",new T.Float32BufferAttribute([0,0,3,0,1.5,1,0,0,3,0,1.5,1],2));g2.setIndex([0,1,2,5,4,3]);g2.computeVertexNormals();
+ let end=new T.Mesh(g2,surface("#a88b62",wallWood));end.userData.noShadow=true;scene.add(end);
+ for(let x of [-5.5,-2.8,0,2.8,5.5]){let top=7.45-Math.abs(x)*.39;box(x,(top+4.2)/2,z+(z<0?.13:-.13),.18,top-4.2,.16,"#765136",wood);}
 }
 for(let z of [-5.55,-2.8,0,2.8,5.55]){let b=box(0,4.32,z,15.8,.22,.24,"#775035",wood);b.userData.noShadow=true;}
 
@@ -194,7 +203,7 @@ let weave=canvasTex(256,512,(c,w,h)=>{c.fillStyle="#78978b";c.fillRect(0,0,w,h);
  for(let z of [-4.71,2.31])timber(0,.045,z,2.72,.035,.07,"#c5ac76");
 
 // Collection wall with real individual pictures
-sign("MY COLLECTION",-4.8,3.43,-5.48,4.5,.68);
+sign("MY COLLECTION",-4.8,3.65,-5.23,4.5,.56);
 for(let row=0;row<2;row++)for(let c=0;c<3;c++){
  let x=-6.38+c*1.58,y=2.79-row*1.32,z=-5.44;
  box(x,y,z,1.39,1.13,.14,"#765035");box(x,y,z+.08,1.24,.99,.07,"#e7d9b9");
@@ -205,9 +214,17 @@ for(let i=0;i<3;i++){box(-6.4+i*1.55,.58,-5.18,1.17,.22,.5,"#c8b490");}
  // a small set of field journals and a compass on the collection bench
  for(let j=0;j<4;j++)box(-6.75+j*.15,.86,-5.11,.13,.43,.33,["#789680","#9c7250","#c6a264","#6e9ba1"][j]);cylinder(-3.1,.72,-5.06,.24,.24,.08,"#b6985c");cylinder(-3.1,.77,-5.06,.19,.19,.02,"#e9e4c9");
 // Store counter and shelves, party hat on display
-sign("EXPLORER STORE",4.75,3.43,-5.46,4.8,.68);
+sign("EXPLORER STORE",4.75,3.65,-5.23,4.8,.56);
 for(let y of [1.22,2.2,3.0])box(4.8,y,-5.03,4.5,.14,.8,"#8c684b");
-for(let i=0;i<6;i++){let x=3.1+(i%3)*1.5,y=1.46+Math.floor(i/3)*.98;box(x,y,-4.98,.53,.53,.38,["#d6a966","#8ab7ad","#e9c7a4","#759d7b","#d5aebd","#b7cdd0"][i]);box(x,y+.03,-4.75,.26,.19,.015,"#f9efcf");}
+// Stock the shelves with recognizable original adventure tools, not placeholder cubes.
+function bottle(x,y,z,color){cylinder(x,y+.18,z,.12,.14,.36,color,24);sphere(x,y+.35,z,.12,.07,.12,color);cylinder(x,y+.42,z,.075,.075,.09,"#665943",18);box(x,y+.15,z+.13,.17,.13,.014,"#e5cf9e");}
+function binoculars(x,y,z){for(let d of [-.17,.17]){let b=cylinder(x+d,y+.16,z,.13,.16,.30,"#334c46",24);b.rotation.x=Math.PI/2;let f=cylinder(x+d,y+.16,z+.17,.105,.105,.025,"#87b5ba",24);f.rotation.x=Math.PI/2;let rim=cylinder(x+d,y+.16,z+.15,.145,.145,.05,"#665643",24);rim.rotation.x=Math.PI/2;}box(x,y+.16,z,.18,.07,.13,"#273e39");}
+function satchel(x,y,z,c){sphere(x,y+.22,z,.30,.24,.14,c);sphere(x,y+.28,z+.1,.27,.15,.065,"#b9945e");for(let d of [-.1,.1]){box(x+d,y+.2,z+.16,.036,.23,.028,"#755233");box(x+d,y+.15,z+.18,.068,.06,.018,"#bba975");}}
+function journals(x,y,z){for(let j=0;j<4;j++){let m=box(x-.22+j*.14,y+.20,z,.12,.37+(j%2)*.06,.30,["#764b34","#526d54","#b0955e","#58656f"][j]);box(x-.22+j*.14,y+.22,z+.151,.09,.025,.012,"#d5c5a5");}}
+function rolledMaps(x,y,z){for(let k=0;k<3;k++){let m=cylinder(x-.12+k*.12,y+.06+k*.06,z,.066,.066,.49,"#dfc99c",20);m.rotation.z=Math.PI/2;let band=cylinder(x-.12+k*.12,y+.06+k*.06,z,.070,.070,.056,"#997145",18);band.rotation.z=Math.PI/2;}}
+satchel(3.10,1.30,-4.96,"#8a6447");binoculars(4.6,1.30,-4.94);bottle(6.02,1.30,-4.98,"#688e73");bottle(6.37,1.30,-4.98,"#9a6944");
+journals(3.1,2.28,-4.97);rolledMaps(4.65,2.29,-4.96);satchel(6.13,2.29,-4.97,"#467d76");
+
 box(4.8,.58,-3.28,4.3,1.16,1.0,"#b59a72",wood);for(let x of [3.3,4.8,6.3]){box(x,.6,-2.76,1.24,.82,.055,"#aa855d");box(x,.77,-2.71,.25,.035,.052,"#e5c78e");}box(4.8,1.21,-3.28,4.55,.15,1.17,"#e1c798");
 sign("COINS",4.9,.64,-2.73,1.9,.5);col(2.45,7.15,-3.98,-2.57);
 let cap=new T.Mesh(new T.CylinderGeometry(0,.24,.57,18),new T.MeshLambertMaterial({color:"#e89f61"}));cap.position.set(3.15,1.52,-3.22);scene.add(cap);sphere(3.15,1.83,-3.22,.09,.09,.09,"#f5e9b9");
@@ -273,7 +290,7 @@ contactShadow(-4.55,-.8,4.5,3.1);contactShadow(4.8,-3.28,5.4,1.9);contactShadow(
  playerShadow=contactShadow(0,0,.92,.76); if(window.EzraFoliage)window.EzraFoliage.load(T,ts=>{
   const F=window.EzraFoliage;for(let x of [-6.8,6.8])F.use(T,ts[3],scene,x,.70,4.65,1.5,1.75);
   for(let side of [-1,1]){
-   F.use(T,ts[0],scene,side*6.4,-.82,-9.3,6.2,7.2);F.use(T,ts[1],scene,side*10.2,-.82,-12.0,5.0,6.4);F.use(T,ts[0],scene,side*12.2,-.82,-8.5,5.7,6.5);
+   F.use(T,ts[0],scene,side*4.2,-.82,-21.3,6.8,8.3);F.use(T,ts[1],scene,side*5.1,-.82,-25.3,7.6,9.3);F.use(T,ts[0],scene,side*6.4,-.82,-9.3,6.2,7.2);F.use(T,ts[1],scene,side*10.2,-.82,-12.0,5.0,6.4);F.use(T,ts[0],scene,side*12.2,-.82,-8.5,5.7,6.5);
    F.use(T,ts[0],scene,side*17,-.82,-5.3,5.0,6.2);for(let j=0;j<7;j++){let x=side*(13+j*1.7),z=-25-(j%3)*2;F.use(T,ts[j%2],scene,x,.0,z,5.2,6.5);}
    for(let i=0;i<5;i++){let x=side*(3.6+i*1.45),z=-8.6+Math.sin(i)*.56;F.use(T,ts[i%2?3:4],scene,x,-.8,z,1.6+i*.12,1.1+i*.08);}
    for(let i=0;i<3;i++){let x=side*17,z=-3+i*3.1;F.use(T,ts[i===1?4:3],scene,x,-.8,z,2.15,1.5);}
