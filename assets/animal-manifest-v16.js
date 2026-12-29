@@ -1,1 +1,1 @@
-window.EzraAnimalManifest=["ankylo", "ant", "bass", "beaver", "bee", "trex"];
+window.EzraAnimalManifest=["ankylo", "ant", "bass", "beaver", "bee", "bluegill", "brachio", "butterfly", "calf", "cardinal", "chick", "chomper", "clownfish", "dolphin", "dragonfly", "duck", "eagle", "fawn", "fennec", "frog", "galaxy", "trex"];
