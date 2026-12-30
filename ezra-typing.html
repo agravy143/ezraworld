@@ -4274,7 +4274,7 @@ var Fx = (function () {
    Works offline with the voices installed in Windows (for example Microsoft David or Zira).
    If no voice is available, onFail runs so the game can show the word instead (offline-safe fallback). ===== */
 var Speech = (function () {
-  var ok = !!(window.speechSynthesis && window.SpeechSynthesisUtterance), voice = null, on = true, rate = .85, worked = false, failedOnce = false;
+  var ok = false, voice = null, on = true, rate = .85, worked = false, failedOnce = false;
   function pick() {
     if (!ok) return; var v = []; try { v = window.speechSynthesis.getVoices() || []; } catch (e) { v = []; }
     var en = v.filter(function (x) { return /^en/i.test(x.lang); });
@@ -10184,7 +10184,7 @@ html.ez-touch #ezTalk.near span { font-size: 17px; }
   if (window.EZVoice) return;
   var root = document.documentElement;
   var TOUCH = !!window.EZ_TOUCH || root.classList.contains("ez-touch");
-  var synth = window.speechSynthesis, SU = window.SpeechSynthesisUtterance;
+  var synth = null, SU = null;
   var TTS_OK = !!(synth && SU);
   /* iPhone / iPad Safari: never pick a voice (u.voice from getVoices() is often total silence there); the built-in default voice always speaks */
   var IOS = /iPhone|iPad|iPod/i.test(navigator.userAgent || "") || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
