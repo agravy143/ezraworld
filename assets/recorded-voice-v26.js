@@ -1,18 +1,25 @@
 /* Recorded Mama narration. One shared queue for the whole site.
-   Never use device speech synthesis or require API credentials in the game. */
+   Never use device speech synthesis or require API credentials in the game.
+   Every multi-word line plays as one full Mama clip, or as full sentence clips
+   chained with a short natural pause. Single-word clips are never stitched
+   together to speak a multi-word line. */
 (()=>{"use strict";
-let legacy=null,mama24=null,mama26=null,clipMap=null,missingMap=null,epoch=0,ctx=null,active=null,htmlAudio=null,resolveActive=null,unlocked=false,pausedByHide=false,currentText="";
+let islandLines=new Set(),islandSentences=new Set(),legacy=null,mama24=null,mama26=null,clipMap=null,missingMap=null,epoch=0,ctx=null,active=null,htmlAudio=null,resolveActive=null,unlocked=false,pausedByHide=false,currentText="";
 const cache=new Map(),missingTried=new Set();
+const SENTENCE_GAP=0.25;
+const ISLAND_STITCH_FALLBACK=true; /* temporary: some Island Explorer sentences are not recorded yet */
 const normalize=t=>String(t||"").toLowerCase().replace(/’/g,"'").replace(/[^a-z0-9' ]+/g," ").replace(/'(?=\s|$)/g,"").replace(/ +/g," ").trim();
 const read=p=>fetch(p).then(r=>r.ok?r.json():null).catch(()=>null);
 const ready=Promise.all([
   read("audio/voice/manifest.json"),
-  read("assets/voice/mama-v24.json?v=29"),
+  read("assets/voice/mama-v24.json?v=32"),
   read("assets/mama-v26.json"),
-  read("assets/narration-map-v27.json?v=29"),
-  read("missing_narration_lines.json?v=29")
-]).then(([a,m,n,c,miss])=>{
+  read("assets/narration-map-v27.json?v=32"),
+  read("missing_narration_lines.json?v=32"),
+  ISLAND_STITCH_FALLBACK?read("assets/island-lines-v32.json?v=32"):null
+]).then(([a,m,n,c,miss,isl])=>{
   legacy=a;mama24=m?.phrases||{};mama26=n?.phrases||{};clipMap=c?.clips||{};
+  islandLines=new Set(isl?.lines||[]);islandSentences=new Set([...(isl?.lines||[]),...(isl?.sentences||[])]);
   missingMap={};
   for(const row of (Array.isArray(miss)?miss:[])){if(row?.text&&row?.target_path)missingMap[normalize(row.text)]=row.target_path;}
   return true;
@@ -26,28 +33,94 @@ function unlock(){
   }catch(_){}
 }
 for(const evt of ["pointerdown","touchend","keydown","click"])document.addEventListener(evt,unlock,{capture:true,passive:true});
+let gapTimer=null;
 function haltPlayback(){
   if(active){try{active.stop();active.disconnect()}catch(_){}active=null;}
   if(htmlAudio){try{htmlAudio.pause();htmlAudio.removeAttribute("src");htmlAudio.load();}catch(_){}}
+  if(gapTimer){clearTimeout(gapTimer);gapTimer=null;}
   if(resolveActive){resolveActive();resolveActive=null;}
 }
 function stop(){epoch++;pausedByHide=false;currentText="";haltPlayback();}
 const nums={"0":"zero","1":"one","2":"two","3":"three","4":"four","5":"five","6":"six","7":"seven","8":"eight","9":"nine","10":"ten","11":"eleven","12":"twelve","13":"thirteen","14":"fourteen","15":"fifteen","16":"sixteen","17":"seventeen","18":"eighteen","19":"nineteen","20":"twenty","25":"twenty five","30":"thirty","48":"forty eight","52":"fifty two","60":"sixty","66":"sixty six","80":"eighty","99":"ninety nine"};
 function walk(text,lookup){let key=normalize(text);if(!key)return [];const words=key.split(" "),memo=new Map();function visit(i){if(i===words.length)return [];if(memo.has(i))return memo.get(i);for(let n=Math.min(80,words.length-i);n>=1;n--){const k=words.slice(i,i+n).join(" "),p=lookup(k);if(!p)continue;let rest=visit(i+n);if(rest!==null){let result=[p,...rest];memo.set(i,result);return result;}}memo.set(i,null);return null;}return visit(0);}
 const getMama=k=>mama26?.[k]||mama24?.[k]||mama26?.[nums[k]]||mama24?.[nums[k]];
-function clipFor(text){const key=normalize(text);return clipMap?.[key]||null;}
-function plan(text){
+const numKey=k=>k.split(" ").map(w=>nums[w]||w).join(" ");
+/* One exact clip for the whole text, checked before anything is combined. */
+function exactClip(text){
+  const key=normalize(text);if(!key)return null;
+  const kn=numKey(key);
+  for(const k of key===kn?[key]:[key,kn]){
+    if(clipMap?.[k])return clipMap[k];
+    if(mama24?.[k])return mama24[k];
+    if(mama26?.[k])return mama26[k];
+    if(legacy?.s?.[k])return "audio/voice/"+legacy.s[k][0];
+  }
+  return null;
+}
+function wordClip(text){
+  const key=normalize(text);
+  const m=getMama(key);if(m)return m;
+  const kn=numKey(key);
+  const v=legacy?.w?.[key]||legacy?.s?.[key]||legacy?.w?.[kn]||legacy?.s?.[kn];
+  return v?"audio/voice/"+v[0]:null;
+}
+/* Split on sentence enders, keeping abbreviations such as "T. rex" whole. */
+function sentences(text){
+  const prot=String(text||"").replace(/\bT\.\s*rex\b/gi,m=>m.replace(".","\u0001"));
+  return (prot.match(/[^.!?]+[.!?]*["')\]]*\s*|[.!?]+/g)||[prot]).map(s=>s.replace(/\u0001/g,".").trim()).filter(s=>normalize(s));
+}
+/* Temporary fallback while some Island Explorer sentences are still unrecorded. */
+function islandStitchAllowed(){
+  if(!ISLAND_STITCH_FALLBACK)return false;
+  if(islandLines.has(normalize(currentPlanText)))return true;
+  /* Island Explorer speaks quizzes as one combined line (name + fact + question + choices).
+     A combined line counts as Island Explorer narration when every sentence in it is an
+     Island Explorer sentence, so it may still stitch until every island sentence is recorded. */
+  const parts=sentences(currentPlanText);
+  return parts.length>0&&parts.every(s=>islandSentences.has(normalize(s)));
+}
+let currentPlanText="";
+function stitch(text){
   let key=normalize(text),p=walk(key,getMama);
-  if(p?.length)return {items:p,mama:true};
-  key=key.split(" ").map(w=>nums[w]||w).join(" ");
+  if(p?.length)return {items:p,mama:true,stitched:p.length>1};
+  key=numKey(key);
   p=walk(key,getMama);
-  if(p?.length)return {items:p,mama:true};
-  const clip=clipFor(text);
-  if(clip)return {items:[clip],mama:true,clip:true};
+  if(p?.length)return {items:p,mama:true,stitched:p.length>1};
   p=legacy&&walk(text,k=>{let v=legacy.s?.[k]||legacy.w?.[k];return v?"audio/voice/"+v[0]:null;});
-  if(p?.length)return {items:p,mama:true,legacy:true};
+  if(p?.length)return {items:p,mama:true,legacy:true,stitched:p.length>1};
   p=legacy&&walk(key,k=>{let v=legacy.s?.[k]||legacy.w?.[k];return v?"audio/voice/"+v[0]:null;});
-  return p?.length?{items:p,mama:true,legacy:true}:null;
+  return p?.length?{items:p,mama:true,legacy:true,stitched:p.length>1}:null;
+}
+function plan(text){
+  currentPlanText=text;
+  const key=normalize(text);
+  if(!key)return null;
+  const words=key.split(" ");
+  const whole=exactClip(text);
+  if(whole)return {items:[whole],mama:true,clip:true,mode:"exact"};
+  if(words.length===1){
+    const w=wordClip(text);
+    if(w)return {items:[w],mama:true,mode:"word"};
+    const guess=missingMap?.[key];
+    if(guess&&clipMap?.[key])return {items:[clipMap[key]],mama:true,clip:true,mode:"exact"};
+    return null;
+  }
+  const parts=sentences(text);
+  if(parts.length>1){
+    const items=[];let ok=true;
+    for(const s of parts){
+      const k=normalize(s);
+      const c=exactClip(s)||(k.split(" ").length===1?wordClip(s):null);
+      if(!c){ok=false;break;}
+      items.push(c);
+    }
+    if(ok&&items.length)return {items,mama:true,mode:"sentences",gap:SENTENCE_GAP};
+  }
+  if(islandStitchAllowed()){
+    const s=stitch(text);
+    if(s)return s;
+  }
+  return null;
 }
 async function fetchBytes(path){
   let p=cache.get("raw:"+path);
@@ -64,10 +137,24 @@ async function buffer(path){
   if(!p){
     p=fetchBytes(path).then(b=>ctx.decodeAudioData(b.slice(0)));
     cache.set(path,p);
-    if(cache.size>80)cache.delete(cache.keys().next().value);
+    if(cache.size>400)cache.delete(cache.keys().next().value);
     p.catch(()=>cache.delete(path));
   }
   return p;
+}
+const trims=new WeakMap();
+/* Leading/trailing silence of a decoded clip, so chained sentences keep a steady pause. */
+function silenceEdges(buf,start,end){
+  let t=trims.get(buf);
+  if(!t){
+    const d=buf.getChannelData(0),sr=buf.sampleRate;
+    let peak=0;for(let i=0;i<d.length;i+=4){const a=Math.abs(d[i]);if(a>peak)peak=a;}
+    const th=Math.max(0.006,peak*0.03);
+    let s=0;while(s<d.length&&Math.abs(d[s])<th)s++;
+    let e=d.length-1;while(e>s&&Math.abs(d[e])<th)e--;
+    t={lead:s/sr,tail:(d.length-1-e)/sr};trims.set(buf,t);
+  }
+  return t;
 }
 function playBuffer(buf,start=0,duration=null){
   return new Promise(resolve=>{
@@ -89,28 +176,41 @@ function playHtml(path){
     a.play().catch(done);
   });
 }
+function pause(seconds,token){
+  return new Promise(resolve=>{
+    resolveActive=resolve;
+    gapTimer=setTimeout(()=>{gapTimer=null;if(resolveActive===resolve)resolveActive=null;resolve();},Math.max(0,seconds*1000));
+  });
+}
 async function outputReady(){
   unlock();
   if(!ctx)return false;
   try{if(ctx.state!=="running")await ctx.resume();}catch(_){}
   return ctx.state==="running";
 }
-async function playItem(part,token){
-  if(token!==epoch)return false;
+/* Plays one clip. With trim, skips leading/trailing silence and returns how much trailing silence was skipped. */
+async function playItem(part,token,trim=false){
+  if(token!==epoch)return {ok:false,tail:0};
   const path=Array.isArray(part)?part[0]:part;
   await fetchBytes(path);
-  if(token!==epoch)return false;
-  if(!await outputReady())return token===epoch;
-  if(Array.isArray(part)){
-    const [,start,duration]=part;
-    const b=await buffer(path);if(token!==epoch)return false;
-    await playBuffer(b,start,duration);return token===epoch;
-  }
+  if(token!==epoch)return {ok:false,tail:0};
+  if(!await outputReady())return {ok:token===epoch,tail:0};
   try{
-    const b=await buffer(path);if(token!==epoch)return false;
-    await playBuffer(b);return token===epoch;
+    const b=await buffer(path);if(token!==epoch)return {ok:false,tail:0};
+    let start=Array.isArray(part)?part[1]:0,duration=Array.isArray(part)?part[2]:null;
+    let tail=0;
+    if(trim&&b){
+      const end=duration==null?b.duration:Math.min(b.duration,start+duration);
+      const e=silenceEdges(b);
+      const lead=Math.max(0,e.lead-start-0.02);
+      tail=Math.max(0,e.tail-(b.duration-end)-0.04);
+      start=start+lead;
+      duration=Math.max(0.05,end-tail-start);
+    }
+    await playBuffer(b,start,duration);return {ok:token===epoch,tail};
   }catch(_){}
-  await playHtml(path);return token===epoch;
+  if(Array.isArray(part))return {ok:token===epoch,tail:0};
+  await playHtml(path);return {ok:token===epoch,tail:0};
 }
 async function say(text,{force=false,onMissing=()=>{},onStart=()=>{}}={}){
   stop();
@@ -120,10 +220,10 @@ async function say(text,{force=false,onMissing=()=>{},onStart=()=>{}}={}){
   await ready;if(token!==epoch)return false;
   let p=plan(text);
   if(!p){
-    const guess=missingMap?.[normalize(text)];
-    if(guess&&clipMap?.[normalize(text)]) p={items:[clipMap[normalize(text)]],mama:true,clip:true};
+    const key=normalize(text);
+    if(key&&key.split(" ").length>1)console.warn("EzraWorld narration: no full-sentence Mama clip for:",String(text));
+    onMissing();return false;
   }
-  if(!p){onMissing();return false;}
   try{
     const paths=[...new Set(p.items.map(x=>Array.isArray(x)?x[0]:x))];
     await Promise.allSettled(paths.map(fetchBytes));
@@ -133,7 +233,15 @@ async function say(text,{force=false,onMissing=()=>{},onStart=()=>{}}={}){
     }
     if(token!==epoch)return false;
     onStart();
-    for(const part of p.items){if(token!==epoch)return false;await playItem(part,token);}
+    const chain=p.mode==="sentences"&&p.items.length>1;
+    for(let i=0;i<p.items.length;i++){
+      if(token!==epoch)return false;
+      const r=await playItem(p.items[i],token,chain);
+      if(!r.ok)return false;
+      if(chain&&i<p.items.length-1){
+        await pause(SENTENCE_GAP,token);
+      }
+    }
     if(token===epoch)currentText="";
     return token===epoch;
   }catch(_){if(token===epoch)onMissing();return false;}
