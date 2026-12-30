@@ -1,0 +1,27 @@
+/* Calm Cove v27: picture menu and full-screen sensory play. Aquarium layout stays on the existing rules. */
+.cove-menu{margin:4px 0 16px}
+.cove-menu h2{font-size:clamp(22px,4.4vw,32px);margin:0 0 10px;letter-spacing:-.03em}
+.cove-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.cove-tile{min-height:118px;border:1px solid #6f948d;border-radius:18px;background:#17383d;color:#eef7ef;padding:10px 8px 12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-weight:750;font-size:15px}
+.cove-tile canvas,.cove-tile img{width:72px;height:72px;position:static!important;inset:auto!important;display:block;pointer-events:none;touch-action:auto;object-fit:contain}
+.cove-tile[data-activity=slime]{background:linear-gradient(180deg,#1d4a46,#17383d)}
+.cove-tile[data-activity=glitter]{background:linear-gradient(180deg,#2a2340,#17383d)}
+.cove-tile[data-activity=pond]{background:linear-gradient(180deg,#1a4a58,#17383d)}
+.cove-tile[aria-pressed=true]{outline:3px solid #d6e7d2;outline-offset:1px}
+.cove-back{min-height:48px;border:0;border-radius:12px;background:#d6e7d2;color:#173b35;font-weight:750;padding:10px 16px}
+#sensoryStage{position:fixed;inset:0;z-index:30;background:#071418;display:flex;flex-direction:column}
+#sensoryStage[hidden]{display:none!important}
+#sensoryStage canvas{position:absolute!important;inset:0;width:100%!important;height:100%!important;touch-action:none!important;cursor:grab;filter:none!important}
+.sensory-bar{position:absolute;left:0;right:0;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:calc(10px + env(safe-area-inset-top)) 12px 10px;pointer-events:none}
+.sensory-bar button{pointer-events:auto;min-height:48px;min-width:48px;border:0;border-radius:14px;background:#d6e7d2ee;color:#173b35;font-weight:800;padding:10px 14px}
+.sensory-colors{position:absolute;left:0;right:0;bottom:calc(12px + env(safe-area-inset-bottom));z-index:2;display:flex;justify-content:center;gap:10px;pointer-events:none}
+.sensory-colors[hidden]{display:none!important}
+.sensory-colors button{pointer-events:auto;width:44px;height:44px;border-radius:50%;border:2px solid #fff8;padding:0}
+.sensory-colors button[aria-pressed=true]{outline:3px solid #fff;outline-offset:2px}
+#whaleSwim{position:absolute!important;inset:0;width:100%!important;height:100%!important;touch-action:auto!important;pointer-events:none;filter:none!important;cursor:default}
+.ocean-stage{background:#0a3a55 url(calm-nature-ocean.png) center 38%/cover}
+.ocean-stage .whale{display:none}
+body.sensory-open{overflow:hidden}
+body.sensory-open header,body.sensory-open main{visibility:hidden}
+@media(min-width:800px){.cove-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.cove-tile{min-height:140px}.cove-tile canvas,.cove-tile img{width:84px;height:84px}}
+@media(prefers-reduced-motion:reduce){.cove-tile{transition:none}}
