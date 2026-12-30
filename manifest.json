@@ -1,7 +1,7 @@
 {
   "name": "EzraWorld",
   "short_name": "EzraWorld",
-  "description": "Ezra\u2019s walkable clubhouse, stuffy friends and ten nature discovery islands",
+  "description": "Ezra\u2019s walkable clubhouse, stuffy friends and eleven discovery islands",
   "start_url": "index.html",
   "scope": "./",
   "display": "standalone",
