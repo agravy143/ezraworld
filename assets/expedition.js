@@ -6,7 +6,7 @@
   const done = (s, i) => truth(s.levels && s.levels[i] && s.levels[i].done);
   const countCoins = s => (Array.isArray(s.levels) ? s.levels : []).reduce((sum,l) => sum + Object.values(l && l.coins || {}).filter(Boolean).length,0);
   const missions = [
-    {id:"friends",icon:"🦖",title:"Meet the island",desc:"Say hi to Chomper, charge your lantern at the campfire, and hug Elafee.",goal:3,at:0,value:s=>truth(s.tut&&s.tut.chomper)+truth(s.tut&&s.tut.camp)+truth(s.tut&&s.tut.hug)},
+    {id:"friends",icon:"🦖",title:"Meet the island",desc:"Say hi to Chomper, charge your lantern at the campfire, and hug Elephee.",goal:3,at:0,value:s=>truth(s.tut&&s.tut.chomper)+truth(s.tut&&s.tut.camp)+truth(s.tut&&s.tut.hug)},
     {id:"treasure",icon:"🎁",title:"Treasure hunter",desc:"Find a gift box and solve its little puzzle.",goal:1,at:0,value:s=>n(s.totals&&s.totals.gifts)},
     {id:"coins",icon:"🪙",title:"Golden collector",desc:"Collect 10 coins while exploring. Spending coins never removes this badge.",goal:10,at:0,value:countCoins},
     {id:"meadow",icon:"🌼",title:"Meadow explorer",desc:"Finish the Sunny Meadow trail with Chomper.",goal:1,at:1,value:s=>done(s,1)},

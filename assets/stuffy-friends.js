@@ -3,8 +3,8 @@
 const FRIENDS=[
  {id:"bear",name:"Mommy Bear",image:"art/bear-512.webp",hello:"Mommy Bear is right here. You are safe.",voice:"s/391d700643c.mp3",hug:"Big squishy hug! Mommy Bear loves you, Ezra!",hugVoice:"s/aefd2351baa.mp3"},
  {id:"chomper",name:"Chomper",image:"art/chomper-512.webp",hello:"Chomper is right here with you.",voice:"s/20da43bb0c6.mp3",hug:"Big squishy hug for Chomper!",hugVoice:"s/0037ae2b335.mp3"},
- {id:"elafee",name:"Elafee",image:"art/elafee-512.webp",hello:"Let's give Elafee a hug!",voice:"s/5543c442bf9.mp3",hug:"Big squishy hug for Elafee!",hugVoice:"s/ea2b4070c15.mp3"},
- {id:"spiney",name:"Spiney",image:"art/spiney-512.webp",hello:"Hi Ezra! I'm Spiney. Let's play!",voice:"s/a56be084255.mp3",hug:"Big squishy hug for Spiney!",hugVoice:"s/a3dddc04e27.mp3"}
+ {id:"elafee",name:"Elephee",image:"art/elafee-512.webp",hello:"Let's give Elephee a hug!",voice:"s/5543c442bf9.mp3",hug:"Big squishy hug for Elephee!",hugVoice:"s/ea2b4070c15.mp3"},
+ {id:"spiney",name:"Spinee",image:"art/spiney-512.webp",hello:"Hi Ezra! I'm Spinee. Let's play!",voice:"s/a56be084255.mp3",hug:"Big squishy hug for Spinee!",hugVoice:"s/a3dddc04e27.mp3"}
 ],KEY="ezraWorld.travelFriend";
 const get=id=>FRIENDS.find(f=>f.id===id)||FRIENDS[0];
 let player=null,selected="bear";try{selected=localStorage.getItem(KEY)||"bear"}catch(_){}

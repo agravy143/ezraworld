@@ -3,7 +3,8 @@
 (() => {
 "use strict";
 const KEY="ezraNature.voice";
-let enabled=true,ctx=null,source=null,htmlAudio=null,seq=0;
+let enabled=true,ctx=null,source=null,htmlAudio=null,seq=0,cityUtterance=null;
+const cityText={landmark10:"City Science Plaza. Cities can save energy, keep roads safe and create green spaces for wildlife.", "z10-0":"Solar station. Solar panels use sunlight to make electricity without burning fuel. A sunny day makes which energy source especially useful? Choice one: solar panels. Choice two: a gasoline engine. Choice three: a coal furnace.", "z10-1":"Safe crossing. A red traffic light means stop. Look and listen before crossing with an adult. What should you do when the walking signal is red? Choice one: wait safely. Choice two: run across. Choice three: close your eyes.", "z10-2":"Recycling center. Clean cardboard can be recycled into new paper products. Where should clean cardboard go? Choice one: paper recycling. Choice two: the river. Choice three: a road.", "z10-3":"City garden. Plants shade streets and provide shelter and food for insects. Why do cities benefit from planting trees? Choice one: they cool streets and shelter animals. Choice two: they make more traffic. Choice three: they remove every cloud."};
 try{enabled=localStorage.getItem(KEY)!=="off"}catch(_){}
 const buffers=new Map();
 function render(){document.querySelectorAll("[data-voice-toggle],#voiceToggle").forEach(b=>{b.textContent=enabled?"🔊 Voice on":"🔇 Voice off";b.setAttribute("aria-pressed",String(enabled));b.setAttribute("aria-label",enabled?"Turn automatic narration off":"Turn automatic narration on");});}
@@ -12,7 +13,7 @@ function unlock(){
  if(ctx&&ctx.state!=="running")ctx.resume().catch(()=>{});
  return ctx;
 }
-function stop(){seq++;if(source){try{source.stop();source.disconnect()}catch(_){}source=null;}if(htmlAudio){htmlAudio.pause();htmlAudio=null;}}
+function stop(){seq++;if(cityUtterance&&window.speechSynthesis){window.speechSynthesis.cancel();cityUtterance=null;}if(source){try{source.stop();source.disconnect()}catch(_){}source=null;}if(htmlAudio){htmlAudio.pause();htmlAudio=null;}}
 function canPlay(id){return /^[a-z][a-z0-9-]*$/i.test(String(id));}
 function url(id){return "assets/voice/"+id+".mp3";}
 async function play(id,force=false){
@@ -30,7 +31,7 @@ async function play(id,force=false){
   }else{
    htmlAudio=new Audio(url(id));htmlAudio.volume=.82;await htmlAudio.play();
   }
- }catch(_){/* Keep gameplay working even if a device blocks playback. */}
+ }catch(_){if(seq===token&&cityText[id]&&window.speechSynthesis&&window.SpeechSynthesisUtterance){const u=new SpeechSynthesisUtterance(cityText[id]);u.lang="en-US";u.rate=.87;u.volume=.82;const voices=speechSynthesis.getVoices();u.voice=voices.find(v=>/^en-US/i.test(v.lang)&&/Samantha|Ava|Jenny|Aria|Natural|Enhanced/i.test(v.name))||voices.find(v=>/^en-US/i.test(v.lang))||null;cityUtterance=u;u.onend=()=>{if(cityUtterance===u)cityUtterance=null};speechSynthesis.speak(u);}}
 }
 function set(v){enabled=!!v;try{localStorage.setItem(KEY,enabled?"on":"off")}catch(_){}if(!enabled)stop();render();}
 for(const event of ["pointerdown","touchend","keydown","click"])document.addEventListener(event,unlock,{capture:true,passive:true});

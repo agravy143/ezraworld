@@ -238,7 +238,7 @@ function stuffy(T,id){
   for(let j=0;j<7;j++){let p=ell(body,"#a5b7b7",0,.85+j*.012,.03+j*.092,.070,.235+Math.sin(j*.55)*.11,.08,fur);p.rotation.x=-.12;}
   tail=group(body,0,.42,.35);for(let j=0;j<5;j++){let r=.13-j*.021;ell(tail,col,0,-.018+j*.015,j*.106,r,r*.84,.16,fur);}
   for(let s of [-1,1]){limb(s,s*.245,.68,-.14,.28,.067,col);leg(s,s*.185,.34,.09,.29,.108,col,"#d3d3b8");}
-  // Spiney's familiar Santa cap stays with him.
+  // Spinee's familiar Santa cap stays with him.
   ell(head,"#f3e9d9",0,.28,.012,.232,.056,.17,fur);let cap=add(head,"cone","#bd3a34",.012,.398,.015,.197,.278,.172,"fabric");cap.rotation.z=-.47;ell(head,"#f5ead9",.119,.515,.008,.068,.062,.063,fur);
  }
  let time=0,action="",actionTime=0;let headBase=head.position.clone();root.scale.setScalar(id==="spiney"?.98:1);
