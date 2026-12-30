@@ -6,58 +6,59 @@
 <title>EzraWorld | Target Archery</title>
 <style>
 *{box-sizing:border-box;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-html,body{margin:0;background:#162f29;color:#fff7df;font:16px system-ui,sans-serif;padding:env(safe-area-inset-top) 12px env(safe-area-inset-bottom)}
-main{max-width:1100px;margin:auto}
-@media(max-width:500px){header{padding:8px 0}h1{font-size:22px}.safety{font-size:12px;margin:4px 0}nav,.controls{margin:6px 0}a,button{padding:8px 10px;min-height:44px}#draw{min-height:48px}}
-header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:14px 0}
-h1{font-size:clamp(20px,4vw,34px);margin:0}
-a,button{font:inherit;font-weight:700;color:#fff7df;background:#254a3f;border:1px solid #a5b6a1;border-radius:12px;padding:11px 14px;min-height:48px;touch-action:manipulation;text-decoration:none;cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+html,body{margin:0;height:100%;background:#1a140e;color:#fff7df;font:16px system-ui,sans-serif}
+body{padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+main{max-width:none;margin:0;min-height:100%;display:flex;flex-direction:column}
+header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px 4px;position:relative;z-index:5}
+h1{font-size:clamp(18px,3.4vw,30px);margin:0}
+a,button{font:inherit;font-weight:700;color:#fff7df;background:rgba(28,22,16,.55);border:1px solid rgba(232,214,176,.45);border-radius:12px;padding:10px 12px;min-height:46px;touch-action:manipulation;text-decoration:none;cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;backdrop-filter:blur(8px)}
 a{display:inline-flex;align-items:center}
-button[aria-pressed=true],#draw{background:#ead49c;color:#18342c}
-button:disabled{opacity:.5;cursor:default}
-nav,.controls{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+button[aria-pressed=true],#draw{background:rgba(234,212,156,.82);color:#18342c}
+button:disabled{opacity:.45;cursor:default}
+nav,.controls{display:flex;flex-wrap:wrap;gap:8px;margin:6px 12px;position:relative;z-index:5}
 nav button,.controls button{flex:1 1 auto}
-#range{height:clamp(220px,38vh,560px);position:relative;background:#71865a url(assets/archery-range-v23.png) center/cover;border-radius:16px;overflow:hidden;border:1px solid #adbaa4;isolation:isolate;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-@media(max-height:500px){#range{height:clamp(180px,48vh,300px)}.safety{font-size:12px;margin:2px 0}}
-#range.range3d{background:#1a2418}
+#range{flex:1 1 auto;min-height:70vh;position:relative;background:#71865a url(assets/archery-range-v23.png) center/cover;overflow:hidden;isolation:isolate;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#practice .controls,#practice #feedback,#practice .count{position:relative;z-index:6}
+#practice .controls{margin:0;padding:8px 12px 4px;background:linear-gradient(transparent, rgba(16,12,8,.72))}
+#range.range3d{background:#1a140e}
 #range3d{position:absolute;inset:0;width:100%;height:100%;display:block;z-index:1}
-.target{position:absolute;top:35%;width:30%;height:40%;padding:0;border:0;display:grid;place-items:center;background:none;border-radius:4px;z-index:2;min-height:0;filter:drop-shadow(3px 7px 5px #26311c99)}
-#range.range3d .target{top:auto;left:auto;width:96px;height:96px;filter:none;background:transparent}
-#range.range3d .target span{font-size:clamp(22px,4.5vw,36px)}
+.target{position:absolute;top:35%;width:30%;height:40%;padding:0;border:0;display:grid;place-items:center;background:none;border-radius:4px;z-index:2;min-height:0}
+#range.range3d .target{top:auto;left:auto;width:96px;height:96px;background:transparent}
+#range.range3d .target span{opacity:0}
 .target[data-kind=paper]::before{content:"";position:absolute;width:7%;height:100%;top:24%;background:#785638;border-radius:2px;z-index:-1}
-.target[data-kind=paper]::after{content:"";position:absolute;aspect-ratio:1;border:5px solid #dbcc9a;border-radius:50%;width:80%;background:radial-gradient(circle,#e4bd54 0 17%,#ba5045 18% 34%,#456b9b 35% 49%,#303a34 50% 67%,#e9e9df 68%);z-index:-1;box-shadow:0 0 0 5px #77664d}
+.target[data-kind=paper]::after{content:"";position:absolute;aspect-ratio:1;border:5px solid #dbcc9a;border-radius:50%;width:80%;background:radial-gradient(circle,#e4bd54 0 17%,#ba5045 18% 34%,#456b9b 35% 49%,#303a34 50% 67%,#e9e9df 68%);z-index:-1}
 .target[data-kind=deer],.target[data-kind=turkey]{background-image:url(assets/archery-foam-v23.png);background-size:200% 100%;background-repeat:no-repeat;background-position:0 0;height:54%;top:22%;width:35%}
 .target[data-kind=turkey]{background-position:100% 0;width:30%;height:45%;top:31%}
-#range.range3d .target[data-kind]{background-image:none;height:96px;width:96px}
+#range.range3d .target[data-kind]{background-image:none}
 #range.range3d .target[data-kind=paper]::before,#range.range3d .target[data-kind=paper]::after{display:none}
-.target span{font-size:clamp(25px,5vw,51px);background:#f3e6c4;color:#172f27;line-height:1.2;min-width:38px;padding:0 9px;border:2px solid #375c45;border-radius:8px;box-shadow:0 3px 5px #0004}
-#range.range3d .target span{opacity:0}
+.target span{font-size:clamp(25px,5vw,51px);background:#f3e6c4;color:#172f27;line-height:1.2;min-width:38px;padding:0 9px;border:2px solid #375c45;border-radius:8px}
 .target[aria-pressed=true]{outline:4px solid #fff4bf;outline-offset:3px}
-.target[data-kind=deer] span{transform:translate(8%,6%)}
-.target[data-kind=turkey] span{transform:translate(3%,5%)}
-#range.range3d .target span{transform:none}
 #flight{position:absolute;inset:0;pointer-events:none;z-index:3;width:100%;height:100%}
-.bowview{mix-blend-mode:multiply;position:absolute;bottom:2%;left:38%;width:24%;height:32%;object-fit:contain;pointer-events:none;z-index:4;transition:transform .15s;filter:drop-shadow(3px 3px 3px #0006)}
-#range.drawn .bowview{transform:scale(1.2) translateY(-8px)}
-.task{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;background:#25483c;border-radius:12px;margin:8px 0}
-.task strong{font-size:clamp(24px,5vw,40px)}
-#feedback{min-height:44px;line-height:1.5;margin:5px 0}
-.safety{font-size:14px;line-height:1.4;color:#e5e0ca}
+.bowview{mix-blend-mode:multiply;position:absolute;bottom:2%;left:38%;width:24%;height:32%;object-fit:contain;pointer-events:none;z-index:4}
+.task{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 12px;margin:0 12px;background:rgba(28,22,16,.5);border-radius:12px;position:relative;z-index:5}
+.task strong{font-size:clamp(22px,4.4vw,36px)}
+#feedback{min-height:28px;line-height:1.35;margin:4px 12px;position:relative;z-index:5;text-shadow:0 1px 2px #000}
+.safety{font-size:12px;line-height:1.35;color:#e5e0ca;margin:2px 12px 4px;position:relative;z-index:5}
 .shop{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .shop article{background:#26483e;border:1px solid #789381;border-radius:12px;padding:10px;display:grid;gap:6px}
 .shop img{width:100%;aspect-ratio:1.6;object-fit:contain;border-radius:8px;background:#dfe2d6}
 .shop button{width:100%}
-#store[hidden]{display:none}
+#store{padding:12px}
+#store[hidden],#practice[hidden]{display:none}
+#practice{flex:1 1 auto;display:flex;flex-direction:column;min-height:0;position:relative}
+#practice .controls{position:absolute;left:0;right:0;bottom:52px;z-index:6}
+#practice #feedback{position:absolute;left:0;right:0;bottom:28px;z-index:6;margin:0 12px}
+#practice .count{position:absolute;left:0;right:0;bottom:6px;z-index:6;margin:0 12px}
 .count-arrow{display:inline-block;width:24px;height:5px;background:#b9a172;border-radius:3px;margin:3px;position:relative}
 .count-arrow:after{content:"";position:absolute;right:-3px;top:-3px;border-left:8px solid #bec4ba;border-top:5px solid transparent;border-bottom:5px solid transparent}
 .pill{font-size:14px;font-weight:700}
-#modeTitle{margin:0}
-.count{color:#e8d6a4}
-#draw{touch-action:none;min-height:56px;font-size:1.05rem}
-@media(min-width:800px){.shop{grid-template-columns:repeat(4,1fr)}}
-@media(prefers-reduced-motion:reduce){.bowview{transition:none}}
+.count{color:#e8d6a4;margin:2px 12px 8px;position:relative;z-index:5}
+#draw{touch-action:none;min-height:54px;font-size:1.05rem}
+.controls{margin-top:8px}
+@media(min-width:800px){.shop{grid-template-columns:repeat(4,1fr)}#range{min-height:68vh}}
+@media(max-height:500px){#range{min-height:46vh}.safety{font-size:11px}}
 </style>
-<script src="assets/recorded-voice-v26.js?v=30"></script>
+<script src="assets/recorded-voice-v26.js?v=31"></script>
 </head>
 <body>
 <main>
@@ -85,9 +86,9 @@ nav button,.controls button{flex:1 1 auto}
 <button id="backRange">Back to practice</button>
 </section>
 </main>
-<script src="assets/three-world-v14.min.js?v=30"></script>
-<script src="assets/archery-rgbe-v30.js?v=30"></script>
-<script src="assets/archery-range-v30.js?v=30"></script>
-<script src="assets/archery-v30.js?v=30"></script>
+<script src="assets/three-world-v14.min.js?v=31"></script>
+<script src="assets/archery-rgbe-v30.js?v=31"></script>
+<script src="assets/archery-range-v30.js?v=31"></script>
+<script src="assets/archery-v30.js?v=31"></script>
 </body>
 </html>
