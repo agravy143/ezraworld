@@ -4273,35 +4273,7 @@ var Fx = (function () {
 /* ===== SHARED: read words aloud with the browser's own built-in voice (speechSynthesis).
    Works offline with the voices installed in Windows (for example Microsoft David or Zira).
    If no voice is available, onFail runs so the game can show the word instead (offline-safe fallback). ===== */
-var Speech = (function () {
-  var ok = false, voice = null, on = true, rate = .85, worked = false, failedOnce = false;
-  function pick() {
-    if (!ok) return; var v = []; try { v = window.speechSynthesis.getVoices() || []; } catch (e) { v = []; }
-    var en = v.filter(function (x) { return /^en/i.test(x.lang); });
-    voice = en.filter(function (x) { return x.localService && /US/i.test(x.lang); })[0] || en.filter(function (x) { return x.localService; })[0] || en[0] || null;
-  }
-  if (ok) { pick(); try { window.speechSynthesis.addEventListener("voiceschanged", pick); } catch (e) {} }
-  function speak(text, opts) {
-    opts = opts || {}; var done = false;
-    function fail() { if (done) return; done = true; failedOnce = true; if (opts.onFail) opts.onFail(); }
-    if (!ok || !on) { fail(); return false; }
-    try {
-      window.speechSynthesis.cancel();
-      var u = new window.SpeechSynthesisUtterance(text); if (voice) { u.voice = voice; u.lang = voice.lang; } else u.lang = "en-US";
-      u.rate = opts.slow ? Math.max(.5, rate - .3) : rate; u.pitch = 1;
-      u.onstart = function () { worked = true; done = true; };
-      u.onerror = function () { fail(); };
-      window.speechSynthesis.speak(u);
-      setTimeout(function () { if (!done && !worked) fail(); }, 1800);
-      return true;
-    } catch (e) { fail(); return false; }
-  }
-  return {
-    speak: speak, available: function () { return ok && on; }, worked: function () { return worked; }, failed: function () { return failedOnce && !worked; },
-    set: function (v) { on = !!v; if (!on && ok) try { window.speechSynthesis.cancel(); } catch (e) {} }, rate: function (r) { if (r) rate = r; return rate; },
-    voiceName: function () { return voice ? voice.name : (ok ? "default voice" : "none"); }, stop: function () { if (ok) try { window.speechSynthesis.cancel(); } catch (e) {} }
-  };
-})();
+var Speech=(function(){var on=true,rate=.85,worked=false,failed=false;return {speak:function(text,opts){opts=opts||{};if(!on||!window.EzraRecorded){opts.onFail&&opts.onFail();return false;}window.EzraRecorded.say(text,{force:true}).then(ok=>{worked=worked||ok;if(!ok){failed=true;opts.onFail&&opts.onFail();}});return true;},available:()=>on&&!!window.EzraRecorded,worked:()=>worked,failed:()=>failed&&!worked,set:v=>{on=!!v;if(!on)window.EzraRecorded?.stop();},rate:r=>{if(r)rate=r;return rate;},voiceName:()=>"Mama (recorded)",stop:()=>window.EzraRecorded?.stop()};})();
 /* ===== SHARED: exact copy checking. ACE grades typed sentences by exact match (capitals, spaces and the end mark).
    TextCheck.diff(target, typed) lines the two up letter by letter (longest common match) and returns pieces:
    ok, miss (in the sentence but not typed), extra (typed but not in the sentence), swap (wrong letter, for example s for S).
@@ -9316,7 +9288,7 @@ function openGrown(msg) {
     "<b>Timings</b>: best 1 minute " + bestNet(60) + ", 2 minutes " + bestNet(120) + ", 3 minutes " + bestNet(180) + " net WPM." + (tim ? "<table><tr><th>Date</th><th>Length</th><th>Net WPM</th><th>Accuracy</th><th>Target</th></tr>" + tim + "</table>" : "") +
     "<div>Keys missed most: " + (wk || "not enough typing yet") + ".</div></section>" +
     "<section><b>His writing</b> (Unit 9 paragraphs and pages; the game checks capitals, end marks and length, and a grown-up gives the final OK)" + (wr || "<p>Nothing yet.</p>") + "</section>" +
-    "<section><b>Reading aloud</b>: " + (window.speechSynthesis ? "voice " + esc(Speech.voiceName()) : "this browser has no reading voice, so he reads the words himself") + ". <label><input type='checkbox' id='gSpeech'" + (S.settings.speech ? " checked" : "") + "> Read words aloud</label> Speed <select id='gRate'>" + [[.7, "slow"], [.85, "normal"], [1, "quick"]].map(function (r) { return "<option value='" + r[0] + "'" + (+S.settings.rate === r[0] ? " selected" : "") + ">" + r[1] + "</option>"; }).join("") + "</select> <button class='btn soft small' id='gTest'>Test the voice</button>" +
+    "<section><b>Reading aloud</b>: " + (window.EzraRecorded ? "voice " + esc(Speech.voiceName()) : "this browser has no reading voice, so he reads the words himself") + ". <label><input type='checkbox' id='gSpeech'" + (S.settings.speech ? " checked" : "") + "> Read words aloud</label> Speed <select id='gRate'>" + [[.7, "slow"], [.85, "normal"], [1, "quick"]].map(function (r) { return "<option value='" + r[0] + "'" + (+S.settings.rate === r[0] ? " selected" : "") + ">" + r[1] + "</option>"; }).join("") + "</select> <button class='btn soft small' id='gTest'>Test the voice</button>" +
     " <label><input type='checkbox' id='gSound'" + (S.settings.sound ? " checked" : "") + "> Sounds</label> Graphics <select id='gQual'>" + ["auto", "fast", "best"].map(function (x) { return "<option" + (S.settings.quality === x ? " selected" : "") + ">" + x + "</option>"; }).join("") + "</select></section>" +
         "<section><b>Saves</b> (autosave after every action, plus a backup copy; saved as ezraTyping.v2, the first game's saves are left as they were)<div class='row'><button class='btn small' id='gSaveFile'>Save to file</button><button class='btn small' id='gLoadFile'>Load from file</button>" + (undoSlot ? "<button class='btn gold small' id='gUndo'>Undo " + undoSlot + "</button>" : "") + "<button class='btn soft small' id='gReset'>" + (resetStep ? "Yes, really start over (step 2 of 2)" : "Start over") + "</button></div></section>" +
     "<button class='btn gold' id='gBack'>Back to the game</button>";
@@ -9930,144 +9902,8 @@ html.ez-pre-flow #panel .ezRA.ezRA-flow { width: 100%; margin: 0 0 4px; }
 <style id="ezRaCss">#ezRA,#raSlot,.ezRA{display:none!important}</style>
 <script id="ezRaJs">/* Read-alongs retired; compatibility only. */
 (function(){var dummy=document.createElement("div");dummy.style.display="none";window.EZReadAlong={place:function(){},el:function(){return dummy},begin:function(){},timeline:function(){},chunk:function(){},boundary:function(){},endChunk:function(){},pause:function(){},done:function(){},hide:function(){},enable:function(){},state:function(){return {on:false,done:true,text:""}},tap:function(){}};})();</script>
-<script id="ezClipsJs">/* EzraWorld Mommy Bear voice clips (Dec 12, 2026).
-   iPhone Safari often stays silent with the browser's speech voice, but the music always plays. So the reading voice is now real recorded
-   Mommy Bear clips (audio/voice/*.mp3, natural neural voice) played through Web Audio, the same sound path the music uses
-   (this AudioContext is made through audio.js, so the same taps that start the music unlock it too).
-   Each clip comes with the exact time of every word, which drives the read-along highlighting.
-   Lines are matched by whole sentences/phrases first, then by single words; the browser voice is only a last resort. */
-(function () {
-  if (window.EZClips) return;
-  var BASE = "audio/voice/";
-  var AC = window.AudioContext || window.webkitAudioContext;
-  var ctx = null, M = null, waiters = [], bufs = {}, loading = {}, order = [], maxLen = 2, seq = 0, cur = null, stats = { played: 0, fails: 0, last: null };
-  function getCtx() { if (!ctx && AC) { try { ctx = new AC(); } catch (e) { ctx = null; } } return ctx; }
-  getCtx();
-  function norm(s) {
-    s = String(s || "").toLowerCase().replace(/[\u2018\u2019]/g, "'");
-    s = s.replace(/[^a-z0-9' ]+/g, " ").replace(/(^| )'+|'+( |$)/g, " ");
-    return s.replace(/\s+/g, " ").trim();
-  }
-  function ready(cb) { if (M) cb(); else waiters.push(cb); }
-  function setManifest(j) {
-    M = j && j.s ? j : { s: {}, w: {} };
-    for (var k in M.s) { var n = k.split(" ").length; if (n > maxLen) maxLen = n; }
-    var w = waiters.splice(0); w.forEach(function (f) { try { f(); } catch (e) {} });
-  }
-  try {
-    fetch(BASE + "manifest.json", { cache: "no-cache" }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(setManifest, function () { setManifest(null); });
-  } catch (e) { setManifest(null); }
-  function decode(ab) {
-    return new Promise(function (res, rej) {
-      var c = getCtx(); if (!c) { rej(new Error("no audio")); return; }
-      try { var p = c.decodeAudioData(ab, res, rej); if (p && p.then) p.then(res, rej); } catch (e) { rej(e); }
-    });
-  }
-  function fetchBuf(f) {
-    if (bufs[f]) return Promise.resolve(bufs[f]);
-    if (loading[f]) return loading[f];
-    loading[f] = fetch(BASE + f).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.arrayBuffer(); }).then(decode).then(function (b) {
-      bufs[f] = b; delete loading[f]; order.push(f);
-      if (order.length > 160) { var old = order.shift(); if (!cur || !cur.files || cur.files.indexOf(old) < 0) delete bufs[old]; }
-      return b;
-    }, function (e) { delete loading[f]; throw e; });
-    return loading[f];
-  }
-  /* text -> phrase/word segments */
-  function plan(text) {
-    var disp = String(text || "").match(/\S+/g) || [], toks = [], tokWord = [];
-    disp.forEach(function (w, i) { norm(w).split(" ").forEach(function (t) { if (t) { toks.push(t); tokWord.push(i); } }); });
-    var segs = [], i = 0, covered = 0;
-    while (i < toks.length) {
-      var hit = null;
-      for (var L = Math.min(maxLen, toks.length - i); L >= 2; L--) { var k = toks.slice(i, i + L).join(" "), e = M.s[k]; if (e) { hit = { L: L, e: e }; break; } }
-      if (hit) {
-        var fl = hit.e[2], tw = []; for (var q = 0; q + 1 < fl.length; q += 2) tw.push([fl[q], fl[q + 1]]);
-        segs.push({ f: hit.e[0], d: hit.e[1], w: tw, t0: i, L: hit.L }); covered += hit.L; i += hit.L; continue;
-      }
-      var we = M.w[toks[i]];
-      if (we) { segs.push({ f: we[0], d: we[1], w: [[0, we[1]]], t0: i, L: 1, word: true }); covered++; }
-      else segs.push({ gap: 260, t0: i, L: 1 });
-      i++;
-    }
-    return { disp: disp, toks: toks, tokWord: tokWord, segs: segs, covered: covered };
-  }
-  function files(P) { var o = []; P.segs.forEach(function (s) { if (s.f && o.indexOf(s.f) < 0) o.push(s.f); }); return o; }
-  function prefetch(text) { ready(function () { try { var P = plan(text); if (P.covered) files(P).forEach(function (f) { fetchBuf(f).catch(function () {}); }); } catch (e) {} }); }
-  function canPlay(text) { if (!M || !getCtx()) return false; var P = plan(text); return P.covered > 0; }
-  function stop() {
-    seq++;
-    if (cur) { (cur.srcs || []).forEach(function (s) { try { s.onended = null; s.stop(); } catch (e) {} }); clearTimeout(cur.tm); clearInterval(cur.iv); if (cur.duck) { try { cur.duck(false); } catch (e) {} } cur = null; }
-  }
-  function unlockNow() {
-    var c = getCtx(); if (!c) return;
-    try { if (c.state !== "running") { var p = c.resume(); if (p && p.catch) p.catch(function () {}); } } catch (e) {}
-    try { var s = c.createBufferSource(); s.buffer = c.createBuffer(1, 1, 22050); s.connect(c.destination); s.start(0); } catch (e) {}
-  }
-  /* o: { onend(ok), onstart(), duck(on), ra: true } -> true when the clips will play it */
-  function play(text, o) {
-    o = o || {};
-    if(String(text||"").trim().split(/\s+/).length>6){if(o.onend)setTimeout(function(){o.onend(true)},0);return true;}
-    if (!M || !getCtx()) return false;
-    var P = plan(text);
-    try { if (window.__ezMiss) window.__ezMiss({ text: text, toks: P.toks.length, covered: P.covered, words: P.segs.filter(function (s) { return s.word || s.gap; }).length }); } catch (e) {}
-    if (!P.covered) return false;
-    stop(); var my = seq, c = getCtx();
-    unlockNow();   /* inside the tap when called from one: wakes the same audio path as the music */
-    var fl = files(P), h = { srcs: [], files: fl, duck: o.duck, tm: 0, iv: 0 }; cur = h;
-    var done = false;
-    function end(ok) {
-      if (done) return; done = true; clearTimeout(h.tm); clearInterval(h.iv);
-      if (cur === h) { cur = null; if (h.duck) { try { h.duck(false); } catch (e) {} } }
-      if (ok) { stats.played++; try { if (window.EZReadAlong) EZReadAlong.done(); } catch (e) {} } else stats.fails++;
-      if (o.onend) { try { o.onend(ok); } catch (e) {} }
-    }
-    h.fail = function () { end(false); };
-    Promise.all(fl.map(fetchBuf)).then(function () {
-      if (my !== seq) return;
-      var start = c.currentTime + 0.06, t = start, tok = new Array(P.toks.length), last = null;
-      P.segs.forEach(function (s) {
-        var off = (t - start) * 1000;
-        if (s.gap) { tok[s.t0] = [off, off + s.gap]; t += s.gap / 1000; return; }
-        var b = bufs[s.f], src = c.createBufferSource(); src.buffer = b; src.connect(c.destination);
-        try { src.start(t); } catch (e) { src.start(0); }
-        h.srcs.push(src); last = src;
-        var bd = b.duration * 1000;
-        for (var k = 0; k < s.L; k++) {
-          var wt = s.w.length === s.L ? s.w[k] : [bd * k / s.L, bd * (k + 1) / s.L];
-          tok[s.t0 + k] = [off + wt[0], off + wt[1]];
-        }
-        t += b.duration + (s.word ? 0.03 : 0.07);
-      });
-      var endAt = t;
-      /* each word on screen gets the time span of its sounds */
-      var wt = new Array(P.disp.length);
-      for (var i = 0; i < tok.length; i++) { var di = P.tokWord[i], x = tok[i]; if (!x) continue; wt[di] = wt[di] ? [Math.min(wt[di][0], x[0]), Math.max(wt[di][1], x[1])] : [x[0], x[1]]; }
-      for (i = 0; i < wt.length; i++) if (!wt[i]) wt[i] = i > 0 && wt[i - 1] ? [wt[i - 1][1], wt[i - 1][1]] : [0, 0];
-      h.wordTimes = wt; h.start = start;
-      if (o.ra !== false && window.EZReadAlong) { try { EZReadAlong.timeline(wt, function () { return (c.currentTime - start) * 1000; }); } catch (e) {} }
-      if (o.duck) { try { o.duck(true); } catch (e) {} }
-      if (o.onstart) { try { o.onstart(); } catch (e) {} }
-      stats.last = { text: text, files: fl.length, covered: P.covered, toks: P.toks.length, ms: Math.round((endAt - start) * 1000) };
-      if (last) last.onended = function () { if (my === seq) end(true); };
-      /* safety: the sound clock never started (audio still locked) or onended was lost */
-      var t0 = Date.now(), c0 = c.currentTime;
-      h.iv = setInterval(function () {
-        if (my !== seq) { clearInterval(h.iv); return; }
-        if (c.currentTime >= endAt + 0.25) end(true);
-        else if (Date.now() - t0 > 3500 && c.currentTime - c0 < 0.05) end(false);
-      }, 250);
-    }, function (e) { if (my === seq) { stats.err = String(e && e.message || e); end(false); } });
-    return true;
-  }
-  window.EZClips = {
-    play: play, stop: stop, prefetch: prefetch, canPlay: canPlay, plan: function (t) { return M ? plan(t) : null; }, ready: function () { return !!M; }, whenReady: ready, unlock: unlockNow,
-    ctx: function () { return getCtx(); }, norm: norm, stats: function () { return JSON.parse(JSON.stringify(stats)); }, playing: function () { return !!cur; }, current: function () { return cur; }
-  };
-  /* every real tap also wakes this audio path (audio.js does it too when it made this context) */
-  ["touchend", "click", "keydown"].forEach(function (n) { document.addEventListener(n, function (e) { if (e.isTrusted !== false) { var c = getCtx(); if (c && c.state !== "running") unlockNow(); } }, { capture: true, passive: true }); });
-})();
-</script>
+<script src="assets/recorded-voice-v26.js?v=26"></script>
+<script id="ezClipsJs" src="assets/legacy-voice-v26.js?v=26"></script>
 <style id="ezVoiceCss">/* EzraWorld voice (EB-2, Dec 12, 2026): Hear again, Talk! and picture-reply buttons. Placed so they never sit on the Dino Island joystick, JUMP / HUG buttons or the on-screen keyboard. */
 .ezVRow { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: nowrap; font-family: 'Segoe UI', system-ui, Arial, sans-serif; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
 .ezVBtn { position: relative; border: 0; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; color: #fff; font: 900 13px/1.05 'Segoe UI', system-ui, Arial, sans-serif; text-align: center; padding: 0; touch-action: manipulation; -webkit-tap-highlight-color: transparent; flex: 0 0 auto; }
@@ -10404,7 +10240,7 @@ html.ez-touch #ezTalk.near span { font-size: 17px; }
     var orig = S.speak; S.__ezv = true;
     S.speak = function (text, opts) {
       opts = opts || {};
-      try { if (!(S.available && S.available()) || !TTS_OK || !voiceOn()) return orig.call(S, text, opts); } catch (e) { return orig.call(S, text, opts); }
+      try { if (!(S.available && S.available()) || (!TTS_OK&&!window.EZClips) || !voiceOn()) return orig.call(S, text, opts); } catch (e) { return orig.call(S, text, opts); }
       setTimeout(function () {
         var recentPrompt = now() - lastPromptAt < 500;
         say(text, { kind: "prompt", append: recentPrompt, interrupt: !recentPrompt, slow: !!opts.slow, force: true, onFail: opts.onFail });
