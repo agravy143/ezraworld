@@ -29,7 +29,7 @@ function col(x1,x2,z1,z2){objects.push([x1,x2,z1,z2]);}
 function canvasTex(w,h,draw){let c=document.createElement("canvas");c.width=w;c.height=h;let ctx=c.getContext("2d");draw(ctx,w,h);let t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.minFilter=T.LinearFilter;if(renderer?.capabilities)t.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());return t;}
 function rng(seed){let s=seed;return()=>((s=(1664525*s+1013904223)>>>0)/4294967296)}
 function woodTexture(kind){let r=rng(kind===0?319:123);return canvasTex(512,512,(c,w,h)=>{let base=kind===0?["#b98757","#be905c","#ae7848","#c49a69"]:["#d3a77c","#d8b18a","#c99e75","#d6ad86"];for(let i=0;i<8;i++){let y=i*64;c.fillStyle=base[i%4];c.fillRect(0,y,w,64);c.fillStyle="#57351e55";c.fillRect(0,y+62,w,2);c.fillStyle="#f3dbb64a";c.fillRect(0,y+2,w,1);for(let k=0;k<110;k++){let x=r()*w,yy=y+3+r()*57,len=15+r()*120;c.strokeStyle=r()>.45?"#623c2740":"#f8e4bf35";c.lineWidth=.35+r()*1.1;c.beginPath();c.moveTo(x,yy);c.bezierCurveTo(x+len*.25,yy+r()*2-1,x+len*.75,yy+r()*3-1,x+len,yy+r()*2-1);c.stroke();}}});}
-function sign(text,x,y,z,w,h,color="#234c3a",rot=0){let t=canvasTex(512,160,(c,W,H)=>{c.fillStyle=color;c.fillRect(0,0,W,H);c.strokeStyle="#e4cc9a";c.lineWidth=8;c.strokeRect(12,12,W-24,H-24);c.fillStyle="#fff2d1";c.font="bold 44px sans-serif";c.textAlign="center";c.textBaseline="middle";c.fillText(text,W/2,H/2,W-44);});return box(x,y,z,w,h,.06,"#ffffff",t,rot);}
+function sign(text,x,y,z,w,h,color="#234c3a",rot=0){let t=canvasTex(512,160,(c,W,H)=>{c.fillStyle=color;c.fillRect(0,0,W,H);c.strokeStyle="#e4cc9a";c.lineWidth=8;c.strokeRect(12,12,W-24,H-24);c.fillStyle="#fff2d1";c.font="bold 44px sans-serif";c.textAlign="center";c.textBaseline="middle";c.fillText(text,W/2,H/2,W-44);});const plaque=box(x,y,z,w,h,.06,"#ffffff",t,rot);plaque.name="clubhouse-sign:"+text;return plaque;}
 function friendTexture(f,phones){return imageTexture(f.image,(c,img)=>{c.drawImage(img,0,0,256,256);if(f.id==="bear"&&phones){c.lineWidth=10;c.strokeStyle="#344e62";c.lineCap="round";c.beginPath();c.moveTo(61,77);c.bezierCurveTo(62,-5,179,-5,199,77);c.stroke();c.fillStyle="#305269";c.fillRect(52,66,17,42);c.fillRect(192,66,17,42);c.fillStyle="#93c7d4";c.fillRect(55,70,11,34);c.fillRect(195,70,11,34);}});}
 function refreshFriendArt(){let eq=club.game().equipped;hubExplorer?.outfit(eq);if(camera)window.EzraGear?.attach(T,camera,eq,true);for(let f of friendSprites)f.rig?.outfit(eq);}
 function imageTexture(src,fn){let c=document.createElement("canvas");c.width=c.height=256;let ctx=c.getContext("2d");ctx.fillStyle="#a8b49a";ctx.fillRect(0,0,256,256);let tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;tex.minFilter=T.LinearFilter;let img=new Image();img.onload=()=>{try{fn?fn(ctx,img):ctx.drawImage(img,0,0,256,256);tex.needsUpdate=true}catch(e){console.warn("Picture unavailable",src)}};img.src=src;return tex;}
@@ -69,7 +69,7 @@ function buildWings(wood,wallWood,stone,weave){
  function sideHall(side,wallColor,floorColor){let cx=side*11.72;box(cx,-.26,0,7.70,.42,9.9,"#fff",wood);box(cx,-.67,0,7.70,.43,9.9,"#8f6546");wall(side*15.48,2.07,0,.25,4.18,9.9,wallColor);wall(cx,2.07,-4.92,7.7,4.18,.25,wallColor);wall(cx,2.07,4.92,7.7,4.18,.25,wallColor);box(cx,4.27,0,7.72,.29,9.9,"#d5c1a1",wallWood);for(let z of [-4.67,-1.6,1.6,4.67])box(cx,4.08,z,7.72,.23,.22,"#78583d");box(cx,.025,0,5.25,.036,7.7,floorColor);lamp(cx,3.55,-2.1);lamp(cx,3.55,2.1);}
  sideHall(-1,"#c2d1b7","#b7c2a2");sideHall(1,"#ecd3b1","#c8a87c");
  // Discovery Gallery: green paneling, glass-fronted displays, actual saved photographs.
- sign("DISCOVERY GALLERY",-11.75,3.59,-4.72,5.4,.65,"#325d4d");
+ // Room identity is displayed only on its entrance header.
  for(let row=0;row<2;row++)for(let i=0;i<4;i++)frame(-14.43+i*1.79,2.75-row*1.25,-4.72,1.32,.92);
  box(-11.75,.34,-3.96,6.3,.68,.82,"#906d4d",wood);
  for(let i=0;i<4;i++){let x=-14.05+i*1.53;box(x,.78,-3.96,1.25,.13,.82,"#dfcba7");for(let n=0;n<3;n++)box(x-.32+n*.23,1.00,-4.02,.17,.32,.26,["#597c67","#a86f50","#b8a16f"][n]);}
@@ -83,7 +83,7 @@ function buildWings(wood,wallWood,stone,weave){
  roomMark("Discovery Gallery","galleryBrowse","📔 Browse collection",-11.7,2.15,-3.98,-11.7,-2.97,()=>openPanel("collection"),true);
  roomMark("Discovery Gallery","galleryHome","🚪 Welcome hall",-7.99,2.15,0,-5.7,1.2,()=>note("Welcome hall"));
  // Outfitter: warm woods, stocked display shelves, backpack wardrobe, cash desk.
- sign("EXPLORER OUTFITTER",11.73,3.55,-4.73,5.6,.65,"#664a33");
+ // Room identity is displayed only on its entrance header.
  for(let y of [.72,1.61,2.50])box(11.74,y,-4.34,6.0,.13,.80,"#8d6747",wood);
  for(let j=0;j<8;j++){let x=8.98+(j%4)*1.64,y=.995+Math.floor(j/4)*.89,c=["#557b68","#b17d55","#7798a3","#cfac6d"][j%4];let p=box(x,y,-4.32,.68,.48,.43,c);box(x,y,-4.08,.40,.17,.02,"#ead4a5");box(x,y+.26,-4.35,.22,.09,.14,"#7d5b40");}
  col(8.65,14.85,-4.78,-3.87);
@@ -98,7 +98,7 @@ function buildWings(wood,wallWood,stone,weave){
  function rearHall(cx,c,floor){box(cx,-.26,9.22,7.38,.42,6.94,"#fff",wood);wall(cx,2.05,12.66,7.38,4.15,.25,c);for(let xx of [cx-3.69,cx+3.69])wall(xx,2.05,9.22,.24,4.15,6.94,c);box(cx,4.26,9.22,7.38,.28,6.94,"#d7c8a8",wallWood);for(let z of [6.2,9.3,12.32])box(cx,4.06,z,7.38,.22,.23,"#87684b");box(cx,.023,9.3,5.56,.03,4.9,floor);lamp(cx,3.52,10.8);}
  rearHall(4.15,"#e8d8aa","#c7b698");rearHall(-4.15,"#b7d8cf","#84b9b7");
  // Hatchery: nests on a real counter, incubator, nursery pictures, golden lamps.
- sign("DINOSAUR HATCHERY",4.15,3.54,12.45,5.6,.64,"#6b7045",Math.PI);
+ // Room identity is displayed only on its entrance header.
  box(4.15,.49,11.27,5.8,.94,1.56,"#ad8a5a",wood);box(4.15,1.01,11.27,5.95,.12,1.70,"#dfc290");col(1.02,7.28,10.39,12.08);
  for(let i=0;i<4;i++){let x=2.00+i*1.43,z=11.13;let nest=cylinder(x,1.15,z,.55,.46,.23,"#bd9559",20);for(let j=0;j<14;j++){let a=j*Math.PI*2/14;sphere(x+Math.cos(a)*.45,1.23,z+Math.sin(a)*.45,.095,.065,.079,"#d0ae72");}let e=sphere(x,1.56,z,.285,.43,.28,["#e3d5b3","#9ab989","#c8a6a6","#a9c5c9"][i]);for(let j=0;j<5;j++){let a=j*2.4;sphere(x+Math.cos(a)*.17,1.60+(j%2)*.16,z+Math.sin(a)*.18,.035,.047,.038,"#b4a487");}}
  posterAtlas(2.0,2.46,12.42,1.28,1.23,"dino-atlas-a.png",0,3,2,Math.PI);posterAtlas(4.15,2.46,12.42,1.28,1.23,"dino-atlas-a.png",1,3,2,Math.PI);posterAtlas(6.3,2.46,12.42,1.28,1.23,"dino-atlas-a.png",2,3,2,Math.PI);
@@ -106,7 +106,7 @@ function buildWings(wood,wallWood,stone,weave){
  roomMark("Wildlife Sanctuary","hatchPlay","🥚 Hatch eggs & care",4.15,2.04,11.1,4.15,9.8,()=>location.href="ezra-pet-dino.html?v=19",true);
  roomMark("Wildlife Sanctuary","hatchHome","🚪 Welcome hall",4.15,2.15,5.89,4.15,4.5,()=>note("Welcome hall"));
  // Calm Cove: aquarium glass, fish, woven cushions, quiet sensory station.
- sign("CALM COVE",-4.15,3.54,12.45,5.4,.64,"#3d7376",Math.PI);
+ // Room identity is displayed only on its entrance header.
  box(-4.15,.48,11.28,4.83,.94,1.35,"#8cb0ac",wood);box(-4.15,1.02,11.28,4.92,.11,1.45,"#e0d7bf");col(-6.72,-1.60,10.48,12.07);
  // Open-view aquarium with real moving model fish, sandy bottom, aquatic plants and reflective glass edges.
  box(-4.15,1.29,11.3,4.43,.46,1.2,"#6c9d9d");box(-4.15,1.58,11.90,4.45,.98,.03,"#75b9b9");
@@ -120,8 +120,9 @@ function buildWings(wood,wallWood,stone,weave){
  for(let j=0;j<3;j++){let x=-2.02,y=.95+j*.03,z=8.12+j*.43;let jar=cylinder(x,y,z,.17,.17,.32,["#a6c0bc","#c1a7c8","#9cc7ce"][j],18);cylinder(x,y+.19,z,.18,.18,.07,"#e1d3c4");for(let q=0;q<5;q++)sphere(x+Math.cos(q*2.1)*.14,y+Math.sin(q*2.1)*.10,z+Math.sin(q*2.1)*.13,.025,.025,.025,"#f0d7a0");}
  roomMark("Calm Cove","calmPlay","💧 Explore sensory activities",-2.02,1.42,8.60,-3.44,8.60,()=>location.href="ezra-calm-corner.html",true);
  roomMark("Calm Cove","calmHome","🚪 Welcome hall",-4.15,2.15,5.89,-4.15,4.5,()=>note("Welcome hall"));
- sign("GALLERY",-7.68,3.55,0,2.95,.53,"#325d4d",Math.PI/2);sign("OUTFITTER",7.68,3.55,0,2.95,.53,"#664a33",-Math.PI/2);
- sign("CALM COVE",-4.15,3.55,5.50,3.0,.53,"#3d7376",Math.PI);sign("HATCHERY",4.15,3.55,5.50,3.0,.53,"#6b7045",Math.PI);
+ // One plaque per entrance, flush with the timber header and above the clear opening.
+ sign("GALLERY",-7.63,3.78,0,2.65,.48,"#325d4d",Math.PI/2);sign("OUTFITTER",7.63,3.78,0,2.65,.48,"#664a33",-Math.PI/2);
+ sign("CALM COVE",-4.15,3.78,5.53,2.65,.48,"#3d7376",Math.PI);sign("HATCHERY",4.15,3.78,5.53,2.65,.48,"#6b7045",Math.PI);
 }
 function build(){scene=new T.Scene();scene.background=new T.Color("#d5c8b0");skyDome=window.EzraViewV17.sky(scene,86);camera=new T.PerspectiveCamera(73,1,.09,100);scene.add(camera);
 let dome=new T.HemisphereLight("#d2e8ff","#594839",1.65);scene.add(dome);
@@ -309,7 +310,7 @@ function buildUpgrades(){
  group("canyon-map",()=>art(11.7,2.9,4.67,3.0,1.65,"frontier-canyon-v17.png",0,1,1,Math.PI));
  group("rainforest-botanical",()=>art(-14.1,1.55,4.67,1.7,1.0,"desert-jungle-atlas.png",4,4,2,Math.PI));
  group("fossil-trophy",()=>{art(-11.7,1.55,4.67,1.7,1.0,"dino-atlas-b.png",2,3,2,Math.PI);});
- group("city-light",()=>{sign("CITY EXPLORER",3.4,3.2,5.17,2.7,.60,"#234e66",Math.PI);});
+ group("city-light",()=>{sign("CITY EXPLORER",0,3.17,5.53,2.4,.48,"#234e66",Math.PI);});
  refreshUpgrades();
 }
 function refreshUpgrades(){const s=window.EzraClubhouseUpgrades?.sync();if(!s)return;for(const [id,g] of Object.entries(upgradeGroups)){g.visible=!!s.earned[id]&&!!s.placed[id];}}
