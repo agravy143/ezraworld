@@ -20,6 +20,17 @@
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
 .care-btn:disabled{opacity:.68}.camera-tools button{font-size:24px}.stage-tip{max-width:72%;bottom:13px}
 .reward-preview .reward-button{display:inline-block;text-decoration:none}.discovery-lock{font-size:48px;margin:10px}.collect.locked .pet-thumb{filter:saturate(.45);opacity:.66}.collect.locked{opacity:.88}
+.reward-object.egg,.reward-object.crate{cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;padding:0;appearance:none;-webkit-appearance:none;font:inherit;color:inherit}
+.reward-object.egg{border:0;background:radial-gradient(ellipse at 30% 20%,#fffdee,#cdbf91 55%,#73896d)}
+.reward-object.crate{background:repeating-linear-gradient(0deg,#d4a768 0 22px,#b58d53 23px 25px)}
+.reward-object.wobble{animation:egg-wobble .38s ease}
+.reward-object.egg[data-step="2"]::before{content:"";position:absolute;inset:0;clip-path:polygon(28% 18%,34% 16%,31% 30%,42% 38%,30% 46%,38% 58%,29% 56%,24% 42%,33% 32%,26% 24%);background:#786142}
+.reward-object.egg.hatched{animation:egg-hatch .42s ease forwards}
+.reward-preview,.reward-preview *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+@keyframes egg-wobble{0%,100%{transform:rotate(0) translateX(0)}20%{transform:rotate(-13deg) translateX(-4px)}40%{transform:rotate(11deg) translateX(4px)}60%{transform:rotate(-7deg) translateX(-2px)}80%{transform:rotate(5deg) translateX(2px)}}
+@keyframes egg-hatch{0%{transform:scale(1) rotate(0);opacity:1}45%{transform:scale(1.12) rotate(-8deg);opacity:1}100%{transform:scale(1.28) rotate(6deg);opacity:.15}}
+@media(max-width:720px){.reward-preview{padding:12px 10px 10px}.reward-preview>div{gap:6px}.reward-photo{width:min(148px,38vw);border-radius:16px}.reward-object.egg{width:78px;height:104px;margin:2px auto}.reward-object{margin:2px auto}.reward-preview h2{font-size:22px}.reward-button{min-height:44px;font-size:15px}}
+@media(prefers-reduced-motion:reduce){.reward-object.wobble,.reward-object.egg.hatched{animation:none}}
 </style>
 <link rel="stylesheet" href="assets/pet-accessories-v20.css?v=20"><script src="assets/recorded-voice-v26.js?v=29"></script></head>
 <body>
@@ -27,6 +38,6 @@
 <div class="pet-wallet"><span id="coins">0 coins</span><span id="eggBalance">🥚 0 eggs</span><span id="passBalance">0 friends home</span><button data-voice-toggle>🔊 Voice on</button><button id="petHear">🔊 Repeat Audio</button></div>
 <main class="pet-layout"><div class="pet-stage" id="stage" aria-label="Interactive animal habitat"></div><section class="pet-side" id="side" aria-label="Care and rewards"></section></main>
 <section class="collection"><div class="collection-head"><h2>My animal friends <small id="colCount"></small></h2></div><p>Answer three different questions correctly on your first try to unlock each animal. Then hatch, feed and play together.</p><div class="collection-filters" id="filters" aria-label="Animal types"></div><div class="collection-grid" id="collection"></div></section>
-<script src="assets/three-world-v14.min.js?v=14"></script><script src="assets/world-foundation-v14.js?v=14"></script><script src="assets/ezra-voice-v26.js?v=28"></script><script src="assets/world-data.js?v=3"></script><script src="assets/island-themes-v17.js?v=17"></script><script src="assets/animal-rewards-v19.js?v=19"></script><script src="assets/animal-catalog-v20.js?v=20"></script><script src="assets/save-merge-v20.js?v=20"></script><script src="assets/pet-accessories-v23.js?v=23"></script><script src="assets/foliage-assets.js?v=5"></script><script src="assets/animal-manifest-v16.js?v=16"></script><script src="assets/animal-models-v16.js?v=16"></script><script src="assets/hatchery-voice-v26.js?v=28"></script><script src="assets/pet-hatchery-v26.js?v=28"></script>
+<script src="assets/three-world-v14.min.js?v=14"></script><script src="assets/world-foundation-v14.js?v=14"></script><script src="assets/ezra-voice-v26.js?v=28"></script><script src="assets/world-data.js?v=3"></script><script src="assets/island-themes-v17.js?v=17"></script><script src="assets/animal-rewards-v19.js?v=19"></script><script src="assets/animal-catalog-v20.js?v=20"></script><script src="assets/save-merge-v20.js?v=20"></script><script src="assets/pet-accessories-v23.js?v=23"></script><script src="assets/foliage-assets.js?v=5"></script><script src="assets/animal-manifest-v16.js?v=16"></script><script src="assets/animal-models-v16.js?v=16"></script><script src="assets/hatchery-voice-v26.js?v=28"></script><script src="assets/pet-hatchery-v26.js?v=33"></script>
 </body>
 </html>
