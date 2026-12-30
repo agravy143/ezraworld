@@ -282,5 +282,6 @@ class Habitat{
 function selectInitial(){const requested=new URLSearchParams(location.search).get("animal")||(location.hash==="#chomper"?"chomper":null);const d=requested&&all.find(x=>x.id===requested);if(d){if(owned(d.id)){s.active=d.id;view="pet";}else{sel=d.id;view="reward";}return;}if(owned(s.active)){view="pet";return;}const own=all.find(x=>owned(x.id));if(own&&location.hash!=="#eggs"){s.active=own.id;view="pet";return;}view="reward";sel=(all.find(x=>sourceFor(x)&&!owned(x.id))||all[0]).id;}
 selectInitial();save();
 render();if(new URLSearchParams(location.search).has("shop"))document.querySelector(".pet-accessory-store")?.scrollIntoView({block:"start"});
+document.addEventListener("pointerdown",()=>{if(window.__ezHatchWelcome)return;window.__ezHatchWelcome=true;talk(view==="reward"?(sourceFor(lookup(sel))?(lookup(sel).birth==="egg"?"hatch":"adopt"):"locked"):"welcome");},{once:true,passive:true});
 window.EzraPet={get scene(){return sceneView},get state(){return s},get catalog(){return all},get passes(){return passes()},get earned(){return earned()},render,care,lookup,makeRig,earnedFrom:earned,canClaim:sourceFor};
 })();

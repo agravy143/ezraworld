@@ -28,22 +28,23 @@ state.practice=state.practice&&typeof state.practice==='object'?state.practice:{
 const choiceColors=['#245aa6','#a14520','#58762c'];
 let utterance=null,narrationGeneration=0;
 function stopSpeech(){narrationGeneration++;window.EzraRecorded?.stop();utterance=null;}
-function speakText(text,force=false,fallback=null){if(!force&&voice()?.enabled===false)return;silence();if(!text)return;window.EzraRecorded?.say(text,{force,onMissing:()=>{if(fallback)voice()?.play(fallback,force);else {let status=document.getElementById("audioStatus");if(!status){status=document.createElement("small");status.id="audioStatus";status.setAttribute("role","status");document.getElementById("modalBody")?.append(status);}status.textContent="Audio unavailable. Tap Repeat Audio to try again.";}}});}
+function speakText(text,force=false,fallback=null){if(!force&&voice()?.enabled===false)return;silence();if(!text)return;window.EzraRecorded?.say(text,{force,onMissing:()=>{if(fallback)window.EzraRecorded?.playFile("assets/voice/"+fallback+".mp3",{force});else {let status=document.getElementById("audioStatus");if(!status){status=document.createElement("small");status.id="audioStatus";status.setAttribute("role","status");document.getElementById("modalBody")?.append(status);}status.textContent="Audio unavailable. Tap Repeat Audio to try again.";}}});}
 function quizFor(a,learned){return M.next(state,a,bonusFacts[a[0]],window.EzraLearningV16?.data[a[0]]);}
 function spokenQuiz(name,q){return name+'. '+q.fact+' '+q.question+' '+q.options.map((o,i)=>'Choice '+(i+1)+': '+o.text+'.').join(' ')+' Tap a speaker to hear a choice again. Then choose your answer.';}
 const voice=()=>window.EzraVoice;
 function speak(id){stopSpeech();if(voice())voice().play(id)}
 function silence(){stopSpeech();if(voice())voice().stop()}
-function hear(id){modalVoice=id;modalSpeech="";const b=$("hearModal");b.hidden=!id;if(id==="landmark10"){modalSpeech="City Science Plaza. Cities can save energy, keep roads safe and create green spaces for wildlife.";speakText(modalSpeech,false,id);}else if(id)speak(id);}
+function clipText(id){const generic={g0:"Welcome to EzraWorld. Choose a discovery and explore.",g1:"Choose an island.",g2:"Find a new discovery.",g3:"Open your journal.",g4:"Choose an answer.",g5:"That is correct.",g6:"We will try a different question later.",g7:"You mastered every discovery on this island."};if(generic[id])return generic[id];const landmark=String(id||"").match(/^landmark(\d+)$/),discovery=String(id||"").match(/^z(\d+)-(\d+)$/);if(landmark){const a=zones[+landmark[1]]?.landmark;if(a)return a.name+". "+a.fact;}if(discovery){const a=zones[+discovery[1]]?.items[+discovery[2]];if(a)return a[1]+". "+a[2];}return "";}
+function hear(id){modalVoice=id;modalSpeech=clipText(id);const b=$("hearModal");b.hidden=!id;if(modalSpeech)speakText(modalSpeech,false,id);else if(id)speak(id);}
 function stopWalking(){finger=null;lookDrag?.reset();target=null;arrive=null;if(ring)ring.visible=false;const hint=$("dragHint");if(hint)hint.hidden=true;}
 function viewButton(){const b=$("cameraToggle");b.textContent=firstPerson?"👁 First person":"🧭 Third person";b.setAttribute("aria-pressed",String(firstPerson));b.setAttribute("aria-label",firstPerson?"Switch to third-person view":"Switch to first-person view");}
 function setView(v){endOptic();firstPerson=!!v;try{localStorage.setItem("ezraNature.view",firstPerson?"first":"third")}catch(_){}stopWalking();forceCam=true;viewButton();note("Drag to look around. Hold an arrow to walk.");}
 $("cameraToggle").onclick=()=>setView(!firstPerson);
-$("hearModal").onclick=()=>{if(modalSpeech)speakText(modalSpeech,true,modalVoice==="landmark10"?modalVoice:null);else if(modalVoice&&voice()){stopSpeech();voice().replay(modalVoice);}};
+$("hearModal").onclick=()=>{if(modalSpeech)speakText(modalSpeech,true,modalVoice);else if(modalVoice&&voice()){stopSpeech();voice().replay(modalVoice);}};
 $("voiceToggle").addEventListener("click",()=>{if(voice()?.enabled===false)stopSpeech();});
 
 function note(s){$("note").textContent=s}
-function open(title,html,clip=null){activeModal=true;stopWalking();silence();$("modalTitle").textContent=title;$("modalBody").innerHTML=html;$("overlay").hidden=false;$("hearModal").textContent="🔊 Repeat Audio";hear(clip);}
+function open(title,html,clip=null){activeModal=true;stopWalking();silence();$("modalTitle").textContent=title;$("modalBody").innerHTML=html;$("overlay").hidden=false;$("hearModal").textContent="🔊 Repeat Audio";hear(clip);if(!clip&&title){modalSpeech=title;$("hearModal").hidden=false;speakText(title);}}
 function close(){activeModal=false;window.EzraFriends?.stop();silence();modalVoice=null;$("overlay").hidden=true;}
 $("closeModal").onclick=close;$("overlay").addEventListener("click",e=>{if(e.target===$("overlay"))close()});
 document.addEventListener("keydown",e=>{if(e.key==="Escape")close()});

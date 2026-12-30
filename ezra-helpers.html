@@ -389,8 +389,8 @@ body.calm #title{color:#bfefff}
 <style id="ezRaCss">#ezRA,#raSlot,.ezRA{display:none!important}</style>
 <script id="ezRaJs">/* Read-alongs retired; compatibility only. */
 (function(){var dummy=document.createElement("div");dummy.style.display="none";window.EZReadAlong={place:function(){},el:function(){return dummy},begin:function(){},timeline:function(){},chunk:function(){},boundary:function(){},endChunk:function(){},pause:function(){},done:function(){},hide:function(){},enable:function(){},state:function(){return {on:false,done:true,text:""}},tap:function(){}};})();</script>
-<script src="assets/recorded-voice-v26.js?v=26"></script>
-<script id="ezClipsJs" src="assets/legacy-voice-v26.js?v=26"></script>
+<script src="assets/recorded-voice-v26.js?v=27"></script>
+<script id="ezClipsJs" src="assets/legacy-voice-v26.js?v=27"></script>
 </head>
 <body>
 <div id="app">
@@ -517,7 +517,6 @@ body.calm #title{color:#bfefff}
   var RA = window.EZReadAlong, CL = window.EZClips, sid = 0, tapped = false, pending = null, pendSid = 0;
   try { if (RA) RA.place($("raSlot"), null); } catch (e) {}
   function speak(text, then, who, keep) {
-    if(String(text||"").trim().split(/\s+/).length>6){sid++;if(then)setTimeout(then,0);return;}
     var my = keep ? sid : ++sid;   /* keep: the line that waited for the first tap keeps its place, so the rest of a two-line talk still follows */
     try { if (CL) CL.stop(); } catch (e) {}
     try { if (RA) RA.begin({ text: text, who: who || "bear", waiting: !tapped, replay: function () { speak(text, null, who); } }); } catch (e) {}

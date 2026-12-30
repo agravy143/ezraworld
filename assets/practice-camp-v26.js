@@ -23,15 +23,14 @@ const skills=[
 {prompt:"You see a person you know. You can wave or ask before touching them. They can say no.",choices:[["Wave hello",6,"You chose to wave."],["Ask before a hug",3,"You chose to ask first."]]},
 {prompt:"A rabbit is sitting quietly. Ask a grown-up before touching an animal. If it moves away, give it space.",choices:[["Ask a grown-up",3,"You asked before touching the rabbit."],["Watch the rabbit",8,"You gave the rabbit space."]]},
 {prompt:"The grown-up says the rabbit is comfortable being touched. You can use an open hand gently, or watch instead.",choices:[["Gentle pet with help",7,"You chose gentle hands."],["Watch without touching",8,"You chose to give the rabbit space."]]}]}];
-let state=read(P,{}),skill=null,step=0,attempt=null,answered=false,waiting=false,raf=0,paused=false,remaining=0,last=0,shownText="",sound=state.sound===true,screen="menu";
+let state=read(P,{}),skill=null,step=0,attempt=null,answered=false,waiting=false,raf=0,paused=false,remaining=0,last=0,shownText="",sound=state.sound!==false,screen="menu";
 const settings=()=>read(P,{}); const update=patch=>{state={...settings(),...patch};write(P,state);};
 const art=(i)=>{let n=document.createElement("span");n.className="photo";n.style.backgroundPosition=(i%3*50)+"% "+(Math.floor(i/3)*50)+"%";n.setAttribute("aria-hidden","true");return n;};
 function button(text,fn,photo){let b=document.createElement("button");b.type="button";if(photo!==undefined)b.append(art(photo));let s=document.createElement("span");s.textContent=text;b.append(s);b.onclick=fn;return b;}
 function balance(){ $("coins").textContent=(Number(read(K,{}).coins)||0)+" coins";}
 function award(){if(!attempt)return;let s=read(K,{});let ledger=s.practiceCampAwards&&typeof s.practiceCampAwards==="object"?s.practiceCampAwards:{};if(ledger[attempt])return;try{s.coins=Math.max(0,Number(s.coins)||0)+1;s.practiceCampAwards={...ledger,[attempt]:true};write(K,s);balance();$("reward").textContent="1 coin for trying.";}catch{$("reward").textContent="Could not save the coin. Your existing coins are unchanged."}}
-function stopAudio(){window.EzraRecorded?.stop(); if(player){player.pause();player=null;}}
-let player=null;
-async function say(){stopAudio();if(!sound||!shownText)return;const current=shownText;const clip=window.PracticeCampAudio?.[current];if(clip){player=new Audio(clip);player.volume=.75;try{await player.play();}catch{}return;}await window.EzraRecorded?.say(current,{force:true,onMissing:()=>{$("voiceStatus").textContent="No recording for these words yet. A grown-up can read them."}});}
+function stopAudio(){window.EzraRecorded?.stop();}
+async function say(){stopAudio();if(!sound||!shownText)return;const current=shownText;await window.EzraRecorded?.say(current,{force:true,onMissing:()=>{$("voiceStatus").textContent="No recording for these words yet. A grown-up can read them."}});}
 function show(id){screen=id;for(const s of ["menu","lesson","breakScreen","finish","grown"])$(s).hidden=s!==id; $("break").hidden=id!=="lesson";$("stop").hidden=id==="menu"||id==="grown";stopAudio();$("voiceStatus").textContent="";$("repeat").hidden=id==="grown";}
 function cancelWait(){cancelAnimationFrame(raf);waiting=false;paused=false;}
 function menu(){cancelWait();skill=null;attempt=null;show("menu");balance();shownText="Practice Camp. Choose one skill. You can talk, move and repeat words.";say();}
