@@ -7,10 +7,10 @@ const normalize=t=>String(t||"").toLowerCase().replace(/’/g,"'").replace(/[^a-
 const read=p=>fetch(p).then(r=>r.ok?r.json():null).catch(()=>null);
 const ready=Promise.all([
   read("audio/voice/manifest.json"),
-  read("assets/voice/mama-v24.json"),
+  read("assets/voice/mama-v24.json?v=29"),
   read("assets/mama-v26.json"),
-  read("assets/narration-map-v27.json?v=28"),
-  read("missing_narration_lines.json?v=28")
+  read("assets/narration-map-v27.json?v=29"),
+  read("missing_narration_lines.json?v=29")
 ]).then(([a,m,n,c,miss])=>{
   legacy=a;mama24=m?.phrases||{};mama26=n?.phrases||{};clipMap=c?.clips||{};
   missingMap={};
