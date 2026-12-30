@@ -5,7 +5,7 @@ let legacy=null,mama24=null,mama26=null,epoch=0,audio=null,ctx=null,active=null,
 const cache=new Map();
 const normalize=t=>String(t||"").toLowerCase().replace(/’/g,"'").replace(/[^a-z0-9' ]+/g," ").replace(/'(?=\s|$)/g,"").replace(/ +/g," ").trim();
 const read=p=>fetch(p).then(r=>r.ok?r.json():null).catch(()=>null);
-const ready=Promise.all([read("audio/voice/manifest.json"),read("assets/voice/mama-v24.json"),read("assets/mama-v26.json")]).then(([a,m,n])=>{legacy=a;mama24=m?.phrases||{};mama26=n?.phrases||{};return true;});
+const ready=Promise.all([read("audio/voice/manifest.json"),read("assets/voice/mama-v24.json?v=28"),read("assets/mama-v26.json")]).then(([a,m,n])=>{legacy=a;mama24=m?.phrases||{};mama26=n?.phrases||{};return true;});
 function unlock(){try{const C=window.AudioContext||window.webkitAudioContext;if(C){ctx ||= new C();if(ctx.state!=="running")ctx.resume().catch(()=>{});}}catch(_){}}
 for(const evt of ["pointerdown","touchend","keydown","click"])document.addEventListener(evt,unlock,{capture:true,passive:true});
 function stop(){epoch++;if(active){try{active.stop();active.disconnect()}catch(_){}active=null;}if(audio){audio.pause();audio=null;}if(resolveActive){resolveActive();resolveActive=null;}}

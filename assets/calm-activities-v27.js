@@ -4,13 +4,13 @@ const $=id=>document.getElementById(id),assets="assets/calm-nature-",reduced=mat
 let current="menu",speech=null,speechGen=0,mixCtx=null,stems={},rainReady=false,whaleFrame=0,whaleTime=0,whaleLast=0,whaleRunning=false,sortSelected=null,sortImages=[],sortPlaced={},whaleIdle=0;
 const spoken={
  menu:"Calm Corner. Choose an activity. There is no timer.",
- aquarium:"Watch the fish. Tap one to learn about it.",
- slime:"Stretch with your finger.",
- glitter:"Sparkle. Use your finger.",
- pond:"Touch the pond.",
+ aquarium:"Aquarium. Watch the fish. Tap one to learn about it.",
+ slime:"Slime. Stretch with your finger.",
+ glitter:"Glitter. Sparkle. Use your finger.",
+ pond:"Ripple Pond. Touch the pond.",
  breath:"Watch a whale breathe. Let's take a calm breath together.",
- rain:"",
- sort:"",
+ rain:"Rainy forest",
+ sort:"Nature sorting",
  body:"Body check"
 };
 function stopSpeech(){window.EzraRecorded?.stop();}

@@ -16,7 +16,7 @@ $("hubRooms").onclick=()=>{if(sailing)return;paused=true;finger=null;keys={};rou
 $("roomGuideClose").onclick=closeRooms;$("roomArchery").onclick=()=>location.href="ezra-archery.html";$("roomUpgrade").onclick=()=>{closeRooms();openPanel("upgrades");};roomGuide.addEventListener("click",e=>{if(e.target===roomGuide)closeRooms()});
 function jumpRoom(x,z,angle,name){if(!available||!walkable(x,z))return false;route=[];arrival=null;finger=null;keys={};gesture=null;position={x,z};yaw=angle;updateLocation();updateHubCamera(0);note("Welcome to "+name+"!");return true;}
 for(let [id,x,z,angle,name,panel] of [["roomWelcome",0,3.25,0,"Welcome hall","friends"],["roomGallery",-11.15,0,0,"Discovery Gallery","collection"],["roomOutfitter",11.15,0,0,"Explorer Outfitter","store"],["roomHatchery",4.15,8.15,Math.PI,"Wildlife Sanctuary","pets"],["roomCalm",-4.15,8.15,Math.PI,"Calm Cove","calm"],["roomDock",0,-16.8,0,"Clubhouse dock","islands"]]){
- $(id).onclick=()=>{closeRooms();if(panel==="pets"){location.href="ezra-pet-dino.html?v=19";return;}if(panel==="calm"){location.href="ezra-calm-corner.html?v=27";return;}if(panel==="islands"){dock();return;}if(!jumpRoom(x,z,angle,name)){openPanel(panel);return;}if(panel==="collection"||panel==="store")openPanel(panel);};
+ $(id).onclick=()=>{closeRooms();if(panel==="pets"){location.href="ezra-pet-dino.html?v=19";return;}if(panel==="calm"){location.href="ezra-calm-corner.html?v=28";return;}if(panel==="islands"){dock();return;}if(!jumpRoom(x,z,angle,name)){openPanel(panel);return;}if(panel==="collection"||panel==="store")openPanel(panel);};
 }
 $("hubHatchery").onclick=()=>{location.href="ezra-pet-dino.html?v=19"};$("hubSail").onclick=()=>dock();$("continue").onclick=()=>{closePanel();dock()};
 document.addEventListener("keydown",e=>{if(e.key==="Escape"){if(!roomGuide.hidden)closeRooms();else if(!drawer.hidden)closePanel()}});
@@ -118,7 +118,7 @@ function buildWings(wood,wallWood,stone,weave){
  box(-6.30,.27,8.15,1.68,.43,1.7,"#c0d1ce");sphere(-6.30,.62,8.15,.72,.31,.70,"#acd0ca");col(-7.2,-5.42,7.26,9.05);
  box(-2.02,.36,8.60,1.48,.71,1.72,"#b9a78d",wood);box(-2.02,.76,8.60,1.68,.13,1.84,"#ddcfb2");col(-2.89,-1.18,7.59,9.59);
  for(let j=0;j<3;j++){let x=-2.02,y=.95+j*.03,z=8.12+j*.43;let jar=cylinder(x,y,z,.17,.17,.32,["#a6c0bc","#c1a7c8","#9cc7ce"][j],18);cylinder(x,y+.19,z,.18,.18,.07,"#e1d3c4");for(let q=0;q<5;q++)sphere(x+Math.cos(q*2.1)*.14,y+Math.sin(q*2.1)*.10,z+Math.sin(q*2.1)*.13,.025,.025,.025,"#f0d7a0");}
- roomMark("Calm Cove","calmPlay","💧 Explore sensory activities",-2.02,1.42,8.60,-3.44,8.60,()=>location.href="ezra-calm-corner.html?v=27",true);
+ roomMark("Calm Cove","calmPlay","💧 Explore sensory activities",-2.02,1.42,8.60,-3.44,8.60,()=>location.href="ezra-calm-corner.html?v=28",true);
  roomMark("Calm Cove","calmHome","🚪 Welcome hall",-4.15,2.15,5.89,-4.15,4.5,()=>note("Welcome hall"));
  // One plaque per entrance, flush with the timber header and above the clear opening.
  sign("GALLERY",-7.63,3.78,0,2.65,.48,"#325d4d",Math.PI/2);sign("OUTFITTER",7.63,3.78,0,2.65,.48,"#664a33",-Math.PI/2);
