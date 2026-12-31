@@ -246,6 +246,9 @@ float noise2(vec2 p){
     const maxRatio = Math.min(devicePixelRatio || 1, caps.safe ? 1 : mobile ? 1.1 : 1.35);
     let pixelRatio = maxRatio;
     let bowLift = 0;
+    let lookY = 1.05;
+    let lastGear = {};
+    let rig = { stringX: 0.2, stringTop: 0.28, stringMid: -0.18, stringBot: -0.64, stringZ: -0.42, nockZ: -0.22, handZ: -0.12 };
     let leatherMap = null;
     renderer.setPixelRatio(pixelRatio);
     renderer.outputColorSpace = T.SRGBColorSpace;
@@ -350,7 +353,8 @@ void main(){
       camera.aspect = w / Math.max(1, h);
       camera.fov = camera.aspect < 0.8 ? 66 : 54;
       camera.updateProjectionMatrix();
-      bowLift = camera.aspect < 0.95 ? 0.2 : 0.02;
+      lookY = camera.aspect < 0.8 ? 0.28 : camera.aspect < 1.05 ? 0.92 : 1.05;
+      placeRig();
       if (rtScene) {
         rtScene.setSize(w, h);
         rtBright.setSize(Math.max(2, w >> 1), Math.max(2, h >> 1));
@@ -684,9 +688,7 @@ void main(){
       bow = bowSrc.clone(true);
       applyMaps(bow, maps, { castShadow: false });
       bow.traverse((n) => { if (n.isMesh && /string/i.test(n.name)) n.visible = false; });
-      bow.position.set(0.28, -0.22, -0.58);
       bow.rotation.set(0.02, 0.55, 0.04);
-      bow.scale.setScalar(0.58);
       bowRig.add(bow);
       stringGeo = new T.BufferGeometry().setFromPoints([new T.Vector3(0.2, 0.28, -0.42), new T.Vector3(0.2, -0.18, -0.4), new T.Vector3(0.2, -0.64, -0.42)]);
       stringLine = new T.Line(stringGeo, new T.LineBasicMaterial({ color: 0xe8dfcc }));
@@ -694,24 +696,19 @@ void main(){
 
       nocked = arrowSrc.clone(true);
       applyMaps(nocked, maps, { castShadow: false });
-      nocked.position.set(0.2, -0.16, -0.22);
       nocked.rotation.set(0, 0, 0);
-      nocked.scale.setScalar(1.15);
       bowRig.add(nocked);
       world.userData.arrowSrc = arrowSrc;
 
       leftHand = gloveSrc.clone(true);
       applyMaps(leftHand, maps, { castShadow: false });
-      leftHand.position.set(0.27, -0.24, -0.56);
       leftHand.rotation.set(0.15, 0.7, 0.05);
-      leftHand.scale.setScalar(0.95);
       bowRig.add(leftHand);
       rightHand = gloveSrc.clone(true);
       applyMaps(rightHand, maps, { castShadow: false });
-      rightHand.position.set(0.3, -0.26, -0.22);
       rightHand.rotation.set(0.1, -0.5, -0.15);
-      rightHand.scale.set(-0.95, 0.95, 0.95);
       bowRig.add(rightHand);
+      placeRig();
       api.setGear(options.equipped || {});
 
       const fallGeo = new T.PlaneGeometry(0.1, 0.07);
@@ -733,20 +730,62 @@ void main(){
       options.onReady?.();
     }
 
+    function placeRig() {
+      if (!bow || !leftHand || !rightHand || !nocked) return;
+      const portrait = camera.aspect < 0.8;
+      const compact = camera.aspect < 1.05;
+      if (portrait) {
+        bowLift = 0.22;
+        bow.scale.setScalar(0.36);
+        bow.position.set(0.28, -0.22, -0.62);
+        leftHand.scale.setScalar(0.56);
+        leftHand.position.set(0.26, -0.24, -0.60);
+        rightHand.scale.set(-0.56, 0.56, 0.56);
+        rightHand.position.set(0.32, -0.26, -0.26);
+        nocked.scale.setScalar(0.62);
+        nocked.position.set(0.22, -0.18, -0.28);
+        rig = { stringX: 0.22, stringTop: 0.10, stringMid: -0.18, stringBot: -0.46, stringZ: -0.46, nockZ: -0.28, handZ: -0.16 };
+      } else if (compact) {
+        bowLift = 0.12;
+        bow.scale.setScalar(0.38);
+        bow.position.set(0.38, -0.24, -0.62);
+        leftHand.scale.setScalar(0.58);
+        leftHand.position.set(0.36, -0.26, -0.60);
+        rightHand.scale.set(-0.58, 0.58, 0.58);
+        rightHand.position.set(0.42, -0.28, -0.26);
+        nocked.scale.setScalar(0.66);
+        nocked.position.set(0.32, -0.20, -0.28);
+        rig = { stringX: 0.32, stringTop: 0.08, stringMid: -0.20, stringBot: -0.50, stringZ: -0.46, nockZ: -0.28, handZ: -0.16 };
+      } else {
+        bowLift = 0.0;
+        bow.scale.setScalar(0.38);
+        bow.position.set(0.46, -0.30, -0.62);
+        leftHand.scale.setScalar(0.58);
+        leftHand.position.set(0.44, -0.32, -0.60);
+        rightHand.scale.set(-0.58, 0.58, 0.58);
+        rightHand.position.set(0.50, -0.34, -0.26);
+        nocked.scale.setScalar(0.64);
+        nocked.position.set(0.40, -0.26, -0.28);
+        rig = { stringX: 0.40, stringTop: 0.02, stringMid: -0.26, stringBot: -0.56, stringZ: -0.46, nockZ: -0.28, handZ: -0.16 };
+      }
+      setString(drawAmt || 0);
+      if (bowRig && bowRig.getObjectByName("range-gear")) api.setGear(lastGear);
+    }
+
     function setString(amount) {
       if (!stringGeo) return;
-      const pull = -0.4 + amount * 0.22;
+      const pull = rig.stringZ + amount * 0.22;
       stringGeo.setFromPoints([
-        new T.Vector3(0.2, 0.28, -0.42),
-        new T.Vector3(0.2, -0.18, pull),
-        new T.Vector3(0.2, -0.64, -0.42)
+        new T.Vector3(rig.stringX, rig.stringTop, rig.stringZ),
+        new T.Vector3(rig.stringX, rig.stringMid, pull),
+        new T.Vector3(rig.stringX, rig.stringBot, rig.stringZ)
       ]);
       stringGeo.attributes.position.needsUpdate = true;
       if (nocked) {
         nocked.visible = !flying;
-        nocked.position.z = -0.22 + amount * 0.2;
+        nocked.position.z = rig.nockZ + amount * 0.2;
       }
-      if (rightHand) rightHand.position.z = -0.12 + amount * 0.2;
+      if (rightHand) rightHand.position.z = rig.handZ + amount * 0.2;
     }
 
     function burst(at) {
@@ -858,7 +897,7 @@ void main(){
       const breath = reduce ? 0 : Math.sin(clock.t * 1.15) * 0.01;
       const swayCam = reduce ? 0 : Math.sin(clock.t * 0.7) * 0.005;
       camera.position.y = 1.5 + breath;
-      camera.lookAt(swayCam * 2, 1.05 + breath, -8.2);
+      camera.lookAt(swayCam * 2, lookY + breath, -8.2);
       if (bowRig) bowRig.position.y = bowLift;
       if (!reduce) {
         if (bowRig) {
@@ -981,6 +1020,7 @@ void main(){
       get draw() { return drawAmt; },
       setGear(eq) {
         eq = eq || {};
+        lastGear = eq;
         if (!bowRig) return;
         const old = bowRig.getObjectByName("range-gear");
         if (old) bowRig.remove(old);
@@ -1043,22 +1083,25 @@ void main(){
         };
         paintHands(leftHand, !!eq.camo);
         paintHands(rightHand, !!eq.camo);
+        const portrait = camera.aspect < 0.8;
+        const compact = camera.aspect < 1.05;
         if (eq.camo) {
           const sleeveMat = new T.MeshStandardMaterial({ map: camoTex, roughness: 0.86 });
-          const sleeve = new T.Mesh(new T.CapsuleGeometry(0.028, 0.11, 4, 12), sleeveMat);
-          sleeve.position.set(0.16, -0.27, -0.50);
+          const sleeve = new T.Mesh(new T.CapsuleGeometry(0.022, 0.08, 4, 12), sleeveMat);
+          sleeve.position.set(portrait ? 0.32 : 0.42, portrait ? -0.26 : -0.28, -0.56);
           sleeve.rotation.set(0.7, 0.15, 0.2);
+          sleeve.scale.setScalar(portrait ? 0.85 : 1);
           group.add(sleeve);
-          const cuff = new T.Mesh(new T.TorusGeometry(0.03, 0.007, 8, 16), new T.MeshStandardMaterial({ color: 0x2f3a28, roughness: 0.8 }));
-          cuff.position.set(0.17, -0.22, -0.52);
+          const cuff = new T.Mesh(new T.TorusGeometry(0.024, 0.006, 8, 16), new T.MeshStandardMaterial({ color: 0x2f3a28, roughness: 0.8 }));
+          cuff.position.set(portrait ? 0.31 : 0.41, portrait ? -0.22 : -0.24, -0.58);
           cuff.rotation.x = 1.15;
           group.add(cuff);
         }
         if (eq.arrows) {
           const pack = new T.Group();
-          pack.position.set(-0.02, -0.28, -0.52);
-          pack.rotation.z = 0.12;
-          pack.scale.setScalar(0.62);
+          pack.position.set(portrait ? -0.04 : compact ? -0.08 : -0.30, portrait ? -0.28 : compact ? -0.32 : -0.22, -0.56);
+          pack.rotation.z = 0.18;
+          pack.scale.setScalar(portrait ? 0.32 : 0.40);
           const wood = new T.MeshStandardMaterial({ color: 0xa67c4d, roughness: 0.55 });
           const pink = new T.MeshStandardMaterial({ color: 0xc45b78, roughness: 0.7 });
           const tip = new T.MeshStandardMaterial({ color: 0xc5c8c2, roughness: 0.35, metalness: 0.2 });
@@ -1077,9 +1120,9 @@ void main(){
         }
         if (eq.quiver) {
           const pack = new T.Group();
-          pack.position.set(0.08, -0.30, -0.50);
-          pack.rotation.z = -0.16;
-          pack.scale.setScalar(0.46);
+          pack.position.set(portrait ? -0.23 : compact ? -0.22 : -0.46, portrait ? -0.29 : compact ? -0.32 : -0.22, -0.56);
+          pack.rotation.z = 0.12;
+          pack.scale.setScalar(portrait ? 0.24 : 0.34);
           const cloth = new T.MeshStandardMaterial({ color: 0x6d7a4e, roughness: 0.84 });
           const rim = new T.MeshStandardMaterial({ color: 0x2c3330, roughness: 0.7 });
           const quiver = new T.Mesh(new T.CylinderGeometry(0.07, 0.052, 0.34, 16), cloth);
@@ -1105,8 +1148,9 @@ void main(){
         }
         if (eq.bow) {
           const wrap = new T.Mesh(new T.CylinderGeometry(0.022, 0.022, 0.09, 12), new T.MeshStandardMaterial({ color: 0x2c3330, roughness: 0.7 }));
-          wrap.position.set(0.12, -0.22, -0.54);
+          wrap.position.set(portrait ? 0.28 : 0.40, portrait ? -0.24 : -0.26, -0.62);
           wrap.rotation.z = 0.35;
+          wrap.scale.setScalar(portrait ? 0.8 : 1);
           group.add(wrap);
         }
       },
