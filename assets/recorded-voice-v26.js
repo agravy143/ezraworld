@@ -12,11 +12,11 @@ const normalize=t=>String(t||"").toLowerCase().replace(/’/g,"'").replace(/[^a-
 const read=p=>fetch(p).then(r=>r.ok?r.json():null).catch(()=>null);
 const ready=Promise.all([
   read("audio/voice/manifest.json"),
-  read("assets/voice/mama-v24.json?v=32"),
+  read("assets/voice/mama-v24.json?v=35"),
   read("assets/mama-v26.json"),
-  read("assets/narration-map-v27.json?v=32"),
-  read("missing_narration_lines.json?v=32"),
-  ISLAND_STITCH_FALLBACK?read("assets/island-lines-v32.json?v=32"):null
+  read("assets/narration-map-v27.json?v=35"),
+  read("missing_narration_lines.json?v=35"),
+  ISLAND_STITCH_FALLBACK?read("assets/island-lines-v32.json?v=35"):null
 ]).then(([a,m,n,c,miss,isl])=>{
   legacy=a;mama24=m?.phrases||{};mama26=n?.phrases||{};clipMap=c?.clips||{};
   islandLines=new Set(isl?.lines||[]);islandSentences=new Set([...(isl?.lines||[]),...(isl?.sentences||[])]);
