@@ -205,7 +205,7 @@ float noise2(vec2 p){
       let mat;
       if (/string/i.test(name)) mat = new T.MeshStandardMaterial({ color: 0xd9d0bc, roughness: 0.35 });
       else if (/tip|metal/i.test(name)) mat = new T.MeshStandardMaterial({ color: 0xb7bdc2, metalness: 0.82, roughness: 0.28 });
-      else if (/feather/i.test(name)) mat = new T.MeshStandardMaterial({ color: 0x8a6a42, roughness: 0.72, side: T.DoubleSide });
+      else if (/feather/i.test(name)) { mat = new T.MeshStandardMaterial({ color: 0x8a6a42, roughness: 0.72, side: T.DoubleSide }); n.userData.feather = true; }
       else if (/face|cloth/i.test(name) || n.name === "face") mat = pbr(maps.cloth, { roughness: 0.8, color: 0xf0e0bc });
       else if (/straw/i.test(name)) mat = pbr(maps.straw, { roughness: 0.88, color: 0xe4c98a });
       else if (/leather|glove|cuff|grip/i.test(name)) mat = pbr(maps.leather, { roughness: 0.62, color: 0xc4a07a });
@@ -245,6 +245,8 @@ float noise2(vec2 p){
     const mobile = Math.min(innerWidth, innerHeight) < 820;
     const maxRatio = Math.min(devicePixelRatio || 1, caps.safe ? 1 : mobile ? 1.1 : 1.35);
     let pixelRatio = maxRatio;
+    let bowLift = 0;
+    let leatherMap = null;
     renderer.setPixelRatio(pixelRatio);
     renderer.outputColorSpace = T.SRGBColorSpace;
     renderer.toneMapping = T.ACESFilmicToneMapping;
@@ -348,6 +350,7 @@ void main(){
       camera.aspect = w / Math.max(1, h);
       camera.fov = camera.aspect < 0.8 ? 66 : 54;
       camera.updateProjectionMatrix();
+      bowLift = camera.aspect < 0.95 ? 0.2 : 0.02;
       if (rtScene) {
         rtScene.setSize(w, h);
         rtBright.setSize(Math.max(2, w >> 1), Math.max(2, h >> 1));
@@ -483,6 +486,7 @@ void main(){
         const repeat = ["grass", "dry", "leaves", "floor", "dirt"].includes(k) ? 14 : 2;
         for (const t of [diff, nor, rough]) t.repeat.set(repeat, repeat);
         maps[k] = { diff, nor, rough };
+        if (k === "leather") leatherMap = diff;
       }));
 
       const groundMat = splatMaterial(maps.grass, maps.leaves, maps.dirt);
@@ -493,7 +497,7 @@ void main(){
 
       const loader = new window.EzraGLTFLoader();
       const loadModel = (file) => loader.loadAsync(ASSET + "models/" + file).then((g) => g.scene);
-      const [pine, fir, tree, shrub, rock, stump, bowSrc, arrowSrc, gloveSrc, targetSrc] = await Promise.all([
+      const [pine, fir, tree, shrub, rock, stump, bowSrc, arrowSrc, gloveSrc, paperSrc, deerSrc, turkeySrc] = await Promise.all([
         loadModel("pine_sapling.glb"),
         loadModel("fir_sapling.glb"),
         loadModel("island_tree.glb"),
@@ -503,28 +507,57 @@ void main(){
         loadModel("recurve_bow.glb"),
         loadModel("arrow.glb"),
         loadModel("glove_arm.glb"),
-        loadModel("straw_target.glb")
+        loadModel("paper_target.glb"),
+        loadModel("foam_deer.glb"),
+        loadModel("foam_turkey.glb")
       ]);
 
-      const depths = [-10.2, -13.4, -16.6];
-      const xs = [-2.7, 0.1, 2.75];
+      const keepTargetMaps = (root) => {
+        root.traverse((n) => {
+          if (!n.isMesh) return;
+          n.castShadow = !caps.safe;
+          n.receiveShadow = true;
+          const mats = Array.isArray(n.material) ? n.material : [n.material];
+          mats.forEach((m) => {
+            if (!m) return;
+            ["map", "normalMap", "roughnessMap", "metalnessMap", "aoMap"].forEach((k) => {
+              if (m[k]) capTexture(m[k], caps.maxTex);
+            });
+            if (m.map) m.map.colorSpace = T.SRGBColorSpace;
+            if ("metalness" in m) m.metalness = Math.min(m.metalness || 0, 0.08);
+            if ("roughness" in m) m.roughness = Math.max(m.roughness || 0.7, 0.62);
+            m.needsUpdate = true;
+          });
+        });
+      };
+      const depths = [-7.15, -7.05, -7.2];
+      const xs = [-2.05, 0.02, 2.12];
+      const kinds = [
+        { kind: "paper", src: paperSrc, scale: 1.42, plaque: 0.24, hitY: 1.28, hitZ: 0.34, plaqueY: 2.02 },
+        { kind: "deer", src: deerSrc, scale: 1.68, plaque: 0.18, hitY: 0.98, hitZ: 0.28, plaqueY: 1.92 },
+        { kind: "turkey", src: turkeySrc, scale: 1.82, plaque: 0.16, hitY: 0.78, hitZ: 0.28, plaqueY: 1.42 }
+      ];
       for (let i = 0; i < 3; i++) {
-        const tg = targetSrc.clone(true);
-        applyMaps(tg, maps, { castShadow: !caps.safe });
-        tg.position.set(xs[i], 1.22, depths[i]);
-        tg.scale.setScalar(1.15);
-        const plaque = new T.Mesh(new T.CircleGeometry(0.5, 28), new T.MeshBasicMaterial({ color: 0xffffff }));
-        plaque.position.set(0, 0, 0.145);
+        const spec = kinds[i];
+        const tg = spec.src.clone(true);
+        keepTargetMaps(tg);
+        tg.position.set(xs[i], 0, depths[i]);
+        tg.scale.setScalar(spec.scale);
+        tg.userData.kind = spec.kind;
+        const plaque = new T.Mesh(new T.CircleGeometry(spec.plaque, 28), new T.MeshBasicMaterial({ color: 0xffffff }));
+        plaque.position.set(0.02, spec.plaqueY, spec.hitZ);
         tg.add(plaque);
-        const ring = new T.Mesh(new T.TorusGeometry(0.86, 0.018, 8, 32), new T.MeshStandardMaterial({ color: 0xe6d3a4, roughness: 0.5, emissive: 0x000000 }));
-        ring.position.set(0, 0, 0.15);
+        const ring = new T.Mesh(new T.TorusGeometry(spec.plaque + 0.16, 0.018, 8, 32), new T.MeshStandardMaterial({ color: 0xe6d3a4, roughness: 0.5, emissive: 0x000000 }));
+        ring.position.set(0.02, spec.hitY, spec.hitZ + 0.02);
         ring.visible = false;
         tg.add(ring);
-        const shadow = new T.Mesh(new T.CircleGeometry(0.95, 20), new T.MeshBasicMaterial({ color: 0x1a120c, transparent: true, opacity: 0.28, depthWrite: false }));
+        const shadow = new T.Mesh(new T.CircleGeometry(spec.kind === "paper" ? 0.7 : 0.85, 20), new T.MeshBasicMaterial({ color: 0x1a120c, transparent: true, opacity: 0.28, depthWrite: false }));
         shadow.rotation.x = -Math.PI / 2;
-        shadow.position.set(0, -1.2, 0.1);
+        shadow.position.set(0, 0.02, 0.05);
         tg.add(shadow);
-        tg.userData = { plaque, ring, hit: new T.Vector3(0.08, 0.04, 0.2) };
+        tg.userData.plaque = plaque;
+        tg.userData.ring = ring;
+        tg.userData.hit = new T.Vector3(0.02, spec.hitY, spec.hitZ);
         world.add(tg);
         targets.push(tg);
       }
@@ -679,6 +712,7 @@ void main(){
       rightHand.rotation.set(0.1, -0.5, -0.15);
       rightHand.scale.set(-0.95, 0.95, 0.95);
       bowRig.add(rightHand);
+      api.setGear(options.equipped || {});
 
       const fallGeo = new T.PlaneGeometry(0.1, 0.07);
       const fallColors = [0xb56a32, 0xc4923a, 0x8a4e28, 0xa85a34];
@@ -824,12 +858,13 @@ void main(){
       const breath = reduce ? 0 : Math.sin(clock.t * 1.15) * 0.01;
       const swayCam = reduce ? 0 : Math.sin(clock.t * 0.7) * 0.005;
       camera.position.y = 1.5 + breath;
-      camera.lookAt(swayCam * 2, 1.2 + breath, -12);
+      camera.lookAt(swayCam * 2, 1.05 + breath, -8.2);
+      if (bowRig) bowRig.position.y = bowLift;
       if (!reduce) {
         if (bowRig) {
           const tension = drawAmt * 0.01;
           bowRig.position.x = Math.sin(clock.t * 2.1) * (0.003 + tension);
-          bowRig.position.y = Math.cos(clock.t * 1.7) * (0.003 + tension);
+          bowRig.position.y = bowLift + Math.cos(clock.t * 1.7) * (0.003 + tension);
         }
         for (const s of sway) {
           s.obj.rotation.z = Math.sin(clock.t * 0.8 + s.phase) * s.amp;
@@ -863,9 +898,10 @@ void main(){
         if (p >= 1) {
           const tg = targets[flying.index];
           tg.attach(flying.arrow);
-          flying.arrow.position.set(0.22, 0.1, 0.72);
+          const hit = tg.userData.hit || new T.Vector3(0.08, 0.9, 0.22);
+          flying.arrow.position.set(hit.x + 0.04, hit.y + 0.02, hit.z + 0.18);
           flying.arrow.rotation.set(-0.25, Math.PI, 0.35);
-          flying.arrow.scale.setScalar(1.8);
+          flying.arrow.scale.setScalar(1.35);
           stuck.push({ arrow: flying.arrow, t: 0 });
           const wp = new T.Vector3();
           flying.arrow.getWorldPosition(wp);
@@ -943,6 +979,137 @@ void main(){
       },
       setDraw(amount) { drawTarget = Math.max(0, Math.min(1, amount)); },
       get draw() { return drawAmt; },
+      setGear(eq) {
+        eq = eq || {};
+        if (!bowRig) return;
+        const old = bowRig.getObjectByName("range-gear");
+        if (old) bowRig.remove(old);
+        const group = new T.Group();
+        group.name = "range-gear";
+        bowRig.add(group);
+        if (bow) {
+          bow.traverse((n) => {
+            if (!n.isMesh || !n.material) return;
+            const mats = Array.isArray(n.material) ? n.material : [n.material];
+            mats.forEach((m) => {
+              if (!m.color) return;
+              if (eq.bow) m.color.setHex(/string/i.test(n.name) ? 0xd9d0bc : 0x6b3f24);
+              else m.color.setHex(/string/i.test(n.name) ? 0xd9d0bc : 0xc8a57a);
+            });
+          });
+        }
+        if (nocked) {
+          nocked.traverse((n) => {
+            if (!n.isMesh || !n.material) return;
+            const name = (n.material && n.material.name) || n.name || "";
+            if (n.userData.feather || /feather/i.test(name) || /feather/i.test(n.name || "")) {
+              n.material = n.material.clone();
+              n.material.color.setHex(eq.arrows ? 0xc45b78 : 0x8a6a42);
+            }
+          });
+        }
+        const camoTex = (() => {
+          const c = document.createElement("canvas");
+          c.width = c.height = 64;
+          const g = c.getContext("2d");
+          g.fillStyle = "#4c5d3b";
+          g.fillRect(0, 0, 64, 64);
+          for (let i = 0; i < 36; i++) {
+            g.fillStyle = ["#586044", "#293c32", "#a39770", "#756345"][i % 4];
+            g.beginPath();
+            g.ellipse((i * 17) % 64, (i * 29) % 64, 7, 4, i, 0, Math.PI * 2);
+            g.fill();
+          }
+          const tex = new T.CanvasTexture(c);
+          tex.colorSpace = T.SRGBColorSpace;
+          return tex;
+        })();
+        const paintHands = (root, camoOn) => {
+          if (!root) return;
+          root.traverse((n) => {
+            if (!n.isMesh || !n.material) return;
+            const mats = Array.isArray(n.material) ? n.material : [n.material];
+            mats.forEach((m) => {
+              if (camoOn) {
+                m.map = camoTex;
+                if (m.color) m.color.setHex(0xffffff);
+              } else {
+                m.map = leatherMap;
+                if (m.color) m.color.setHex(0xc4a07a);
+              }
+              m.needsUpdate = true;
+            });
+          });
+        };
+        paintHands(leftHand, !!eq.camo);
+        paintHands(rightHand, !!eq.camo);
+        if (eq.camo) {
+          const sleeveMat = new T.MeshStandardMaterial({ map: camoTex, roughness: 0.86 });
+          const sleeve = new T.Mesh(new T.CapsuleGeometry(0.028, 0.11, 4, 12), sleeveMat);
+          sleeve.position.set(0.16, -0.27, -0.50);
+          sleeve.rotation.set(0.7, 0.15, 0.2);
+          group.add(sleeve);
+          const cuff = new T.Mesh(new T.TorusGeometry(0.03, 0.007, 8, 16), new T.MeshStandardMaterial({ color: 0x2f3a28, roughness: 0.8 }));
+          cuff.position.set(0.17, -0.22, -0.52);
+          cuff.rotation.x = 1.15;
+          group.add(cuff);
+        }
+        if (eq.arrows) {
+          const pack = new T.Group();
+          pack.position.set(-0.02, -0.28, -0.52);
+          pack.rotation.z = 0.12;
+          pack.scale.setScalar(0.62);
+          const wood = new T.MeshStandardMaterial({ color: 0xa67c4d, roughness: 0.55 });
+          const pink = new T.MeshStandardMaterial({ color: 0xc45b78, roughness: 0.7 });
+          const tip = new T.MeshStandardMaterial({ color: 0xc5c8c2, roughness: 0.35, metalness: 0.2 });
+          for (let i = 0; i < 3; i++) {
+            const shaft = new T.Mesh(new T.CylinderGeometry(0.007, 0.007, 0.30, 8), wood);
+            shaft.position.set(i * 0.02, 0, 0);
+            pack.add(shaft);
+            const head = new T.Mesh(new T.ConeGeometry(0.012, 0.03, 8), tip);
+            head.position.set(i * 0.02, 0.16, 0);
+            pack.add(head);
+            const feather = new T.Mesh(new T.BoxGeometry(0.018, 0.046, 0.005), pink);
+            feather.position.set(i * 0.02, -0.13, 0);
+            pack.add(feather);
+          }
+          group.add(pack);
+        }
+        if (eq.quiver) {
+          const pack = new T.Group();
+          pack.position.set(0.08, -0.30, -0.50);
+          pack.rotation.z = -0.16;
+          pack.scale.setScalar(0.46);
+          const cloth = new T.MeshStandardMaterial({ color: 0x6d7a4e, roughness: 0.84 });
+          const rim = new T.MeshStandardMaterial({ color: 0x2c3330, roughness: 0.7 });
+          const quiver = new T.Mesh(new T.CylinderGeometry(0.07, 0.052, 0.34, 16), cloth);
+          pack.add(quiver);
+          const lip = new T.Mesh(new T.TorusGeometry(0.066, 0.012, 8, 18), rim);
+          lip.position.y = 0.16;
+          lip.rotation.x = Math.PI / 2;
+          pack.add(lip);
+          const strap = new T.Mesh(new T.BoxGeometry(0.018, 0.22, 0.012), rim);
+          strap.position.set(0.07, -0.02, 0);
+          pack.add(strap);
+          const wood = new T.MeshStandardMaterial({ color: 0xa67c4d, roughness: 0.55 });
+          const fletch = new T.MeshStandardMaterial({ color: eq.arrows ? 0xc45b78 : 0xc4b48a, roughness: 0.7 });
+          for (let i = 0; i < 3; i++) {
+            const shaft = new T.Mesh(new T.CylinderGeometry(0.007, 0.007, 0.28, 8), wood);
+            shaft.position.set(-0.02 + i * 0.02, 0.16, 0);
+            pack.add(shaft);
+            const feather = new T.Mesh(new T.BoxGeometry(0.016, 0.042, 0.005), fletch);
+            feather.position.set(-0.02 + i * 0.02, 0.28, 0);
+            pack.add(feather);
+          }
+          group.add(pack);
+        }
+        if (eq.bow) {
+          const wrap = new T.Mesh(new T.CylinderGeometry(0.022, 0.022, 0.09, 12), new T.MeshStandardMaterial({ color: 0x2c3330, roughness: 0.7 }));
+          wrap.position.set(0.12, -0.22, -0.54);
+          wrap.rotation.z = 0.35;
+          group.add(wrap);
+        }
+      },
       shoot,
       clearArrows() {
         while (stuck.length) {
