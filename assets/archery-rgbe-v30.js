@@ -70,24 +70,98 @@
     }
     return { width, height, data };
   }
-  function load(url) {
+
+  function toHalfArray(floatData) {
     const T = window.THREE;
+    const out = new Uint16Array(floatData.length);
+    const conv = T.DataUtils.toHalfFloat;
+    for (let i = 0; i < floatData.length; i++) {
+      const v = floatData[i];
+      out[i] = conv(v > 65504 ? 65504 : v < 0 ? 0 : v);
+    }
+    return out;
+  }
+
+  function configureEquirect(tex, colorSpace) {
+    const T = window.THREE;
+    tex.needsUpdate = true;
+    tex.minFilter = T.LinearFilter;
+    tex.magFilter = T.LinearFilter;
+    tex.wrapS = T.ClampToEdgeWrapping;
+    tex.wrapT = T.ClampToEdgeWrapping;
+    tex.mapping = T.EquirectangularReflectionMapping;
+    tex.colorSpace = colorSpace;
+    tex.flipY = false;
+    tex.generateMipmaps = false;
+    return tex;
+  }
+
+  function makeHalfTexture(parsed) {
+    const T = window.THREE;
+    const tex = new T.DataTexture(toHalfArray(parsed.data), parsed.width, parsed.height, T.RGBAFormat, T.HalfFloatType);
+    return configureEquirect(tex, T.LinearSRGBColorSpace);
+  }
+
+  function makeFloatTexture(parsed) {
+    const T = window.THREE;
+    const tex = new T.DataTexture(parsed.data, parsed.width, parsed.height, T.RGBAFormat, T.FloatType);
+    return configureEquirect(tex, T.LinearSRGBColorSpace);
+  }
+
+  function tonemapChannel(x) {
+    const v = x / (1 + x);
+    return Math.max(0, Math.min(255, Math.round(Math.pow(v, 1 / 2.2) * 255)));
+  }
+
+  function makeLdrTexture(parsed, maxSize = 2048) {
+    const T = window.THREE;
+    let width = parsed.width, height = parsed.height;
+    const scale = Math.min(1, maxSize / Math.max(width, height));
+    const outW = Math.max(1, Math.round(width * scale));
+    const outH = Math.max(1, Math.round(height * scale));
+    const canvas = document.createElement("canvas");
+    canvas.width = outW;
+    canvas.height = outH;
+    const ctx = canvas.getContext("2d");
+    const img = ctx.createImageData(outW, outH);
+    for (let y = 0; y < outH; y++) {
+      const sy = Math.min(height - 1, Math.floor((y + 0.5) * height / outH));
+      for (let x = 0; x < outW; x++) {
+        const sx = Math.min(width - 1, Math.floor((x + 0.5) * width / outW));
+        const si = (sy * width + sx) * 4;
+        const di = (y * outW + x) * 4;
+        img.data[di] = tonemapChannel(parsed.data[si]);
+        img.data[di + 1] = tonemapChannel(parsed.data[si + 1]);
+        img.data[di + 2] = tonemapChannel(parsed.data[si + 2]);
+        img.data[di + 3] = 255;
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+    const tex = new T.CanvasTexture(canvas);
+    tex.colorSpace = T.SRGBColorSpace;
+    tex.mapping = T.EquirectangularReflectionMapping;
+    tex.wrapS = tex.wrapT = T.ClampToEdgeWrapping;
+    tex.minFilter = T.LinearFilter;
+    tex.magFilter = T.LinearFilter;
+    tex.generateMipmaps = false;
+    tex.flipY = false;
+    tex.needsUpdate = true;
+    return tex;
+  }
+
+  function load(url, options = {}) {
+    const mode = options.mode || "half";
+    const maxSize = options.maxSize || 2048;
     return fetch(url).then((r) => {
       if (!r.ok) throw new Error("HDRI missing");
       return r.arrayBuffer();
     }).then((buf) => {
       const parsed = parse(buf);
-      const tex = new T.DataTexture(parsed.data, parsed.width, parsed.height, T.RGBAFormat, T.FloatType);
-      tex.needsUpdate = true;
-      tex.minFilter = T.LinearFilter;
-      tex.magFilter = T.LinearFilter;
-      tex.wrapS = T.ClampToEdgeWrapping;
-      tex.wrapT = T.ClampToEdgeWrapping;
-      tex.mapping = T.EquirectangularReflectionMapping;
-      tex.colorSpace = T.LinearSRGBColorSpace;
-      tex.flipY = false;
-      return tex;
+      if (mode === "ldr") return makeLdrTexture(parsed, maxSize);
+      if (mode === "float") return makeFloatTexture(parsed);
+      return makeHalfTexture(parsed);
     });
   }
-  window.EzraRGBELoader = { load, parse };
+
+  window.EzraRGBELoader = { load, parse, makeHalfTexture, makeLdrTexture, makeFloatTexture };
 })();

@@ -4,6 +4,8 @@
   const T = window.THREE;
   const ASSET = "assets/archery-v30/";
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const params = new URLSearchParams(location.search);
+  const forceSafe = params.get("iosSafe") === "1";
 
   function webglOK() {
     try {
@@ -14,14 +16,66 @@
     }
   }
 
-  function loadTex(url, srgb) {
+  function isIOS() {
+    const ua = navigator.userAgent || "";
+    return /iPad|iPhone|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  }
+
+  function pot(n) {
+    return n > 0 && (n & (n - 1)) === 0;
+  }
+
+  function capTexture(tex, maxSize) {
+    if (!tex || !tex.image) return tex;
+    const img = tex.image;
+    const w = img.width || img.videoWidth || 0;
+    const h = img.height || img.videoHeight || 0;
+    if (!w || !h) return tex;
+    if (w <= maxSize && h <= maxSize) {
+      if (!pot(w) || !pot(h)) {
+        tex.generateMipmaps = false;
+        tex.minFilter = T.LinearFilter;
+      }
+      return tex;
+    }
+    const scale = Math.min(maxSize / w, maxSize / h);
+    const c = document.createElement("canvas");
+    c.width = Math.max(1, Math.round(w * scale));
+    c.height = Math.max(1, Math.round(h * scale));
+    c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+    tex.image = c;
+    tex.needsUpdate = true;
+    if (!pot(c.width) || !pot(c.height)) {
+      tex.generateMipmaps = false;
+      tex.minFilter = T.LinearFilter;
+    }
+    return tex;
+  }
+
+  function inspectCaps(renderer) {
+    const gl = renderer.getContext();
+    const deviceMax = gl.getParameter(gl.MAX_TEXTURE_SIZE) || 2048;
+    const maxTex = Math.max(256, Math.min(2048, forceSafe ? Math.min(1024, deviceMax) : deviceMax));
+    let floatLinear = false, halfLinear = false, colorBufferHalf = false;
+    if (!forceSafe) {
+      try { floatLinear = !!gl.getExtension("OES_texture_float_linear"); } catch (_) {}
+      try { halfLinear = !!gl.getExtension("OES_texture_half_float_linear") || !!renderer.capabilities.isWebGL2; } catch (_) {}
+      try { colorBufferHalf = !!gl.getExtension("EXT_color_buffer_half_float") || !!gl.getExtension("EXT_color_buffer_float") || !!renderer.capabilities.isWebGL2; } catch (_) {}
+    }
+    const ios = isIOS();
+    const safe = forceSafe || ios || !halfLinear || !colorBufferHalf || maxTex < 1024;
+    return { maxTex, floatLinear, halfLinear, colorBufferHalf, ios, safe, forceSafe, deviceMax };
+  }
+
+  function loadTex(url, srgb, maxTex) {
     return new Promise((resolve, reject) => {
       new T.TextureLoader().load(url, (tex) => {
         tex.wrapS = tex.wrapT = T.RepeatWrapping;
         tex.colorSpace = srgb ? T.SRGBColorSpace : T.NoColorSpace;
-        tex.anisotropy = 8;
+        tex.anisotropy = 4;
         tex.minFilter = T.LinearMipmapLinearFilter;
         tex.generateMipmaps = true;
+        capTexture(tex, maxTex);
         resolve(tex);
       }, undefined, reject);
     });
@@ -36,19 +90,9 @@
       metalness: extras.metalness ?? 0,
       color: extras.color ?? 0xffffff,
       normalScale: extras.normalScale || new T.Vector2(0.85, 0.85),
+      envMapIntensity: extras.envMapIntensity ?? 1,
       ...extras.more
     });
-  }
-
-  function canvasTex(draw, size, srgb = true) {
-    const c = document.createElement("canvas");
-    c.width = c.height = size;
-    draw(c.getContext("2d"), size);
-    const tex = new T.CanvasTexture(c);
-    tex.colorSpace = srgb ? T.SRGBColorSpace : T.NoColorSpace;
-    tex.wrapS = tex.wrapT = T.RepeatWrapping;
-    tex.needsUpdate = true;
-    return tex;
   }
 
   function grassCardTexture() {
@@ -150,7 +194,7 @@ float noise2(vec2 p){
 #endif
 `);
     };
-    mat.customProgramCacheKey = () => "archery-splat-v31";
+    mat.customProgramCacheKey = () => "archery-splat-v34";
     return mat;
   }
 
@@ -181,7 +225,13 @@ float noise2(vec2 p){
 
     let renderer;
     try {
-      renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: "high-performance" });
+      renderer = new T.WebGLRenderer({
+        canvas,
+        antialias: !forceSafe,
+        alpha: false,
+        powerPreference: forceSafe ? "default" : "high-performance",
+        failIfMajorPerformanceCaveat: false
+      });
     } catch {
       canvas.remove();
       return null;
@@ -191,14 +241,15 @@ float noise2(vec2 p){
       return null;
     }
 
+    const caps = inspectCaps(renderer);
     const mobile = Math.min(innerWidth, innerHeight) < 820;
-    const maxRatio = Math.min(devicePixelRatio || 1, mobile ? 1.1 : 1.35);
+    const maxRatio = Math.min(devicePixelRatio || 1, caps.safe ? 1 : mobile ? 1.1 : 1.35);
     let pixelRatio = maxRatio;
     renderer.setPixelRatio(pixelRatio);
     renderer.outputColorSpace = T.SRGBColorSpace;
     renderer.toneMapping = T.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.12;
-    renderer.shadowMap.enabled = true;
+    renderer.toneMappingExposure = caps.safe ? 1.22 : 1.12;
+    renderer.shadowMap.enabled = !caps.safe;
     renderer.shadowMap.type = T.PCFSoftShadowMap;
 
     const scene = new T.Scene();
@@ -206,15 +257,19 @@ float noise2(vec2 p){
     const camera = new T.PerspectiveCamera(56, 1, 0.04, 180);
     camera.position.set(0.02, 1.5, 1.05);
 
-    scene.add(new T.HemisphereLight(0xffd7a1, 0x4a3a28, 0.48));
-    const sun = new T.DirectionalLight(0xffc07a, 2.55);
+    const hemi = new T.HemisphereLight(0xffd7a1, 0x4a3a28, caps.safe ? 1.05 : 0.48);
+    scene.add(hemi);
+    const sun = new T.DirectionalLight(0xffc07a, caps.safe ? 2.35 : 2.55);
     sun.position.set(-7, 9, 5);
-    sun.castShadow = true;
-    sun.shadow.mapSize.set(mobile ? 512 : 1024, mobile ? 512 : 1024);
+    sun.castShadow = !caps.safe;
+    sun.shadow.mapSize.set(mobile || caps.safe ? 512 : 1024, mobile || caps.safe ? 512 : 1024);
     Object.assign(sun.shadow.camera, { near: 0.5, far: 46, left: -16, right: 16, top: 16, bottom: -16 });
     sun.shadow.bias = -0.00025;
     sun.shadow.normalBias = 0.028;
     scene.add(sun);
+    const fill = new T.DirectionalLight(0xffe2b8, caps.safe ? 0.85 : 0.35);
+    fill.position.set(0.3, 0.8, 1.6);
+    camera.add(fill);
 
     const world = new T.Group();
     scene.add(world);
@@ -229,8 +284,9 @@ float noise2(vec2 p){
     let pendingLabels = null, pendingSelect = -1;
     let pmrem, envRT, ground;
     let rtScene, rtBright, rtBlur, quadCam, quad, postMats;
+    let contextLost = false, lostAt = 0, healthFrames = 0, envDropped = false, failedSafe = false;
     const clock = { t: 0 };
-    const stats = { fps: 60, quality: 2, ready: false, webgl: true };
+    const stats = { fps: 60, quality: 2, ready: false, webgl: true, safe: caps.safe, iosSafe: forceSafe, env: "none", contextLost: false };
     const audio = { birds: null, wind: null, started: false };
 
     function startAmbience() {
@@ -253,7 +309,7 @@ float noise2(vec2 p){
 
     function makePost() {
       const w = Math.max(2, host.clientWidth), h = Math.max(2, host.clientHeight);
-      const opts = { minFilter: T.LinearFilter, magFilter: T.LinearFilter };
+      const opts = { minFilter: T.LinearFilter, magFilter: T.LinearFilter, type: T.UnsignedByteType };
       rtScene = new T.WebGLRenderTarget(w, h, opts);
       rtBright = new T.WebGLRenderTarget(Math.max(2, w >> 1), Math.max(2, h >> 1), opts);
       rtBlur = new T.WebGLRenderTarget(Math.max(2, w >> 1), Math.max(2, h >> 1), opts);
@@ -347,6 +403,64 @@ void main(){
       renderer.render(quad, quadCam);
     }
 
+    function dropEnvironment() {
+      envDropped = true;
+      scene.environment = null;
+      stats.env = scene.background && scene.background.isTexture ? "ldr-sky" : "lights";
+      hemi.intensity = 1.12;
+      sun.intensity = 2.45;
+      fill.intensity = 0.9;
+      scene.traverse((n) => {
+        if (!n.isMesh || !n.material) return;
+        const mats = Array.isArray(n.material) ? n.material : [n.material];
+        mats.forEach((m) => {
+          if ("envMap" in m) m.envMap = null;
+          if ("envMapIntensity" in m) m.envMapIntensity = 0;
+          m.needsUpdate = true;
+        });
+      });
+    }
+
+    function sampleGroundLuma() {
+      try {
+        const gl = renderer.getContext();
+        const w = renderer.domElement.width, h = renderer.domElement.height;
+        if (!w || !h) return 0;
+        const buf = new Uint8Array(4);
+        const pts = [[0.50, 0.28], [0.32, 0.24], [0.68, 0.24], [0.50, 0.18], [0.50, 0.36]];
+        let sum = 0;
+        for (const [x, y] of pts) {
+          gl.readPixels(Math.floor(x * (w - 1)), Math.floor(y * (h - 1)), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, buf);
+          sum += 0.2126 * buf[0] + 0.7152 * buf[1] + 0.0722 * buf[2];
+        }
+        return sum / pts.length;
+      } catch {
+        return 255;
+      }
+    }
+
+    function markTexturesDirty() {
+      scene.traverse((n) => {
+        if (!n.isMesh || !n.material) return;
+        const mats = Array.isArray(n.material) ? n.material : [n.material];
+        mats.forEach((m) => {
+          ["map", "normalMap", "roughnessMap", "metalnessMap", "aoMap", "emissiveMap", "alphaMap"].forEach((k) => {
+            if (m[k]) m[k].needsUpdate = true;
+          });
+          m.needsUpdate = true;
+        });
+      });
+      if (scene.background && scene.background.isTexture) scene.background.needsUpdate = true;
+      if (scene.environment && scene.environment.isTexture) scene.environment.needsUpdate = true;
+    }
+
+    function failTo2D(reason) {
+      if (failedSafe || disposed) return;
+      failedSafe = true;
+      console.warn("Archery 3D fallback", reason);
+      options.onError?.(reason);
+    }
+
     async function boot() {
       const names = {
         grass: "sparse_grass",
@@ -362,9 +476,9 @@ void main(){
       const maps = {};
       await Promise.all(Object.entries(names).map(async ([k, name]) => {
         const [diff, nor, rough] = await Promise.all([
-          loadTex(ASSET + "tex/" + name + "_diff.webp", true),
-          loadTex(ASSET + "tex/" + name + "_nor.webp", false),
-          loadTex(ASSET + "tex/" + name + "_rough.webp", false)
+          loadTex(ASSET + "tex/" + name + "_diff.webp", true, caps.maxTex),
+          loadTex(ASSET + "tex/" + name + "_nor.webp", false, caps.maxTex),
+          loadTex(ASSET + "tex/" + name + "_rough.webp", false, caps.maxTex)
         ]);
         const repeat = ["grass", "dry", "leaves", "floor", "dirt"].includes(k) ? 14 : 2;
         for (const t of [diff, nor, rough]) t.repeat.set(repeat, repeat);
@@ -374,7 +488,7 @@ void main(){
       const groundMat = splatMaterial(maps.grass, maps.leaves, maps.dirt);
       ground = new T.Mesh(new T.PlaneGeometry(80, 80, 1, 1), groundMat);
       ground.rotation.x = -Math.PI / 2;
-      ground.receiveShadow = true;
+      ground.receiveShadow = !caps.safe;
       world.add(ground);
 
       const loader = new window.EzraGLTFLoader();
@@ -396,10 +510,10 @@ void main(){
       const xs = [-2.7, 0.1, 2.75];
       for (let i = 0; i < 3; i++) {
         const tg = targetSrc.clone(true);
-        applyMaps(tg, maps);
+        applyMaps(tg, maps, { castShadow: !caps.safe });
         tg.position.set(xs[i], 1.22, depths[i]);
         tg.scale.setScalar(1.15);
-        const plaque = new T.Mesh(new T.CircleGeometry(0.5, 28), new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.82 }));
+        const plaque = new T.Mesh(new T.CircleGeometry(0.5, 28), new T.MeshBasicMaterial({ color: 0xffffff }));
         plaque.position.set(0, 0, 0.145);
         tg.add(plaque);
         const ring = new T.Mesh(new T.TorusGeometry(0.86, 0.018, 8, 32), new T.MeshStandardMaterial({ color: 0xe6d3a4, roughness: 0.5, emissive: 0x000000 }));
@@ -420,11 +534,14 @@ void main(){
         o.scale.setScalar(scale);
         o.traverse((n) => {
           if (n.isMesh) {
-            n.castShadow = true;
-            n.receiveShadow = true;
+            n.castShadow = !caps.safe;
+            n.receiveShadow = !caps.safe;
             if (n.material) {
               const mats = Array.isArray(n.material) ? n.material : [n.material];
               mats.forEach((m) => {
+                ["map", "normalMap", "roughnessMap", "metalnessMap", "aoMap"].forEach((k) => {
+                  if (m[k]) capTexture(m[k], caps.maxTex);
+                });
                 if (m.map) m.map.colorSpace = T.SRGBColorSpace;
                 if (m.transparent || (m.alphaTest && m.alphaTest > 0) || /twig|leaf|needle|branch/i.test(m.name || "")) {
                   m.transparent = true;
@@ -470,7 +587,7 @@ void main(){
         const root = new T.Mesh(new T.CylinderGeometry(0.03, 0.05, 0.7 + Math.random() * 0.5, 6), rootMat);
         root.rotation.z = Math.PI / 2 + (Math.random() - 0.5) * 0.4;
         root.position.set((Math.random() - 0.5) * 8, 0.03, -1.5 - Math.random() * 8);
-        root.castShadow = true;
+        root.castShadow = !caps.safe;
         world.add(root);
       }
 
@@ -478,7 +595,7 @@ void main(){
       const grassMat = new T.MeshStandardMaterial({ map: card, transparent: true, alphaTest: 0.25, side: T.DoubleSide, roughness: 0.9, color: 0xcbb98a });
       const blade = new T.PlaneGeometry(0.28, 0.42);
       blade.translate(0, 0.21, 0);
-      const grassCount = mobile ? 90 : 160;
+      const grassCount = mobile || caps.safe ? 90 : 160;
       const grass = new T.InstancedMesh(blade, grassMat, grassCount);
       const dummy = new T.Object3D();
       for (let i = 0; i < grassCount; i++) {
@@ -492,7 +609,7 @@ void main(){
 
       const leafGeo = new T.PlaneGeometry(0.11, 0.07);
       const leafMat = new T.MeshStandardMaterial({ map: maps.leaves.diff, side: T.DoubleSide, roughness: 0.85, color: 0xd8b48a });
-      const leafCount = mobile ? 70 : 120;
+      const leafCount = mobile || caps.safe ? 70 : 120;
       const leafMesh = new T.InstancedMesh(leafGeo, leafMat, leafCount);
       for (let i = 0; i < leafCount; i++) {
         dummy.position.set((Math.random() - 0.5) * 9, 0.012, 0.6 - Math.random() * 8);
@@ -504,23 +621,35 @@ void main(){
       world.add(leafMesh);
 
       try {
-        const hdr = await window.EzraRGBELoader.load(ASSET + "hdri/autumn_forest_04_1k.hdr");
-        pmrem = new T.PMREMGenerator(renderer);
-        envRT = pmrem.fromEquirectangular(hdr);
+        const hdrMode = caps.safe ? "ldr" : "half";
+        const hdr = await window.EzraRGBELoader.load(ASSET + "hdri/autumn_forest_04_1k.hdr", { mode: hdrMode, maxSize: caps.maxTex });
         scene.background = hdr;
-        scene.environment = envRT.texture;
         scene.backgroundRotation = new T.Euler(0, 1.15, 0);
-        scene.environmentRotation = new T.Euler(0, 1.15, 0);
         hdr.mapping = T.EquirectangularReflectionMapping;
+        if (!caps.safe) {
+          try {
+            pmrem = new T.PMREMGenerator(renderer);
+            envRT = pmrem.fromEquirectangular(hdr);
+            scene.environment = envRT.texture;
+            scene.environmentRotation = new T.Euler(0, 1.15, 0);
+            stats.env = "pmrem";
+          } catch (pmremErr) {
+            console.warn("PMREM failed, using direct lights", pmremErr);
+            dropEnvironment();
+          }
+        } else {
+          dropEnvironment();
+        }
       } catch (err) {
         scene.background = new T.Color(0x8a7358);
+        dropEnvironment();
       }
 
       bowRig = new T.Group();
       camera.add(bowRig);
       scene.add(camera);
       bow = bowSrc.clone(true);
-      applyMaps(bow, maps);
+      applyMaps(bow, maps, { castShadow: false });
       bow.traverse((n) => { if (n.isMesh && /string/i.test(n.name)) n.visible = false; });
       bow.position.set(0.28, -0.22, -0.58);
       bow.rotation.set(0.02, 0.55, 0.04);
@@ -531,7 +660,7 @@ void main(){
       bowRig.add(stringLine);
 
       nocked = arrowSrc.clone(true);
-      applyMaps(nocked, maps);
+      applyMaps(nocked, maps, { castShadow: false });
       nocked.position.set(0.2, -0.16, -0.22);
       nocked.rotation.set(0, 0, 0);
       nocked.scale.setScalar(1.15);
@@ -539,13 +668,13 @@ void main(){
       world.userData.arrowSrc = arrowSrc;
 
       leftHand = gloveSrc.clone(true);
-      applyMaps(leftHand, maps);
+      applyMaps(leftHand, maps, { castShadow: false });
       leftHand.position.set(0.27, -0.24, -0.56);
       leftHand.rotation.set(0.15, 0.7, 0.05);
       leftHand.scale.setScalar(0.95);
       bowRig.add(leftHand);
       rightHand = gloveSrc.clone(true);
-      applyMaps(rightHand, maps);
+      applyMaps(rightHand, maps, { castShadow: false });
       rightHand.position.set(0.3, -0.26, -0.22);
       rightHand.rotation.set(0.1, -0.5, -0.15);
       rightHand.scale.set(-0.95, 0.95, 0.95);
@@ -628,7 +757,7 @@ void main(){
         leather: { diff: null, nor: null, rough: null },
         cloth: { diff: null, nor: null, rough: null },
         straw: { diff: null, nor: null, rough: null }
-      });
+      }, { castShadow: !caps.safe });
       arrow.traverse((n) => {
         if (!n.isMesh) return;
         const name = (n.material && n.material.name) || n.name || "";
@@ -655,6 +784,10 @@ void main(){
     function tick(now) {
       if (disposed) return;
       raf = requestAnimationFrame(tick);
+      if (contextLost) {
+        if (lostAt && now - lostAt > 2500) failTo2D("webgl context lost");
+        return;
+      }
       const dt = Math.min(0.1, (now - last) / 1000);
       last = now;
       clock.t += dt;
@@ -675,7 +808,7 @@ void main(){
           quality++;
           pixelRatio = Math.min(maxRatio, pixelRatio + 0.1);
           renderer.setPixelRatio(pixelRatio);
-          if (!mobile && quality >= 2) {
+          if (!mobile && !caps.safe && quality >= 2) {
             if (!rtScene) makePost();
             postOn = true;
           }
@@ -772,6 +905,18 @@ void main(){
 
       renderFrame();
       placeOverlay();
+
+      if (ready && healthFrames < 36) {
+        healthFrames++;
+        if (healthFrames === 8 || healthFrames === 20 || healthFrames === 35) {
+          const luma = sampleGroundLuma();
+          stats.groundLuma = Math.round(luma);
+          if (luma < 18) {
+            if (!envDropped && scene.environment) dropEnvironment();
+            else if (healthFrames >= 20) failTo2D("scene stayed too dark");
+          }
+        }
+      }
     }
 
     const api = {
@@ -815,6 +960,27 @@ void main(){
         audio.wind?.pause();
       }
     };
+
+    canvas.addEventListener("webglcontextlost", (event) => {
+      event.preventDefault();
+      contextLost = true;
+      lostAt = performance.now();
+      stats.contextLost = true;
+    }, false);
+    canvas.addEventListener("webglcontextrestored", () => {
+      try {
+        renderer.resetState?.();
+        markTexturesDirty();
+        resize();
+        contextLost = false;
+        lostAt = 0;
+        stats.contextLost = false;
+        last = performance.now();
+      } catch (err) {
+        failTo2D(err);
+      }
+    }, false);
+
     boot().catch((err) => {
       console.warn("Archery range assets failed", err);
       options.onError?.(err);

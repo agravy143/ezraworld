@@ -100,17 +100,28 @@
   $("storeToggle").onclick = () => { if (flying) return; $("practice").hidden = true; $("store").hidden = false; store(); }; $("backRange").onclick = () => { $("store").hidden = true; $("practice").hidden = false; range3d?.resize(); }; window.addEventListener("storage", updateCoins); updateCoins();
 
   function enable2D() {
+    try { range3d?.dispose?.(); } catch (_) {}
+    range3d = null;
+    rangeEl.classList.remove("range3d", "range3d-ready", "drawn");
     rangeEl.classList.add("fallback2d");
+    const canvas3d = document.getElementById("range3d");
+    if (canvas3d) canvas3d.remove();
     $("flight").style.display = "block";
     const bow = rangeEl.querySelector(".bowview");
     if (bow) bow.style.display = "block";
+    nodes.forEach((b, j) => {
+      b.style.left = [1, 35, 68][j] + "%";
+      b.style.top = "";
+      b.style.width = "";
+      b.style.height = "";
+    });
   }
   function boot3D() {
     if (!window.EzraArcheryRange?.webglOK()) { enable2D(); setRound(); hear(); return; }
     range3d = window.EzraArcheryRange.start(rangeEl, {
       targetNodes: nodes,
       onReady: () => { rangeEl.classList.add("range3d-ready"); range3d.setLabels(targets); range3d.select(selected); },
-      onError: () => { range3d = null; enable2D(); setRound(); }
+      onError: () => { enable2D(); setRound(); }
     });
     if (!range3d) { enable2D(); }
     else {
@@ -118,6 +129,9 @@
       $("flight").style.display = "none";
       const bow = rangeEl.querySelector(".bowview");
       if (bow) bow.style.display = "none";
+      setTimeout(() => {
+        if (range3d && !range3d.stats?.ready) { enable2D(); setRound(); }
+      }, 12000);
     }
     setRound(); hear();
   }
