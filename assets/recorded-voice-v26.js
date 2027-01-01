@@ -7,16 +7,16 @@
 let islandLines=new Set(),islandSentences=new Set(),legacy=null,mama24=null,mama26=null,clipMap=null,missingMap=null,epoch=0,ctx=null,active=null,htmlAudio=null,resolveActive=null,unlocked=false,pausedByHide=false,currentText="";
 const cache=new Map(),missingTried=new Set();
 const SENTENCE_GAP=0.25;
-const ISLAND_STITCH_FALLBACK=true; /* temporary: some Island Explorer sentences are not recorded yet */
+const ISLAND_STITCH_FALLBACK=false; /* All Island Explorer sentences are recorded; never stitch multi-word lines. */
 const normalize=t=>String(t||"").toLowerCase().replace(/’/g,"'").replace(/[^a-z0-9' ]+/g," ").replace(/'(?=\s|$)/g,"").replace(/ +/g," ").trim();
 const read=p=>fetch(p).then(r=>r.ok?r.json():null).catch(()=>null);
 const ready=Promise.all([
   read("audio/voice/manifest.json"),
-  read("assets/voice/mama-v24.json?v=35"),
+  read("assets/voice/mama-v24.json?v=36"),
   read("assets/mama-v26.json"),
-  read("assets/narration-map-v27.json?v=35"),
-  read("missing_narration_lines.json?v=35"),
-  ISLAND_STITCH_FALLBACK?read("assets/island-lines-v32.json?v=35"):null
+  read("assets/narration-map-v27.json?v=36"),
+  read("missing_narration_lines.json?v=36"),
+  ISLAND_STITCH_FALLBACK?read("assets/island-lines-v32.json?v=36"):null
 ]).then(([a,m,n,c,miss,isl])=>{
   legacy=a;mama24=m?.phrases||{};mama26=n?.phrases||{};clipMap=c?.clips||{};
   islandLines=new Set(isl?.lines||[]);islandSentences=new Set([...(isl?.lines||[]),...(isl?.sentences||[])]);
@@ -106,16 +106,27 @@ function plan(text){
     return null;
   }
   const parts=sentences(text);
-  if(parts.length>1){
-    const items=[];let ok=true;
-    for(const s of parts){
-      const k=normalize(s);
-      const c=exactClip(s)||(k.split(" ").length===1?wordClip(s):null);
-      if(!c){ok=false;break;}
-      items.push(c);
+  const items=[],spoken=[];let ok=true,expanded=false;
+  for(const s of parts){
+    const k=normalize(s);
+    const c=exactClip(s)||(k.split(" ").length===1?wordClip(s):null);
+    if(c){items.push(c);spoken.push(s);continue;}
+    /* Quiz answers are shuffled. If this numbered choice has no combined recording,
+       play the recorded "Choice N" phrase and then the recorded full answer. */
+    const choice=s.match(/^Choice\s+([1-3]):\s*(.+)$/i);
+    const label=choice&&exactClip("Choice "+choice[1]);
+    if(label){
+      const answers=sentences(choice[2]);
+      const clips=answers.map(a=>exactClip(a)||(normalize(a).split(" ").length===1?wordClip(a):null));
+      if(answers.length&&clips.every(Boolean)){
+        items.push(label);spoken.push("Choice "+choice[1]);
+        clips.forEach((clip,i)=>{items.push(clip);spoken.push(answers[i]);});
+        expanded=true;continue;
+      }
     }
-    if(ok&&items.length)return {items,mama:true,mode:"sentences",gap:SENTENCE_GAP};
+    ok=false;break;
   }
+  if((parts.length>1||expanded)&&ok&&items.length)return {items,spoken,mama:true,mode:"sentences",gap:SENTENCE_GAP};
   if(islandStitchAllowed()){
     const s=stitch(text);
     if(s)return s;
