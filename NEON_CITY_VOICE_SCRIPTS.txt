@@ -1,0 +1,16 @@
+Record these five files in the same warm, natural, gentle female voice as the existing assets/voice recordings. No music, effects, or loud peaks. Export MP3 and place under assets/voice/. The quiz still reads its displayed, shuffled answers in order using its existing narration controller. These recordings supply the original question and answer order for the clubhouse journal and fallback playback.
+
+landmark10.mp3
+City Science Plaza. Cities can save energy, keep roads safe and create green spaces for wildlife.
+
+z10-0.mp3
+Solar station. Solar panels use sunlight to make electricity without burning fuel. A sunny day makes which energy source especially useful? Choice one: solar panels. Choice two: a gasoline engine. Choice three: a coal furnace.
+
+z10-1.mp3
+Safe crossing. A red traffic light means stop. Look and listen before crossing with an adult. What should you do when the walking signal is red? Choice one: wait safely. Choice two: run across. Choice three: close your eyes.
+
+z10-2.mp3
+Recycling center. Clean cardboard can be recycled into new paper products. Where should clean cardboard go? Choice one: paper recycling. Choice two: the river. Choice three: a road.
+
+z10-3.mp3
+City garden. Plants shade streets and provide shelter and food for insects. Why do cities benefit from planting trees? Choice one: they cool streets and shelter animals. Choice two: they make more traffic. Choice three: they remove every cloud.

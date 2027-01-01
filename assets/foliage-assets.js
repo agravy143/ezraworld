@@ -1,0 +1,5 @@
+/* Original botanical cutouts enrich the 3D meshes without high mobile polygon counts. */
+(()=>{"use strict";const cache=new WeakMap();
+function load(T,cb){let e=cache.get(T);if(e){if(e.textures)cb(e.textures);else e.wait.push(cb);return;}e={wait:[cb]};cache.set(T,e);if(typeof Image==="undefined"||!T.CanvasTexture)return;let img=new Image();img.onload=()=>{try{let textures=[];for(let i=0;i<6;i++){let cv=document.createElement("canvas");cv.width=cv.height=512;let ctx=cv.getContext("2d");if(!ctx)return;let w=img.width/3,h=img.height/2;ctx.drawImage(img,(i%3)*w,Math.floor(i/3)*h,w,h,0,0,512,512);let t=new T.CanvasTexture(cv);t.colorSpace=T.SRGBColorSpace;t.minFilter=T.LinearFilter; textures.push(t);}e.textures=textures;for(let f of e.wait)f(textures);e.wait=[];}catch(_){}};img.src="assets/foliage-atlas.png";}
+function use(T,texture,parent,x,y,z,w,h=w){let o=new T.Sprite(new T.SpriteMaterial({map:texture,transparent:true,alphaTest:.12,depthWrite:false}));o.center.set(.5,0);o.position.set(x,y,z);o.scale.set(w,h,1);parent.add(o);return o;}
+window.EzraFoliage={load,use};})();

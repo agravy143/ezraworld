@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>EzraWorld | Target Archery</title>
+<style>
+*{box-sizing:border-box;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+html,body{margin:0;height:100%;background:#1a140e;color:#fff7df;font:16px system-ui,sans-serif}
+body{padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+main{max-width:none;margin:0;min-height:100%;display:flex;flex-direction:column}
+header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px 4px;position:relative;z-index:5}
+h1{font-size:clamp(18px,3.4vw,30px);margin:0}
+a,button{font:inherit;font-weight:700;color:#fff7df;background:rgba(28,22,16,.55);border:1px solid rgba(232,214,176,.45);border-radius:12px;padding:10px 12px;min-height:46px;touch-action:manipulation;text-decoration:none;cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;backdrop-filter:blur(8px)}
+a{display:inline-flex;align-items:center}
+button[aria-pressed=true],#draw{background:rgba(234,212,156,.82);color:#18342c}
+button:disabled{opacity:.45;cursor:default}
+nav,.controls{display:flex;flex-wrap:wrap;gap:8px;margin:6px 12px;position:relative;z-index:5}
+nav button,.controls button{flex:1 1 auto}
+#range{flex:1 1 auto;width:100%;min-width:100%;min-height:70vh;position:relative;background:#71865a url(assets/archery-range-v23.png) center/cover;overflow:hidden;isolation:isolate;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#practice .controls,#practice #feedback,#practice .count{position:relative;z-index:6}
+#practice .controls{margin:0;padding:8px 12px 4px;background:linear-gradient(transparent, rgba(16,12,8,.72))}
+#range.range3d{background:#1a140e}
+#range3d{position:absolute;inset:0;width:100%;height:100%;display:block;z-index:1}
+.target{position:absolute;top:35%;width:30%;height:40%;padding:0;border:0;display:grid;place-items:center;background:none;border-radius:4px;z-index:2;min-height:0}
+#range.range3d .target{top:auto;left:auto;width:96px;height:96px;background:transparent;border-color:transparent;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+#range.range3d .target span{opacity:0}
+.target[data-kind=paper]::before{content:"";position:absolute;width:7%;height:100%;top:24%;background:#785638;border-radius:2px;z-index:-1}
+.target[data-kind=paper]::after{content:"";position:absolute;aspect-ratio:1;border:5px solid #dbcc9a;border-radius:50%;width:80%;background:radial-gradient(circle,#e4bd54 0 17%,#ba5045 18% 34%,#456b9b 35% 49%,#303a34 50% 67%,#e9e9df 68%);z-index:-1}
+.target[data-kind=deer],.target[data-kind=turkey]{background-image:url(assets/archery-foam-v23.png);background-size:200% 100%;background-repeat:no-repeat;background-position:0 0;height:54%;top:22%;width:35%}
+.target[data-kind=turkey]{background-position:100% 0;width:30%;height:45%;top:31%}
+#range.range3d .target[data-kind]{background-image:none}
+#range.range3d .target[data-kind=paper]::before,#range.range3d .target[data-kind=paper]::after{display:none}
+.target span{font-size:clamp(25px,5vw,51px);background:#f3e6c4;color:#172f27;line-height:1.2;min-width:38px;padding:0 9px;border:2px solid #375c45;border-radius:8px}
+.target[aria-pressed=true]{outline:4px solid #fff4bf;outline-offset:3px}
+#flight{position:absolute;inset:0;pointer-events:none;z-index:3;width:100%;height:100%}
+.bowview{display:none}
+.task{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 12px;margin:0 12px;background:rgba(28,22,16,.5);border-radius:12px;position:relative;z-index:5}
+.task strong{font-size:clamp(22px,4.4vw,36px)}
+#feedback{min-height:28px;line-height:1.35;margin:4px 12px;position:relative;z-index:5;text-shadow:0 1px 2px #000}
+.safety{font-size:12px;line-height:1.35;color:#e5e0ca;margin:2px 12px 4px;position:relative;z-index:5}
+.shop{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.shop article{background:#26483e;border:1px solid #789381;border-radius:12px;padding:10px;display:grid;gap:6px}
+.shop img{width:100%;aspect-ratio:1.6;object-fit:contain;border-radius:8px;background:#dfe2d6}
+.shop button{width:100%}
+#store{padding:12px}
+#tryPreview{margin:10px 0;padding:10px;border-radius:12px;background:#1d332c;text-align:center}
+#tryPreview canvas,#tryPreview img{max-width:100%;width:100%;border-radius:10px;background:#6f8458}
+#tryPreview p{margin:0 0 8px}
+#tryPreview button{margin:8px 4px 0;min-height:44px}
+#tryBar{position:absolute;left:8px;right:8px;top:8px;z-index:8;display:flex;flex-wrap:nowrap;gap:6px;align-items:center;padding:6px;border-radius:12px;background:rgba(16,12,8,.78)}
+#tryBar[hidden]{display:none}
+#tryBar p{margin:0;flex:1 1 auto;font-weight:700;font-size:13px;line-height:1.25}
+#tryBar button{flex:0 0 auto;min-height:40px;padding:6px 10px}
+.gear-overlay{position:absolute;pointer-events:none;z-index:4;display:none;object-fit:contain;filter:drop-shadow(0 2px 3px rgba(0,0,0,.45))}
+#range.fallback2d.gear-quiver .overlay-quiver,#range.fallback2d.gear-camo .overlay-camo,#range.fallback2d.gear-arrows .overlay-arrows,#range.fallback2d.gear-bow .overlay-bow{display:block}
+#range.range3d .gear-overlay{display:none!important}
+#range.fallback2d .target{top:16%;height:34%}
+#range.fallback2d .target[data-kind=deer]{top:10%;height:40%}
+#range.fallback2d .target[data-kind=turkey]{top:18%;height:34%}
+.overlay-quiver{left:1%;bottom:29%;width:12%;height:14%}
+.overlay-arrows{left:13%;bottom:29%;width:10%;height:13%}
+.overlay-camo{right:13%;bottom:29%;width:12%;height:13%}
+.overlay-bow{right:1%;bottom:28%;width:12%;height:15%}
+@media(max-width:520px){
+.overlay-quiver{left:0;bottom:32%;width:16%;height:13%}
+.overlay-arrows{left:15%;bottom:32%;width:12%;height:12%}
+.overlay-camo{right:15%;bottom:32%;width:14%;height:12%}
+.overlay-bow{right:0;bottom:31%;width:15%;height:14%}
+}
+#store[hidden],#practice[hidden]{display:none}
+#practice{flex:1 1 auto;display:flex;flex-direction:column;min-height:0;position:relative}
+#practice .controls{position:absolute;left:0;right:0;bottom:52px;z-index:7}
+#practice #feedback{position:absolute;left:0;right:0;bottom:176px;z-index:6;margin:0 12px;pointer-events:none;background:rgba(16,12,8,.62);border-radius:10px;padding:6px 8px}
+#practice .count{position:absolute;left:0;right:0;bottom:6px;z-index:6;margin:0 12px;pointer-events:none}
+.count-arrow{display:inline-block;width:24px;height:5px;background:#b9a172;border-radius:3px;margin:3px;position:relative}
+.count-arrow:after{content:"";position:absolute;right:-3px;top:-3px;border-left:8px solid #bec4ba;border-top:5px solid transparent;border-bottom:5px solid transparent}
+.pill{font-size:14px;font-weight:700}
+.count{color:#e8d6a4;margin:2px 12px 8px;position:relative;z-index:5}
+#draw{touch-action:none;min-height:54px;font-size:1.05rem}
+.controls{margin-top:8px}
+@media(min-width:800px){.shop{grid-template-columns:repeat(4,1fr)}#range{min-height:68vh}}
+@media(max-height:500px){#range{min-height:46vh}.safety{font-size:11px}}
+</style>
+<script src="assets/recorded-voice-v26.js?v=36"></script>
+</head>
+<body>
+<main>
+<header><a href="index.html?v=23">Clubhouse</a><h1>Target archery</h1><span id="coins" class="pill"></span></header>
+<p class="safety">Only practice targets. Never aim a real bow at a person or animal. Use a real bow only with a responsible adult at a designated range.</p>
+<nav aria-label="Practice type"><button data-mode="abc" aria-pressed="true">ABCs</button><button data-mode="num" aria-pressed="false">123s</button><button data-mode="add" aria-pressed="false">Adding</button><button id="storeToggle">Gear store</button></nav>
+<div id="practice">
+<div class="task"><strong id="prompt">Hit B</strong><button id="hear">Repeat audio</button></div>
+<div id="range" aria-label="Practice targets only">
+<button type="button" class="target" data-index="0" aria-pressed="false"></button>
+<button type="button" class="target" data-index="1" aria-pressed="false"></button>
+<button type="button" class="target" data-index="2" aria-pressed="false"></button>
+<canvas id="flight"></canvas>
+<img class="bowview" src="assets/gear-bow-v23.webp" alt="" hidden>
+<img class="gear-overlay overlay-bow" src="assets/archery-v30/overlay-bow.png?v=39" alt="">
+<img class="gear-overlay overlay-arrows" src="assets/archery-v30/overlay-arrows.png?v=39" alt="">
+<img class="gear-overlay overlay-quiver" src="assets/archery-v30/overlay-quiver.png?v=39" alt="">
+<img class="gear-overlay overlay-camo" src="assets/archery-v30/overlay-camo.png?v=39" alt="">
+<div id="tryBar" hidden>
+<p id="tryText">Trying on gear</p>
+<button type="button" id="tryPutOn">Put on</button>
+<button type="button" id="tryCancel">Back to store</button>
+</div>
+</div>
+<div class="controls"><button id="draw">Draw bow</button><button id="shoot" disabled>Release arrow</button><button id="next">Next question</button></div>
+<div id="feedback" role="status">Choose a target, then draw and release.</div>
+<p class="count" id="count">Arrows on targets: 0</p>
+<div id="arrowCount" aria-hidden="true"></div>
+</div>
+<section id="store" hidden>
+<h2>Range gear</h2>
+<p>Earn game coins by answering correctly. Try any item before buying. Put on only what you own.</p>
+<div id="tryPreview" hidden></div>
+<div class="shop" id="shop"></div>
+<button id="backRange">Back to practice</button>
+</section>
+</main>
+<script src="assets/three-world-v14.min.js?v=31"></script>
+<script src="assets/archery-rgbe-v30.js?v=38"></script>
+<script src="assets/archery-range-v30.js?v=40"></script>
+<script src="assets/archery-v30.js?v=39"></script>
+</body>
+</html>
